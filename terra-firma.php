@@ -1,0 +1,97 @@
+<?php
+/**
+ * Plugin Name:       Terra Firma
+ * Description:       One modular toolkit for WordPress: content tools, admin clean-up, login security, custom code, SEO with AI agents, page caching and performance, a firewall and malware scanner, backups and migration, and a native MCP server for AI apps. Turn on only what you need.
+ * Version:           0.9.2
+ * Requires at least: 6.2
+ * Requires PHP:      7.4
+ * Author:            Terra Firma
+ * License:           GPL-2.0-or-later
+ * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain:       terra-firma
+ * Update URI:        terra-firma
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+define( 'TF_VERSION', '0.9.2' );
+define( 'TF_FILE', __FILE__ );
+define( 'TF_DIR', plugin_dir_path( __FILE__ ) );
+define( 'TF_URL', plugin_dir_url( __FILE__ ) );
+define( 'TF_OPTION', 'terra_firma' );
+
+// The site running Simple License Server, e.g. 'https://your-store.com'.
+// Empty = licensing off (everything works). Can also be set in wp-config.php.
+if ( ! defined( 'TF_LICENSE_SERVER' ) ) {
+	define( 'TF_LICENSE_SERVER', '' );
+}
+
+require_once TF_DIR . 'includes/class-tf-module.php';
+require_once TF_DIR . 'includes/class-tf-settings.php';
+require_once TF_DIR . 'includes/class-tf-license.php';
+require_once TF_DIR . 'includes/class-tf-plugin.php';
+require_once TF_DIR . 'includes/class-tf-meta.php';
+require_once TF_DIR . 'includes/class-tf-history.php';
+require_once TF_DIR . 'includes/perf/serve.php';
+require_once TF_DIR . 'includes/perf/class-tf-cache.php';
+require_once TF_DIR . 'includes/perf/class-tf-output.php';
+require_once TF_DIR . 'includes/security/class-tf-firewall.php';
+require_once TF_DIR . 'includes/security/class-tf-scanner.php';
+require_once TF_DIR . 'includes/backup/class-tf-backup.php';
+require_once TF_DIR . 'includes/backup/class-tf-remote.php';
+require_once TF_DIR . 'includes/analytics/class-tf-ga.php';
+require_once TF_DIR . 'includes/mcp/class-tf-mcp.php';
+require_once TF_DIR . 'includes/mcp/class-tf-mcp-tools.php';
+require_once TF_DIR . 'includes/mail/class-tf-mail.php';
+require_once TF_DIR . 'includes/perf/class-tf-psi.php';
+require_once TF_DIR . 'includes/perf/class-tf-perf-impact.php';
+require_once TF_DIR . 'includes/seo/class-tf-seo-live.php';
+
+if ( is_admin() ) {
+	require_once TF_DIR . 'includes/class-tf-presets.php';
+	require_once TF_DIR . 'includes/class-tf-health.php';
+	require_once TF_DIR . 'includes/class-tf-admin.php';
+	require_once TF_DIR . 'includes/perf/class-tf-perf-admin.php';
+	require_once TF_DIR . 'includes/security/class-tf-sec-admin.php';
+	require_once TF_DIR . 'includes/backup/class-tf-backup-admin.php';
+	require_once TF_DIR . 'includes/mcp/class-tf-mcp-admin.php';
+}
+
+TF_License::init();
+TF_History::init();
+TF_Cache::init();
+TF_Output::init();
+TF_Firewall::init();
+TF_MCP::init();
+TF_Remote::init();
+TF_Perf_Impact::init();
+
+// Remove the cache drop-in, WP_CACHE and server rules on deactivation; settings stay.
+register_deactivation_hook(
+	__FILE__,
+	function () {
+		TF_Cache::teardown();
+		TF_Firewall::teardown();
+		TF_License::unschedule();
+	}
+);
+register_activation_hook(
+	__FILE__,
+	function () {
+		if ( TF_Settings::is_enabled( 'page_cache' ) ) {
+			TF_Cache::sync();
+		}
+		if ( TF_Settings::is_enabled( 'firewall' ) ) {
+			TF_Firewall::sync();
+		}
+	}
+);
+
+TF_Plugin::instance()->boot();
+
+if ( is_admin() ) {
+	TF_Perf_Admin::boot();
+	new TF_Sec_Admin();
+	new TF_Backup_Admin();
+	new TF_MCP_Admin();
+}

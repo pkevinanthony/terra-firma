@@ -1,0 +1,78 @@
+/* Terra Firma SEO — editor panel and SEO dashboard */
+.tf-seo { --g: #2E6B4E; --gbg: #E6F0EA; --a: #7A4708; --abg: #FCF3E3; --r: #8C1D18; --rbg: #FBEAE8; --m: #5B615D; }
+.tf-seo-note { background: var(--abg); color: #4A2C05; padding: 10px 12px; border-radius: 6px; }
+.tf-seo-top { display: flex; gap: 16px; align-items: flex-start; margin: 4px 0 14px; }
+.tf-seo-serp { flex: 1; min-width: 0; border: 1px solid #E2E5E0; border-radius: 8px; padding: 12px 14px; background: #fff; font-family: Arial, sans-serif; }
+.tf-seo-serp-url { font-size: 12px; color: #4d5156; margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tf-seo-serp-title { font-size: 19px; line-height: 1.3; color: #1a0dab; margin-bottom: 3px; }
+.tf-seo-serp-desc { font-size: 13px; line-height: 1.55; color: #4d5156; }
+.tf-seo-score { flex: none; width: 92px; height: 92px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #F3F4F1; border: 6px solid #DCE0DA; box-sizing: border-box; }
+.tf-seo-score.is-good { border-color: var(--g); background: var(--gbg); }
+.tf-seo-score.is-ok { border-color: #C98A1B; background: var(--abg); }
+.tf-seo-score.is-bad { border-color: #C0392B; background: var(--rbg); }
+.tf-seo-score-n { font-size: 24px; font-weight: 700; line-height: 1; }
+.tf-seo-score-l { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--m); margin-top: 3px; }
+.tf-seo-tabs { display: flex; gap: 2px; border-bottom: 1px solid #DCE0DA; margin-bottom: 12px; flex-wrap: wrap; }
+.tf-seo-tab { border: 0; background: none; padding: 8px 12px; font-size: 13px; color: var(--m); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.tf-seo-tab.is-active { color: #1C1F1D; font-weight: 600; border-bottom-color: var(--g); }
+.tf-seo-tab:focus-visible { outline: 2px solid var(--g); }
+.tf-seo-issues { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--rbg); color: var(--r); font-size: 11px; line-height: 18px; text-align: center; }
+.tf-seo-pane { display: none; }
+.tf-seo-pane.is-active { display: block; }
+.tf-seo-pane label { font-weight: 600; display: inline-block; margin-bottom: 4px; }
+.tf-seo-pane input[type="checkbox"] + * , .tf-seo-pane label input[type="checkbox"] { font-weight: normal; }
+.tf-seo-help { display: block; color: var(--m); font-size: 12px; margin-top: 4px; }
+.tf-seo-count { font-weight: 600; font-size: 12px; margin-left: 6px; padding: 1px 6px; border-radius: 8px; }
+.tf-seo-count.is-good { background: var(--gbg); color: #1F4C37; }
+.tf-seo-count.is-ok { background: var(--abg); color: var(--a); }
+.tf-seo-count.is-bad { background: #F0F0F1; color: var(--m); }
+.tf-seo-long { border-color: #C98A1B !important; }
+.tf-seo-row { display: flex; gap: 8px; }
+.tf-seo-checks { margin: 0; padding: 0; list-style: none; }
+.tf-seo-checks li { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid #F0F0F1; margin: 0; }
+.tf-seo-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex: none; }
+.tf-seo-checks .is-pass .tf-seo-dot { background: var(--g); }
+.tf-seo-checks .is-warn .tf-seo-dot { background: #C98A1B; }
+.tf-seo-checks .is-fail .tf-seo-dot { background: #C0392B; }
+.tf-seo-ai { background: #F6F7F7; border-radius: 8px; padding: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.tf-seo-ai-out { flex-basis: 100%; }
+.tf-seo-opt { background: #fff; border: 1px solid #E2E5E0; border-radius: 6px; padding: 10px 12px; margin-top: 8px; }
+.tf-seo-opt-title { font-weight: 600; color: #1a0dab; }
+.tf-seo-opt-desc { color: #4d5156; margin: 2px 0 6px; }
+.tf-seo-opt-kw { font-size: 12px; color: var(--m); margin-bottom: 6px; }
+.tf-seo-err { color: var(--r); }
+.tf-seo-thinking { color: var(--m); font-style: italic; }
+.tf-seo-review { list-style: disc; margin-left: 18px; }
+
+/* SEO dashboard (inside .tf-app) */
+.tf-seo-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tf-seo-card { background: #fff; border: 1px solid #E2E5E0; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: #1C1F1D; }
+.tf-app a.tf-seo-card:hover { border-color: #AEB5AD; color: #1C1F1D; }
+.tf-seo-card .n { font-size: 24px; font-weight: 700; }
+.tf-app .tf-seo-card .tf-strong { color: #1C1F1D; }
+.tf-seo-card.is-bad .n { color: #8C1D18; }
+.tf-seo-card.is-ok .n { color: #7A4708; }
+.tf-seo-card.is-good .n { color: #1F4C37; }
+.tf-seo-subnav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.tf-bulk td { vertical-align: top; }
+.tf-bulk input[type="text"], .tf-bulk textarea { width: 100%; box-sizing: border-box; border: 1px solid #C9CEC8; border-radius: 6px; padding: 6px 8px; font-size: 13px; }
+.tf-bulk textarea { min-height: 54px; resize: vertical; }
+.tf-bulk .tf-c { font-size: 11px; color: #5B615D; margin-top: 2px; }
+.tf-bulk .tf-c.is-over { color: #8C1D18; font-weight: 600; }
+.tf-bulk .tf-c.is-good { color: #1F4C37; }
+.tf-bulk .tf-row-dirty td { background: #FFFBEF; }
+.tf-bulk .tf-issue { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 8px; background: #FBEAE8; color: #8C1D18; margin: 0 4px 4px 0; }
+.tf-bulk .tf-issue.is-warn { background: #FCF3E3; color: #7A4708; }
+.tf-diff-old { color: #8C1D18; text-decoration: line-through; }
+.tf-diff-new { color: #1F4C37; }
+.tf-proposal { border-top: 1px solid #EEF0EC; padding: 16px 24px; }
+.tf-proposal:first-child { border-top: 0; }
+.tf-proposal table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
+.tf-proposal th { text-align: left; width: 150px; color: #5B615D; font-weight: 600; padding: 6px 8px 6px 0; vertical-align: top; }
+.tf-proposal td { padding: 6px 0; vertical-align: top; }
+.tf-pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #F0F0F1; color: #5B615D; }
+.tf-pill.is-pending { background: #FCF3E3; color: #7A4708; }
+.tf-pill.is-approved { background: #E6F0EA; color: #1F4C37; }
+.tf-pill.is-rejected, .tf-pill.is-reverted { background: #F0F0F1; color: #5B615D; }
+.tf-code-block { background: #1C1F1D; color: #E6EBE6; border-radius: 8px; padding: 14px 16px; font-family: Menlo, Consolas, monospace; font-size: 12px; white-space: pre-wrap; word-break: break-all; overflow-x: auto; }
+@media (max-width: 782px) { .tf-seo-top { flex-direction: column-reverse; } }

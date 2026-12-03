@@ -1,0 +1,218 @@
+<?php
+/**
+ * Extra knowledge about modules used by the dashboard: which ones are risky
+ * and which other plugins already do the same job.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+class TF_Meta {
+
+	/** @var string[]|null */
+	private static $active = null;
+
+	/**
+	 * @return array|null array( 'label', 'text', 'emergency' ) or null when the module is safe.
+	 */
+	public static function risk( $id ) {
+		$generic = __( 'Rename the wp-content/plugins/terra-firma folder (by FTP or your host’s file manager) to switch every module off.', 'terra-firma' );
+		$map     = array(
+			'change_login_url'    => array( __( 'Can lock you out', 'terra-firma' ), __( 'If you forget the new address you can’t reach the login page.', 'terra-firma' ), "define( 'TF_DISABLE_CUSTOM_LOGIN_URL', true );" ),
+			'two_factor'          => array( __( 'Can lock you out', 'terra-firma' ), __( 'Anyone who loses their phone needs a backup code or an administrator to reset them.', 'terra-firma' ), '' ),
+			'code_snippets'       => array( __( 'Runs your code', 'terra-firma' ), __( 'Broken PHP snippets are switched off automatically, but test new code on a staging site first.', 'terra-firma' ), "define( 'TF_SNIPPETS_SAFE_MODE', true );" ),
+			'password_protection' => array( __( 'Hides the whole site', 'terra-firma' ), __( 'Visitors and search engines will only see a password prompt.', 'terra-firma' ), '' ),
+			'maintenance_mode'    => array( __( 'Hides the whole site', 'terra-firma' ), __( 'Visitors get a maintenance page instead of your content.', 'terra-firma' ), '' ),
+			'disable_rest_api'    => array( __( 'Can break plugins', 'terra-firma' ), __( 'Forms, shops and page builders that call the REST API for visitors may stop working unless you allow their routes.', 'terra-firma' ), '' ),
+			'disable_updates'     => array( __( 'Security risk', 'terra-firma' ), __( 'Skipped updates can leave known security holes open.', 'terra-firma' ), '' ),
+			'firewall'            => array( __( 'Can block real visitors', 'terra-firma' ), __( 'Unusual but legitimate requests may be blocked. Start in Learning mode on complex sites and use “Allow” on anything wrongly blocked.', 'terra-firma' ), "define( 'TF_DISABLE_FIREWALL', true );" ),
+			'mcp_server'          => array( __( 'Gives AI apps access', 'terra-firma' ), __( 'Anyone holding a key can act as its user. Use read-only keys where possible and revoke keys you no longer use.', 'terra-firma' ), '' ),
+			'file_optimization'   => array( __( 'Can break scripts', 'terra-firma' ), __( 'Deferring or delaying JavaScript can stop sliders, menus or forms from working. Check key pages logged out after switching it on, and add exclusions if needed.', 'terra-firma' ), "define( 'TF_DISABLE_OPTIMIZE', true );" ),
+			'database_cleanup'    => array( __( 'Deletes data', 'terra-firma' ), __( 'Removed revisions, trashed posts and comments can’t be brought back. Keep a recent backup.', 'terra-firma' ), '' ),
+			'page_cache'          => array( __( 'Visitors may see older pages', 'terra-firma' ), __( 'Pages update when you edit them, but content changed by other plugins may need a manual Clear cache.', 'terra-firma' ), "define( 'TF_DISABLE_CACHE', true );" ),
+			'dashboard_access'    => array( __( 'Locks roles out of wp-admin', 'terra-firma' ), __( 'Users in the chosen roles won’t be able to open the dashboard at all.', 'terra-firma' ), '' ),
+		);
+		if ( ! isset( $map[ $id ] ) ) {
+			return null;
+		}
+		return array(
+			'label'     => $map[ $id ][0],
+			'text'      => $map[ $id ][1],
+			'emergency' => $map[ $id ][2],
+			'fallback'  => $generic,
+		);
+	}
+
+	/** Plugins that overlap each module: plugin file => name. */
+	private static function overlaps() {
+		return array(
+			'limit_login_attempts' => array(
+				'wordfence/wordfence.php'                                  => 'Wordfence',
+				'limit-login-attempts-reloaded/limit-login-attempts-reloaded.php' => 'Limit Login Attempts Reloaded',
+				'loginizer/loginizer.php'                                  => 'Loginizer',
+				'better-wp-security/better-wp-security.php'                => 'Solid Security',
+				'all-in-one-wp-security-and-firewall/wp-security.php'      => 'All-In-One Security',
+			),
+			'two_factor'           => array(
+				'two-factor/two-factor.php'           => 'Two Factor',
+				'wp-2fa/wp-2fa.php'                   => 'WP 2FA',
+				'wordfence/wordfence.php'             => 'Wordfence',
+				'better-wp-security/better-wp-security.php' => 'Solid Security',
+			),
+			'email_smtp'           => array(
+				'wp-mail-smtp/wp_mail_smtp.php'       => 'WP Mail SMTP',
+				'post-smtp/postman-smtp.php'          => 'Post SMTP',
+				'fluent-smtp/fluent-smtp.php'         => 'FluentSMTP',
+				'easy-wp-smtp/easy-wp-smtp.php'       => 'Easy WP SMTP',
+			),
+			'redirect_manager'     => array(
+				'redirection/redirection.php'         => 'Redirection',
+				'seo-by-rank-math/rank-math.php'      => 'Rank Math',
+				'wordpress-seo-premium/wp-seo-premium.php' => 'Yoast SEO Premium',
+			),
+			'code_snippets'        => array(
+				'code-snippets/code-snippets.php'     => 'Code Snippets',
+				'insert-headers-and-footers/ihaf.php' => 'WPCode',
+			),
+			'insert_code'          => array(
+				'insert-headers-and-footers/ihaf.php' => 'WPCode',
+			),
+			'captcha'              => array(
+				'simple-cloudflare-turnstile/simple-cloudflare-turnstile.php' => 'Simple Cloudflare Turnstile',
+				'advanced-google-recaptcha/advanced-google-recaptcha.php'     => 'Advanced Google reCAPTCHA',
+			),
+			'database_backup'      => array(
+				'updraftplus/updraftplus.php'         => 'UpdraftPlus',
+				'backwpup/backwpup.php'               => 'BackWPup',
+				'wpvivid-backuprestore/wpvivid-backuprestore.php' => 'WPvivid',
+				'blogvault-real-time-backup/blogvault.php' => 'BlogVault',
+			),
+			'change_login_url'     => array(
+				'wps-hide-login/wps-hide-login.php'   => 'WPS Hide Login',
+			),
+			'disable_comments'     => array(
+				'disable-comments/disable-comments.php' => 'Disable Comments',
+			),
+			'custom_content_types' => array(
+				'custom-post-type-ui/custom-post-type-ui.php' => 'Custom Post Type UI',
+			),
+			'admin_menu_organizer' => array(
+				'admin-menu-editor/menu-editor.php'   => 'Admin Menu Editor',
+			),
+			'svg_upload'           => array(
+				'safe-svg/safe-svg.php'               => 'Safe SVG',
+			),
+			'content_duplication'  => array(
+				'duplicate-post/duplicate-post.php'   => 'Yoast Duplicate Post',
+			),
+			'maintenance_mode'     => array(
+				'coming-soon/coming-soon.php'         => 'SeedProd',
+			),
+			'seo_core'             => array(
+				'wordpress-seo/wp-seo.php'                    => 'Yoast SEO',
+				'seo-by-rank-math/rank-math.php'              => 'Rank Math',
+				'all-in-one-seo-pack/all_in_one_seo_pack.php' => 'All in One SEO',
+				'wp-seopress/seopress.php'                    => 'SEOPress',
+				'autodescription/autodescription.php'         => 'The SEO Framework',
+				'slim-seo/slim-seo.php'                       => 'Slim SEO',
+			),
+			'page_cache'           => array(
+				'wp-rocket/wp-rocket.php'                    => 'WP Rocket',
+				'w3-total-cache/w3-total-cache.php'          => 'W3 Total Cache',
+				'wp-super-cache/wp-cache.php'                => 'WP Super Cache',
+				'litespeed-cache/litespeed-cache.php'        => 'LiteSpeed Cache',
+				'wp-fastest-cache/wpFastestCache.php'        => 'WP Fastest Cache',
+				'cache-enabler/cache-enabler.php'            => 'Cache Enabler',
+				'breeze/breeze.php'                          => 'Breeze',
+				'hummingbird-performance/wp-hummingbird.php' => 'Hummingbird',
+				'sg-cachepress/sg-cachepress.php'            => 'SiteGround Speed Optimizer',
+				'flying-press/flying-press.php'              => 'FlyingPress',
+				'wp-optimize/wp-optimize.php'                => 'WP-Optimize',
+			),
+			'file_optimization'    => array(
+				'wp-rocket/wp-rocket.php'                    => 'WP Rocket',
+				'autoptimize/autoptimize.php'                => 'Autoptimize',
+				'perfmatters/perfmatters.php'                => 'Perfmatters',
+				'litespeed-cache/litespeed-cache.php'        => 'LiteSpeed Cache',
+				'flying-press/flying-press.php'              => 'FlyingPress',
+				'w3-total-cache/w3-total-cache.php'          => 'W3 Total Cache',
+			),
+			'media_optimization'   => array(
+				'wp-rocket/wp-rocket.php'                    => 'WP Rocket',
+				'perfmatters/perfmatters.php'                => 'Perfmatters',
+				'a3-lazy-load/a3-lazy-load.php'              => 'a3 Lazy Load',
+				'flying-press/flying-press.php'              => 'FlyingPress',
+			),
+			'database_cleanup'     => array(
+				'wp-optimize/wp-optimize.php'                => 'WP-Optimize',
+				'advanced-database-cleaner/advanced-db-cleaner.php' => 'Advanced Database Cleaner',
+			),
+			'firewall'             => array(
+				'wordfence/wordfence.php'                             => 'Wordfence',
+				'better-wp-security/better-wp-security.php'           => 'Solid Security',
+				'all-in-one-wp-security-and-firewall/wp-security.php' => 'All-In-One Security',
+				'ninjafirewall/ninjafirewall.php'                     => 'NinjaFirewall',
+				'sucuri-scanner/sucuri.php'                           => 'Sucuri Security',
+				'bbq-firewall/block-bad-queries.php'                  => 'BBQ Firewall',
+			),
+			'malware_scanner'      => array(
+				'wordfence/wordfence.php'                             => 'Wordfence',
+				'sucuri-scanner/sucuri.php'                           => 'Sucuri Security',
+				'malcare-security/malcare.php'                        => 'MalCare',
+				'gotmls/index.php'                                    => 'Anti-Malware Security',
+			),
+			'security_headers'     => array(
+				'headers-security-advanced-hsts-wp/headers-security-advanced-hsts-wp.php' => 'Headers Security Advanced & HSTS WP',
+				'http-headers/http-headers.php'                       => 'HTTP Headers',
+			),
+			'backup_migration'     => array(
+				'all-in-one-wp-migration/all-in-one-wp-migration.php' => 'All-in-One WP Migration',
+				'updraftplus/updraftplus.php'                         => 'UpdraftPlus',
+				'duplicator/duplicator.php'                           => 'Duplicator',
+				'backwpup/backwpup.php'                               => 'BackWPup',
+				'wpvivid-backuprestore/wpvivid-backuprestore.php'     => 'WPvivid',
+			),
+			'google_analytics'     => array(
+				'google-site-kit/google-site-kit.php'        => 'Site Kit by Google',
+				'google-analytics-for-wordpress/googleanalytics.php' => 'MonsterInsights',
+				'google-analytics-dashboard-for-wp/gadwp.php' => 'ExactMetrics',
+				'ga-google-analytics/ga-google-analytics.php' => 'GA Google Analytics',
+				'duracelltomi-google-tag-manager/duracelltomi-google-tag-manager-for-wordpress.php' => 'GTM4WP',
+				'woocommerce-google-analytics-integration/woocommerce-google-analytics-integration.php' => 'Google Analytics for WooCommerce',
+			),
+			'cdn_cloudflare'       => array(
+				'cloudflare/cloudflare.php'                  => 'Cloudflare',
+			),
+			'user_role_manager'    => array(
+				'members/members.php'                 => 'Members',
+				'user-role-editor/user-role-editor.php' => 'User Role Editor',
+			),
+		);
+	}
+
+	public static function active_plugins() {
+		if ( null === self::$active ) {
+			$list = (array) get_option( 'active_plugins', array() );
+			if ( is_multisite() ) {
+				$list = array_merge( $list, array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
+			}
+			self::$active = array_flip( $list );
+		}
+		return self::$active;
+	}
+
+	/** @return string[] Names of active plugins that overlap this module. */
+	public static function conflicts( $id ) {
+		$map = self::overlaps();
+		if ( empty( $map[ $id ] ) ) {
+			return array();
+		}
+		$active = self::active_plugins();
+		$out    = array();
+		foreach ( $map[ $id ] as $file => $name ) {
+			if ( isset( $active[ $file ] ) ) {
+				$out[] = $name;
+			}
+		}
+		return $out;
+	}
+}

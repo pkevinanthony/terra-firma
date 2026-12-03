@@ -1,0 +1,156 @@
+=== Terra Firma ===
+Contributors: terrafirma
+Tags: security, firewall, backup, migration, mcp
+Requires at least: 6.2
+Tested up to: 6.9
+Requires PHP: 7.4
+Stable tag: 0.9.2
+License: GPLv2 or later
+
+One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
+
+== Description ==
+
+Everything lives under **Terra Firma** in the admin menu:
+
+* **Overview** — a security health score, a checklist with one-click fixes, things that need attention (blocked search engines, broken snippets, overlapping plugins) and recent changes.
+* **Modules** — every module in one searchable list with category and status filters. Switches save instantly with an Undo; settings open in a side panel. Risky modules ask for confirmation and show their emergency off-switch.
+* **Performance** — cache status and hit rate, one-click clear and preload, environment checks (server, host cache, conflicting plugins, object cache, OPcache), Google PageSpeed tests with Core Web Vitals and one-click fixes, “Explain with AI”, Nginx/Apache rules, and AI approvals.
+* **Security** — firewall status and blocked attacks, scanner results with one-click fixes, live traffic.
+* **Backups** — create, download, upload (any size), restore and migrate.
+* **AI & MCP** — keys for AI apps, copy-paste connection setups, the tool list and an activity log.
+* **Presets** — Blog, Business site, Store or membership, Maximum security, or your own saved setup. See every change before applying.
+* **History** — the last 20 settings changes, each restorable.
+* **Tools** — export and import settings.
+
+Each module is off until you turn it on.
+
+**Content**: Custom Post Types & Taxonomies, Content Duplication, Content Order, Post Type Switcher, Media Categories, Media Replacement, Image Sizes Panel, SVG Upload (sanitized), Media Library own-files-only, Public Preview for Drafts, External Permalinks, Open External Links in New Tab, Auto-Publish Missed Schedule.
+
+**Admin Interface**: Admin Menu Organizer, Admin Columns Manager, View Admin as Role, Dashboard Access Control, Enhance List Tables, Hide Admin Notices, Clean Up Admin Bar, Admin Bar Logo, Disable Dashboard Widgets, Hide Admin Bar, Wider Admin Menu, Navigation Menu Duplicator, Custom Admin Footer Text.
+
+**Login & Logout**: Change Login URL, Login ID Type, Site Identity on Login Page, Log In/Out Menu Item, Redirect After Login / Logout, Disable User Accounts, Multiple User Roles, Local User Avatars, Registration & Last Login Columns.
+
+**Custom Code**: Code Snippets Manager, Insert head/body/footer code, Custom CSS, Custom Body Class, robots.txt / ads.txt / app-ads.txt.
+
+**Disable Components**: Comments, Updates, XML-RPC, Block Editor, REST API for logged-out users, RSS Feeds, Author Archives, Smaller Components.
+
+**Security**: Firewall (SQL injection, XSS, file inclusion, code injection, malicious uploads, scanners and probes; rate limiting, 404-flood and repeat-attacker blocking, IP/CIDR and country blocking; runs before WordPress via auto_prepend_file or early via a must-use plugin; Learning mode and one-click exceptions), Security Scanner (core and plugin integrity against WordPress.org checksums, malware and backdoor signatures, PHP in uploads, injected scripts in posts and widgets, known vulnerabilities from the WPVulnerability database, hardening checks; restore core files, quarantine files), Security Alerts (email and Slack/Discord webhooks), Security Headers, Two-Factor Authentication (TOTP + backup codes), CAPTCHA (Turnstile, reCAPTCHA, hCaptcha, math), Limit Login Attempts, Password Policy, Site-wide Password Protection, Block Username Discovery, Email Address Obfuscator.
+
+**Performance & Cache**: Page Cache (static HTML served before WordPress loads via advanced-cache.php, with a fallback that works anywhere; gzip copies, ETag/304, separate phone cache, smart clearing when content changes, tracking parameters ignored, WooCommerce-safe), Cache Preload (sitemap-free crawler plus speculative loading), CSS & JavaScript Optimization (minify HTML/CSS, defer JS, delay JS until interaction), Media & Fonts Optimization (lazy loading with LCP priority, missing image sizes, YouTube facades, Google Fonts swap or self-hosting, preconnect), CDN & Cloudflare (URL rewriting and automatic Cloudflare purges), Database Cleanup (scheduled), Performance Insights & AI (PageSpeed tests, one-click fixes, AI explanations and agent tools), plus Image Upload Control, Clean Media Filenames, Revisions & Heartbeat Control.
+
+Page Cache works on Nginx, Apache, LiteSpeed, OpenLiteSpeed and managed hosts with no server changes. On Nginx you can optionally paste the rules from Performance → Server setup so Nginx serves cached files without PHP; on Apache/LiteSpeed Terra Firma can write the .htaccess rules itself. Host caches (Kinsta, WP Engine, SiteGround, Varnish…) are detected and cleared too.
+
+**Backup & Migration**: full-site backups to a single .wpress file (the All-in-One WP Migration format — backups move both ways), resumable export and restore for sites of any size, chunked uploads that ignore PHP upload limits, automatic domain/path replacement that keeps serialized data valid, scheduled backups with retention.
+
+**AI & Agents**: MCP Server — a native Model Context Protocol endpoint so Claude, ChatGPT, Cursor and other AI apps can run the site: content, media, comments, users, settings, menus, plugins, themes, any REST API route, registered Abilities, and every Terra Firma feature. Per-app keys with read / write / full access, an activity log, and no extra plugins required. AI Connection — one provider and key for every built-in AI button.
+
+**Utilities**: User Role Manager, Database Backup, Redirect Manager, Email Delivery (SMTP), Maintenance Mode, Redirect 404s, System Summary widget, Search Engine Visibility Warning.
+
+**SEO**: SEO (titles and templates, meta descriptions, Open Graph and X cards, canonical URLs, robots rules, schema.org JSON-LD graph, breadcrumbs shortcode, sitemap tweaks, category/tag SEO, live content score with 16 checks, SEO column in post lists), plus the SEO dashboard (site audit, bulk editor). AI SEO Assistant: agent tools through the WordPress Abilities API and MCP Adapter with an approval queue, and “Suggest with AI” / “AI review” editor buttons for Claude, OpenAI or any OpenAI-compatible endpoint.
+
+**Tools**: Export and import all settings as JSON.
+
+== Emergency switches (wp-config.php) ==
+
+* `define( 'TF_DISABLE_CUSTOM_LOGIN_URL', true );` turns off the custom login URL if you are locked out.
+* `define( 'TF_SMTP_PASSWORD', '...' );` keeps the SMTP password out of the database.
+* `define( 'TF_SNIPPETS_SAFE_MODE', true );` stops every code snippet from running.
+* `define( 'TF_AI_API_KEY', '...' );` keeps the AI provider key out of the database.
+* `define( 'TF_DISABLE_FIREWALL', true );` turns the firewall off if it ever blocks you.
+* `define( 'TF_DISABLE_CACHE', true );` stops the page cache from serving or saving pages.
+* `define( 'TF_DISABLE_OPTIMIZE', true );` stops all HTML, CSS, JavaScript and media rewriting.
+* `define( 'TF_CLOUDFLARE_TOKEN', '...' );` and `define( 'TF_PSI_KEY', '...' );` keep those keys out of the database.
+* Add `?tf_nocache=1` or `?tf_nooptimize=1` to any URL to see the page without the cache or without optimizations.
+
+== Connecting an AI agent ==
+
+Requires WordPress 6.9+ and the official MCP Adapter plugin. Turn on SEO and AI SEO Assistant, then open Terra Firma → SEO → Connect an AI agent for a ready-made MCP config. Agents can read SEO data, run audits and propose changes; nothing goes live until it is approved under SEO → AI approvals (or automatically for titles/descriptions if you choose).
+
+Agent tools: terra-firma/seo-site-overview, seo-list-pages, seo-get-page, seo-run-audit, seo-propose-changes, seo-propose-redirect, seo-list-proposals.
+
+Performance agent tools (turn on Performance Insights & AI; administrator accounts only): terra-firma/perf-status, perf-test-page, perf-clear-cache, perf-propose-settings. Settings proposals wait under Performance → AI approvals and can be reverted. Agents can never read or set API tokens.
+
+== Backup format and trademarks ==
+
+Terra Firma's backup engine is its own code. It writes and reads the open .wpress archive layout so backups can move between tools. All-in-One WP Migration is a trademark of ServMask; Terra Firma is not affiliated with or endorsed by ServMask.
+
+== Native MCP server ==
+
+Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key. Endpoint: /wp-json/terra-firma/v1/mcp (Streamable HTTP, JSON-RPC 2.0). Send the key as `Authorization: Bearer tfk_…`; Application Passwords also work. For apps that can’t send headers (claude.ai and ChatGPT connectors), allow the key in the address and use /wp-json/terra-firma/v1/mcp/k/tfk_…. Read-only keys only see read tools; permanent deletions need a full-access key and the “Allow permanent deletions” setting.
+
+== Adding modules ==
+
+Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
+
+== Changelog ==
+
+= 0.9.2 =
+* Licensing with Simple License Server (product slug terra-firma, keys TF-…): License page under Terra Firma with activation, daily check, 14-day grace period for annual licenses, free trials (no grace), masked keys and renewal links.
+* Without an active license every module is switched off, including the page cache drop-in, firewall and MCP server; settings are kept and come back on activation. If the license server can't be reached, the last answer is kept.
+* Automatic updates for licensed sites through the license server, with "View details" changelog. Update URI header so WordPress.org can never replace Terra Firma with a same-named plugin.
+* Licensing is off until TF_LICENSE_SERVER is set (in terra-firma.php or wp-config.php).
+
+= 0.9.1 =
+* New Google Analytics module (SEO & Analytics): GA4 tag or Google Tag Manager, skips staff visits, Google Consent Mode v2 (everywhere or EU/UK/Switzerland only), phone/email click, 404 and WooCommerce ecommerce events, and a tag check on your home page. The tag is kept out of JavaScript delaying unless you choose otherwise.
+* Analytics reports through a GA4 service account: visitors, page views, engagement and key events vs the previous period, daily visitors, top pages, channels and devices, on a Dashboard widget and for AI agents (tf_analytics_report).
+
+= 0.9.0 =
+* The AI Agent page is now called “AI Site Tuneup”, with a link in the Terra Firma menu just above Backups.
+* Backups: new guided Restore tab. Choose a backup from this server, an upload, or the cloud; see what's inside (source site, date, WordPress version, database/media); read exactly what will be overwritten; take a safety backup (whole site or database only); tick to confirm and type the domain before anything changes.
+* Backups: Cloud sync to Google Drive, Dropbox and FTP / FTPS / SFTP. New backups are copied automatically in resumable 8 MB pieces (any size, any host), with per-destination retention, failure emails, and restore straight from the cloud.
+* Restoring a backup from another site keeps this server's cloud connections.
+* Connect tab on the AI Agent page is now a four-step guided setup with a live "connected" check.
+* Maintenance Mode: six responsive designs (Minimal, Split screen, Aurora, Countdown, Bold, Classic) with a visual picker, live preview, logo, accent colour, background photo, optional countdown to a return time (also sent to search engines as Retry-After) and a contact email.
+* AI agent: new tools tf_cloud_backups and tf_copy_backup_to_cloud; tf_list_backups shows cloud copies.
+
+= 0.8.0 =
+* New “AI Agent” page in the WordPress admin menu (its own page, not a drawer): Performance first, then SEO, Connect, Tools, Activity and Settings.
+* Performance: AI agents propose tweaks; you approve; each approved change (and each one-click fix) is re-tested and shown with before → after score, LCP, TBT, CLS and server time.
+* Performance suggestions you can apply and measure in one click.
+* SEO: live scoring of titles, descriptions and keywords before anything is saved; every SEO proposal shows the score it will reach.
+* MCP: performance and SEO tools listed first; agents are told speed is the priority.
+
+= 0.7.1 =
+* Email Delivery: choose a provider from tiles — SendGrid, Mailgun, Brevo, Postmark, Resend, SparkPost, SMTP2GO, Mailjet, Elastic Email and Microsoft 365 (all through their APIs), Amazon SES, Gmail, Zoho, SendLayer, SMTP.com, any SMTP server, or PHP mail.
+* Email Delivery: backup mailer — if the main service fails, the email is sent through the backup automatically. Failovers show in the delivery log.
+* Email Delivery: separate Force From email / Force From name, test buttons for both mailers, recent delivery log. Credentials can live in wp-config.php as TF_MAIL_{PROVIDER}_{FIELD}.
+* Image fields (Admin Bar Logo, login logo, social image) can pick from the Media Library or upload.
+
+= 0.7.0 =
+* New Security suite: Firewall, Security Scanner, Security Alerts, Security Headers, and a Security screen with live traffic.
+* New Backup & Migration with .wpress compatibility (All-in-One WP Migration), unlimited upload size, resumable jobs and safe URL replacement.
+* New native MCP server with 50+ tools for WordPress and Terra Firma, per-app keys and an activity log.
+* AI Connection moved to the new AI & Agents category.
+* Security headers are now sent on cached pages too; the firewall runs before the page cache.
+
+= 0.6.0 =
+* New Performance & Cache category: Page Cache, Cache Preload, CSS & JavaScript Optimization, Media & Fonts Optimization, CDN & Cloudflare, Database Cleanup, Performance Insights & AI.
+* New Performance screen with cache status, preload progress, environment checks, PageSpeed tests, one-click fixes, “Explain with AI”, server rules and AI approvals.
+* New AI Connection module. Keys saved on the AI SEO Assistant move there automatically.
+* AI agents can check speed, clear the cache and propose performance settings through MCP.
+* Deactivating the plugin removes the cache drop-in, the WP_CACHE line and any .htaccess rules.
+
+= 0.5.1 =
+* Fixed “Sorry, you are not allowed to access this page” on the Presets, History and Tools tabs, and on the Replace Media screen.
+
+= 0.5.0 =
+* New SEO category: SEO module and AI SEO Assistant.
+* SEO dashboard with site audit, bulk editor, AI approvals and agent connection guide.
+* Partial module saves keep fields that weren't sent.
+
+= 0.4.0 =
+* Redesigned dashboard: Overview with health score and quick fixes, module browser with instant switches and Undo, settings side panel, risk confirmations, overlap warnings for 30+ common plugins, presets, and restorable settings history.
+* Saving one module no longer touches any other module's settings.
+
+= 0.3.0 =
+* 15 new modules: Two-Factor Authentication, CAPTCHA, Custom Post Types & Taxonomies, User Role Manager, View Admin as Role, Media Categories, Admin Columns Manager, Database Backup, Post Type Switcher, Dashboard Access Control, Admin Bar Logo, Navigation Menu Duplicator, Multiple User Roles, Image Sizes Panel, Local User Avatars.
+* Built-in QR code generator (no external services) for 2FA setup.
+* Permalinks refresh automatically after settings change.
+
+= 0.2.0 =
+* Framework: repeater and custom field types, sortable lists, wide cards, Modules submenu.
+* 22 new modules, including Code Snippets Manager, Redirect Manager, Admin Menu Organizer and Content Order.
+
+= 0.1.0 =
+* First release: framework plus 29 modules.

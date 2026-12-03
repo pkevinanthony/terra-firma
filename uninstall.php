@@ -1,0 +1,63 @@
+<?php
+/**
+ * Removes Terra Firma data when the plugin is deleted from the Plugins screen.
+ */
+
+defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
+
+delete_option( 'terra_firma' );
+delete_option( 'tf_lla_log' );
+delete_option( 'tf_snippets_active' );
+delete_option( 'tf_columns_seen' );
+delete_option( 'tf_history' );
+delete_option( 'tf_seo_audit' );
+delete_option( 'tf_seo_proposals' );
+// SEO titles and descriptions stored on posts (_tf_seo_*) are kept so they aren't lost by accident.
+delete_option( 'tf_custom_presets' );
+delete_option( 'tf_flush_rewrites' );
+delete_option( 'tf_backup_dir' ); // Backup files themselves are left in uploads so nothing is lost.
+wp_clear_scheduled_hook( 'tf_scheduled_backup' );
+foreach ( array( 'tf_2fa_secret', 'tf_2fa_pending', 'tf_2fa_backup', 'tf_2fa_last_step', 'tf_2fa_login', 'tf_view_as_role', 'tf_avatar_id' ) as $tf_meta ) {
+	delete_metadata( 'user', 0, $tf_meta, '', true );
+}
+delete_option( 'tf_snippet_errors' );
+// Performance & cache.
+foreach ( array( 'tf_preload_queue', 'tf_preload_state', 'tf_fonts_map', 'tf_cache_last_purge', 'tf_psi_history', 'tf_db_cleanup_last', 'tf_ai_migrated' ) as $tf_opt ) {
+	delete_option( $tf_opt );
+}
+foreach ( array( 'tf_perf_changes', 'tf_mcp_groups_v2', 'tf_mail_log', 'tf_scan_state', 'tf_scan_results', 'tf_scan_ignored', 'tf_waf_exceptions', 'tf_mcp_keys', 'tf_mcp_log', 'tf_backup_last', 'tf_backup_cron_job', 'tf_backup_remote', 'tf_backup_remote_index', 'tf_backup_remote_last', 'tf_backup_push_queue', 'tf_license', 'tf_license_locked' ) as $tf_opt ) {
+	delete_option( $tf_opt );
+}
+delete_metadata( 'user', 0, 'tf_known_ips', '', true );
+// Firewall: keep a no-op bootstrap (PHP may still prepend it for a few minutes), remove the rest.
+$tf_waf = WP_CONTENT_DIR . '/terra-firma-waf';
+if ( is_dir( $tf_waf ) ) {
+	$tf_it = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $tf_waf, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::CHILD_FIRST );
+	foreach ( $tf_it as $tf_f ) {
+		if ( 'bootstrap.php' !== $tf_f->getFilename() ) {
+			$tf_f->isDir() ? @rmdir( $tf_f->getPathname() ) : @unlink( $tf_f->getPathname() ); // phpcs:ignore
+		}
+	}
+	@file_put_contents( $tf_waf . '/bootstrap.php', "<?php\nreturn;\n" ); // phpcs:ignore
+}
+// Backups in wp-content/terra-firma-backups are kept on purpose; delete them yourself if you don't need them.
+foreach ( array( 'tf_preload_batch', 'tf_db_cleanup', 'tf_psi_scheduled', 'tf_perf_measure', 'tf_cache_gc', 'tf_security_scan', 'tf_security_scan_continue', 'tf_security_digest', 'tf_backup_scheduled', 'tf_backup_continue', 'tf_backup_push_continue', 'tf_license_check' ) as $tf_hook ) {
+	wp_clear_scheduled_hook( $tf_hook );
+}
+// Deactivation already removed the drop-in and WP_CACHE line; delete cached files.
+$tf_cache_dir = WP_CONTENT_DIR . '/cache/terra-firma';
+if ( is_dir( $tf_cache_dir ) ) {
+	$tf_it = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $tf_cache_dir, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::CHILD_FIRST );
+	foreach ( $tf_it as $tf_f ) {
+		$tf_f->isDir() ? @rmdir( $tf_f->getPathname() ) : @unlink( $tf_f->getPathname() ); // phpcs:ignore
+	}
+	@rmdir( $tf_cache_dir ); // phpcs:ignore
+}
+delete_metadata( 'user', 0, 'tf_account_disabled', '', true );
+// Snippet posts are left in place so code is never lost by accident.
+delete_transient( 'tf_missed_schedule_lock' );
+delete_metadata( 'user', 0, 'tf_last_login', '', true );
+
+global $wpdb;
+// Lockout transients: tf_lla_<hash>.
+$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_tf\\_lla\\_%' OR option_name LIKE '\\_transient\\_timeout\\_tf\\_lla\\_%'" ); // phpcs:ignore WordPress.DB
