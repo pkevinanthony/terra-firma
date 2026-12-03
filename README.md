@@ -6,9 +6,15 @@ One modular toolkit for WordPress: speed (page cache, optimisation, PageSpeed tr
 - License: GPL-2.0-or-later
 - Changelog: see `readme.txt`
 
-## Licensing and updates
+## Updates
 
-Terra Firma checks keys with **Simple License Server** on your store site, and licensed sites get updates from it through the normal WordPress updater (Dashboard → Updates, or automatic updates on the Plugins page). GitHub only holds the source code: sites never download from here.
+Sites check this repository's **latest release** twice a day and show new versions on the Plugins page (one-click update, or WordPress's automatic updates). Each release needs a `terra-firma.zip` asset: `tools/release.sh` builds and publishes it. "Check for updates" under Terra Firma on the Plugins page checks right away.
+
+Set `TF_UPDATE_REPO` to another `owner/repo` (or empty to turn checks off) in `terra-firma.php` or `wp-config.php`.
+
+## Licensing
+
+Terra Firma checks keys with **Simple License Server** on your store site. Once a store is set, licensed sites get updates from it instead of GitHub.
 
 - Store product: slug `terra-firma`, key prefix `TF`.
 - The store address is set in `terra-firma.php`:
@@ -22,16 +28,11 @@ Terra Firma checks keys with **Simple License Server** on your store site, and l
 
 ## Releasing a new version
 
-1. Bump the version in two places in `terra-firma.php` (the `Version:` header and `TF_VERSION`) and add a changelog entry to `readme.txt`.
-2. Make sure `TF_LICENSE_SERVER` is set to the store address.
-3. Commit and tag: `git tag v0.9.3 && git push --follow-tags`.
-4. Build the zip with the folder at the top level:
+1. Bump the version in both places in `terra-firma.php` (the `Version:` header and `TF_VERSION`) and add a `= X.Y.Z =` changelog entry to `readme.txt`.
+2. Commit.
+3. Run `tools/release.sh`. It checks the version and changelog, builds `terra-firma.zip`, tags `vX.Y.Z`, pushes, and creates the GitHub release with the changelog as its notes.
 
-   ```sh
-   cd .. && zip -r terra-firma.zip terra-firma -x 'terra-firma/.git/*' 'terra-firma/.gitignore' 'terra-firma/README.md'
-   ```
-
-5. On the store: **Licenses → Products → Terra Firma**, enter the new version and changelog, and upload the zip. Licensed sites see the update within 12 hours (or right away with **Check again** under Dashboard → Updates).
+Sites see it within 12 hours, or right away with **Check for updates**. If you sell through a license store, also upload the same zip to **Licenses → Products → Terra Firma** there.
 
 ## Layout
 
@@ -42,3 +43,4 @@ Terra Firma checks keys with **Simple License Server** on your store site, and l
 | `modules/<category>/` | One file per module, each returning a `TF_Module` |
 | `assets/` | Admin CSS and JavaScript |
 | `uninstall.php` | Removes options, files and scheduled events on delete |
+| `tools/release.sh` | Builds the zip and publishes a GitHub release (not shipped in the zip) |

@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.9.2
+Stable tag: 0.9.3
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,11 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.9.3 =
+* Updates from GitHub releases: Terra Firma checks github.com/pkevinanthony/terra-firma twice a day and shows new versions on the Plugins page, with release notes under "View details". Works with WordPress automatic updates.
+* "Check for updates" link under Terra Firma on the Plugins page.
+* When a license server is set (TF_LICENSE_SERVER), updates come from it instead.
 
 = 0.9.2 =
 * Licensing with Simple License Server (product slug terra-firma, keys TF-…): License page under Terra Firma with activation, daily check, 14-day grace period for annual licenses, free trials (no grace), masked keys and renewal links.
