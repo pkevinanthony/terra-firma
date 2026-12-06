@@ -96,9 +96,15 @@ class TF_Updater {
 			'requires'     => '6.2',
 			'requires_php' => '7.4',
 		);
-		if ( version_compare( $rel['version'], TF_VERSION, '>' ) && '' !== $rel['package'] ) {
+		// The version on disk, as WordPress just read it. TF_VERSION can be stale:
+		// during an update this request still runs the old code, and comparing with
+		// it left "update to the version you have" showing until the next check.
+		$installed = isset( $transient->checked[ $file ] ) ? (string) $transient->checked[ $file ] : TF_VERSION;
+		if ( version_compare( $rel['version'], $installed, '>' ) && '' !== $rel['package'] ) {
 			$transient->response[ $file ] = $item;
+			unset( $transient->no_update[ $file ] );
 		} else {
+			unset( $transient->response[ $file ] );
 			$transient->no_update[ $file ] = $item;
 		}
 		return $transient;
