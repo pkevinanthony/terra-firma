@@ -395,6 +395,7 @@ class TF_Files_Admin {
 	private function styles() {
 		?>
 		<style>
+			.tf-fm [hidden], .tf-fm-modal [hidden] { display: none !important; }
 			.tf-fm-top { gap: 10px; }
 			.tf-fm-crumbs { font-size: 15px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; }
 			.tf-fm-crumbs a { text-decoration: none; font-weight: 600; }

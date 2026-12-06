@@ -86,7 +86,12 @@
 		return call( 'list', { path: path } ).then( function ( d ) {
 			state.path = d.path;
 			state.items = d.items;
-			try { history.replaceState( null, '', location.pathname + location.search.replace( /([?&])dir=[^&]*/, '' ) + '#' + encodeURIComponent( d.path ) ); } catch ( e ) {}
+			try {
+				var u = new URL( location.href );
+				if ( d.path ) { u.searchParams.set( 'dir', d.path ); } else { u.searchParams.delete( 'dir' ); }
+				u.hash = '';
+				history.replaceState( null, '', u.toString() );
+			} catch ( e ) {}
 			render();
 			status( '' );
 		} ).catch( function ( e ) { status( e.message, true ); } );
@@ -455,6 +460,9 @@
 	};
 	tick();
 
-	var start = decodeURIComponent( ( location.hash || '' ).replace( /^#/, '' ) );
-	load( start );
+	var start = '';
+	try { start = new URL( location.href ).searchParams.get( 'dir' ) || ''; } catch ( e ) {}
+	load( start ).then( function () {
+		if ( start && state.path !== start ) { load( '' ); }
+	} );
 }() );

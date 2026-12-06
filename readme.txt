@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.10.0
+Stable tag: 0.10.1
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,9 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.10.1 =
+* File Manager: the bulk-action buttons only appear once something is selected; the current folder is kept in the address (?dir=…) so a reload stays in the same folder.
 
 = 0.10.0 =
 * New module: File Manager (Utilities). Browse wp-content (themes, plugins, uploads) from Terra Firma → Files: open and edit text and code with syntax highlighting (WordPress's built-in CodeMirror), view images, upload (button or drag and drop), new file/folder, rename, move, copy, zip, unzip, download (folders as zip), search file names, and an activity log of every action.
