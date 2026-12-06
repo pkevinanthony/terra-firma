@@ -18,7 +18,7 @@ class TF_Mod_File_Manager extends TF_Module {
 	}
 
 	public function description() {
-		return __( 'Browse, edit, upload, zip and delete files in wp-content right from the dashboard — themes, plugins and uploads. Opening it needs a second check (your authenticator code, or a code emailed to you), deleted files go to Trash, and edits keep the previous version.', 'terra-firma' );
+		return __( 'Browse, edit, upload, zip and delete files in wp-content right from the dashboard — themes, plugins and uploads. Opening it needs a second check — a code emailed to you, your authenticator app, or a File Manager password you choose — deleted files go to Trash, and edits keep the previous version.', 'terra-firma' );
 	}
 
 	public function fields() {
