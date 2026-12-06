@@ -1030,6 +1030,13 @@ class TF_Backup {
 			}
 		}
 		TF_Settings::flush();
+		// The database was replaced underneath the object cache: everything in it is stale.
+		if ( function_exists( 'wp_cache_flush' ) ) {
+			wp_cache_flush();
+		}
+		if ( class_exists( 'TF_Object_Cache' ) ) {
+			TF_Object_Cache::sync();
+		}
 		// Rebuild this server's cache and firewall files from the imported settings.
 		if ( class_exists( 'TF_Cache' ) ) {
 			TF_Cache::sync();

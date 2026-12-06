@@ -333,8 +333,13 @@ class TF_Perf_Impact {
 				}
 			}
 		}
-		if ( function_exists( 'wp_using_ext_object_cache' ) && ! wp_using_ext_object_cache() ) {
-			$add( 'object-cache', __( 'Add a persistent object cache (Redis/Memcached)', 'terra-firma' ), __( 'Speeds up the dashboard, logged-in users and WooCommerce carts, which page caching can’t help. Ask your host.', 'terra-firma' ), 'medium', null );
+		if ( class_exists( 'TF_Object_Cache' ) && ! TF_Object_Cache::active() ) {
+			$oc = TF_Object_Cache::detect();
+			if ( 'ready' === $oc['verdict'] ) {
+				$add( 'object-cache', __( 'Turn on the Redis object cache', 'terra-firma' ), __( 'Redis is already installed on this server. Using it speeds up the dashboard, members and logged-in users, which page caching can’t help.', 'terra-firma' ), 'high', array( 'object_cache' => array( 'enabled' => true ) ) );
+			} else {
+				$add( 'object-cache', __( 'Add a persistent object cache (Redis)', 'terra-firma' ), TF_Object_Cache::verdict_text( $oc['verdict'], $oc ) . ' ' . __( 'The Object Cache module lists the exact setup steps for this server.', 'terra-firma' ), 'medium', null );
+			}
 		}
 		if ( version_compare( PHP_VERSION, '8.2', '<' ) ) {
 			/* translators: %s: version */

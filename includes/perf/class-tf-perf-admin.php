@@ -324,12 +324,28 @@ class TF_Perf_Admin {
 			'ok'    => true,
 			'note'  => $host ? __( 'Your host caches pages too. Terra Firma clears it when it clears its own; you can keep Page Cache off and use the other modules.', 'terra-firma' ) : '',
 		);
-		$oc    = wp_using_ext_object_cache();
+		$oc    = TF_Object_Cache::summary();
+		$ocv   = __( 'Not active', 'terra-firma' );
+		$ocn   = '';
+		if ( $oc['active'] ) {
+			$ocv = $oc['by'] ? sprintf( __( 'Active (%s)', 'terra-firma' ), $oc['by'] ) : __( 'Active', 'terra-firma' );
+			if ( isset( $oc['connected'] ) && ! $oc['connected'] ) {
+				$ocv = __( 'Redis not answering', 'terra-firma' );
+				$ocn = (string) $oc['error'];
+			} elseif ( ! empty( $oc['stats']['hit_rate'] ) ) {
+				$ocn = sprintf( __( '%s%% of lookups answered from Redis.', 'terra-firma' ), $oc['stats']['hit_rate'] );
+			}
+		} else {
+			$rep = TF_Object_Cache::detect();
+			$ocn = 'ready' === $rep['verdict']
+				? __( 'Your server has Redis ready — turn on the Object Cache module to use it.', 'terra-firma' )
+				: TF_Object_Cache::verdict_text( $rep['verdict'], $rep ) . ' ' . __( 'The Object Cache module shows what to install.', 'terra-firma' );
+		}
 		$out[] = array(
 			'label' => __( 'Persistent object cache', 'terra-firma' ),
-			'value' => $oc ? __( 'Active', 'terra-firma' ) : __( 'Not active', 'terra-firma' ),
-			'ok'    => $oc,
-			'note'  => $oc ? '' : __( 'Redis or Memcached speeds up logged-in pages and the admin, which page caching can’t help. Ask your host.', 'terra-firma' ),
+			'value' => $ocv,
+			'ok'    => $oc['active'] && ! ( isset( $oc['connected'] ) && ! $oc['connected'] ),
+			'note'  => $ocn,
 		);
 		$op    = function_exists( 'opcache_get_status' ) && is_array( @opcache_get_status( false ) ); // phpcs:ignore
 		$out[] = array(

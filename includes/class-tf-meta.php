@@ -28,6 +28,7 @@ class TF_Meta {
 			'mcp_server'          => array( __( 'Gives AI apps access', 'terra-firma' ), __( 'Anyone holding a key can act as its user. Use read-only keys where possible and revoke keys you no longer use.', 'terra-firma' ), '' ),
 			'file_optimization'   => array( __( 'Can break scripts', 'terra-firma' ), __( 'Deferring or delaying JavaScript can stop sliders, menus or forms from working. Check key pages logged out after switching it on, and add exclusions if needed.', 'terra-firma' ), "define( 'TF_DISABLE_OPTIMIZE', true );" ),
 			'database_cleanup'    => array( __( 'Deletes data', 'terra-firma' ), __( 'Removed revisions, trashed posts and comments can’t be brought back. Keep a recent backup.', 'terra-firma' ), '' ),
+			'object_cache'        => array( __( 'Changes how WordPress stores data', 'terra-firma' ), __( 'A few plugins assume nothing is remembered between page loads. If something looks out of date, press “Empty object cache”, or list that plugin’s cache group under “Never store these cache groups”.', 'terra-firma' ), "define( 'TF_DISABLE_OBJECT_CACHE', true );" ),
 			'page_cache'          => array( __( 'Visitors may see older pages', 'terra-firma' ), __( 'Pages update when you edit them, but content changed by other plugins may need a manual Clear cache.', 'terra-firma' ), "define( 'TF_DISABLE_CACHE', true );" ),
 			'dashboard_access'    => array( __( 'Locks roles out of wp-admin', 'terra-firma' ), __( 'Users in the chosen roles won’t be able to open the dashboard at all.', 'terra-firma' ), '' ),
 			'file_manager'        => array( __( 'Can change site files', 'terra-firma' ), __( 'Anyone who passes the extra check can edit, upload and delete files in wp-content. Deleted files go to Trash and edits keep the old version, but keep a backup.', 'terra-firma' ), "define( 'TF_DISABLE_FILE_MANAGER', true );" ),
@@ -119,6 +120,12 @@ class TF_Meta {
 				'wp-seopress/seopress.php'                    => 'SEOPress',
 				'autodescription/autodescription.php'         => 'The SEO Framework',
 				'slim-seo/slim-seo.php'                       => 'Slim SEO',
+			),
+			'object_cache'         => array(
+				'redis-cache/redis-cache.php'           => 'Redis Object Cache',
+				'object-cache-pro/object-cache-pro.php' => 'Object Cache Pro',
+				'wp-redis/wp-redis.php'                 => 'WP Redis',
+				'docket-cache/docket-cache.php'         => 'Docket Cache',
 			),
 			'page_cache'           => array(
 				'wp-rocket/wp-rocket.php'                    => 'WP Rocket',

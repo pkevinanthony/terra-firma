@@ -349,7 +349,7 @@ class TF_Mod_Performance_Insights extends TF_Module {
 				'host_cache'         => TF_Cache::host_cache(),
 				'other_cache_plugin' => TF_Cache::other_cache_plugin(),
 				'foreign_dropin'     => TF_Cache::dropin_foreign(),
-				'object_cache'       => wp_using_ext_object_cache(),
+				'object_cache'       => class_exists( 'TF_Object_Cache' ) ? TF_Object_Cache::summary() : null,
 				'opcache'            => function_exists( 'opcache_get_status' ) && is_array( @opcache_get_status( false ) ), // phpcs:ignore
 				'php'                => PHP_VERSION,
 			),

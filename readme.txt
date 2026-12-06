@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.10.5
+Stable tag: 0.11.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,16 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.11.0 =
+* New Object Cache (Redis) module. Keeps database lookups in Redis so logged-in users, members, shops and the admin load faster.
+* Server check: finds the PhpRedis extension and Redis by itself (wp-config TF_REDIS_* / WP_REDIS_* constants, REDIS_URL, Unix sockets, port 6379, Docker), notices when Redis needs a password, reads Redis's memory limit, eviction policy and latency, and warns about risky settings.
+* When something is missing it shows setup steps for this server (Debian/Ubuntu, RHEL/Alma/Rocky, containers, cPanel, Plesk, Cloudways, RunCloud, GridPane, Bitnami, managed hosts), with copy-ready commands.
+* Leaves another plugin's or host's object-cache.php alone (Object Cache Pro, Redis Object Cache, W3 Total Cache, LiteSpeed, Docket Cache…) and explains how to switch if you want to.
+* Turns itself on when the server becomes ready (checked twice a day or with "Check again"), and repairs the drop-in after a migration.
+* Safe by design: if Redis stops answering the site keeps working with WordPress's normal cache, retries after 20 seconds, and empties its keys when Redis returns so nothing stale is served. Only this site's keys are ever deleted (shared Redis is fine). Emergency off: TF_DISABLE_OBJECT_CACHE.
+* Hit rate and Redis time per page load on the module and the Performance screen; "Empty object cache" and "Reset hit rate" buttons.
+* Restoring a backup now empties the object cache. AI agents can switch the module on (with your approval) but can never change where it connects.
 
 = 0.10.5 =
 * File Manager: new "No extra check (not recommended)" unlock option. Allowed administrators go straight in; a warning is shown and the Lock button is hidden. Admin-only access, wp-content-only paths, Trash, versions and the Activity log still apply.

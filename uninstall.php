@@ -44,6 +44,18 @@ if ( is_dir( $tf_waf ) ) {
 foreach ( array( 'tf_preload_batch', 'tf_db_cleanup', 'tf_psi_scheduled', 'tf_perf_measure', 'tf_cache_gc', 'tf_security_scan', 'tf_security_scan_continue', 'tf_security_digest', 'tf_backup_scheduled', 'tf_backup_continue', 'tf_backup_push_continue', 'tf_license_check' ) as $tf_hook ) {
 	wp_clear_scheduled_hook( $tf_hook );
 }
+// Object cache: remove Terra Firma's drop-in if deactivation didn't (it only ever removes its own).
+$tf_oc = WP_CONTENT_DIR . '/object-cache.php';
+if ( is_file( $tf_oc ) && false !== strpos( (string) @file_get_contents( $tf_oc, false, null, 0, 4096 ), 'Terra Firma object cache drop-in' ) ) { // phpcs:ignore
+	@unlink( $tf_oc ); // phpcs:ignore
+}
+@unlink( WP_CONTENT_DIR . '/cache/tf-object-cache.down' ); // phpcs:ignore
+foreach ( array( 'tf_oc_installed', 'tf_oc_last_error' ) as $tf_opt ) {
+	delete_option( $tf_opt );
+}
+delete_transient( 'tf_oc_detect' );
+wp_clear_scheduled_hook( 'tf_oc_check' );
+
 // Deactivation already removed the drop-in and WP_CACHE line; delete cached files.
 $tf_cache_dir = WP_CONTENT_DIR . '/cache/terra-firma';
 if ( is_dir( $tf_cache_dir ) ) {

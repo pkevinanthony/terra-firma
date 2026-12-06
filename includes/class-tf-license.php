@@ -146,6 +146,9 @@ class TF_License {
 		if ( class_exists( 'TF_Firewall' ) ) {
 			TF_Firewall::sync();
 		}
+		if ( class_exists( 'TF_Object_Cache' ) ) {
+			TF_Object_Cache::sync();
+		}
 	}
 
 	/* ------------------------------------------------------------------ */

@@ -162,7 +162,7 @@ class TF_SEO_Proposals {
 	 * so an agent can't, say, switch off login protection.
 	 */
 	public static function settings_allowed() {
-		return (array) apply_filters( 'terra_firma_agent_settings_modules', array( 'page_cache', 'cache_preload', 'file_optimization', 'media_optimization', 'cdn_cloudflare', 'database_cleanup' ) );
+		return (array) apply_filters( 'terra_firma_agent_settings_modules', array( 'page_cache', 'cache_preload', 'file_optimization', 'media_optimization', 'cdn_cloudflare', 'database_cleanup', 'object_cache' ) );
 	}
 
 	/** Fields agents never touch, even inside allowed modules. */
@@ -195,7 +195,7 @@ class TF_SEO_Proposals {
 			$stored = $stored ? $stored : array_merge( array( 'enabled' => false ), TF_Settings::defaults( $module ) );
 			foreach ( $vals as $k => $v ) {
 				$k = sanitize_key( $k );
-				if ( in_array( $k, self::SECRET_FIELDS, true ) ) {
+				if ( in_array( $k, self::SECRET_FIELDS, true ) || ( isset( $fields[ $k ] ) && ( 'password' === $fields[ $k ]['type'] || ! empty( $fields[ $k ]['secret'] ) ) ) ) {
 					continue;
 				}
 				if ( 'enabled' === $k ) {
