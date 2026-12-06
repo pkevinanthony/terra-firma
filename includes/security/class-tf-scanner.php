@@ -299,7 +299,12 @@ class TF_Scanner {
 	/* Stage: malware                                                      */
 	/* ------------------------------------------------------------------ */
 
-	/** Malware signatures: id => array( regex, severity, title ). */
+	/**
+	 * Malware signatures: id => array( regex, severity, title ).
+	 *
+	 * Literal names are written with one letter in brackets (Files[M]an) so the
+	 * pattern still matches the real thing but this file never matches itself.
+	 */
 	public static function signatures() {
 		return array(
 			'eval-decode'  => array( '/\b(?:eval|assert)\s*\(\s*(?:@?\s*)?(?:base64_decode|gzinflate|gzuncompress|gzdecode|str_rot13|strrev|hex2bin|convert_uudecode)\s*\(/i', 'critical', __( 'Runs hidden (encoded) code', 'terra-firma' ) ),
@@ -307,12 +312,12 @@ class TF_Scanner {
 			'var-func'     => array( '/\$_(?:GET|POST|REQUEST|COOKIE)\s*\[[^\]]{1,40}\]\s*\(\s*\$_(?:GET|POST|REQUEST|COOKIE)/i', 'critical', __( 'Calls a function named by the visitor (backdoor)', 'terra-firma' ) ),
 			'preg-e'       => array( '/preg_replace\s*\(\s*[\'"]([^\w\s]).*\1[a-z]*e[a-z]*[\'"]\s*,/i', 'high', __( 'preg_replace with /e (runs code)', 'terra-firma' ) ),
 			'create-func'  => array( '/create_function\s*\([^)]*\$_(?:GET|POST|REQUEST|COOKIE)/i', 'critical', __( 'Builds code from visitor input', 'terra-firma' ) ),
-			'shell-names'  => array( '/(?:FilesMan|WSO\s*\d|c99shell|r57shell|b374k|IndoXploit|Alfa\s*Shell|AnonymousFox|uname\s*-a.*passwd|Mini\s*Shell|\$auth_pass\s*=)/i', 'critical', __( 'Known web shell', 'terra-firma' ) ),
+			'shell-names'  => array( '/(?:Files[M]an|W[S]O\s*\d|c99[s]hell|r57[s]hell|b374[k]|Indo[X]ploit|Alfa\s*[S]hell|Anonymous[F]ox|[u]name\s*-a.*passwd|Mini\s*[S]hell|\$auth_[p]ass\s*=)/i', 'critical', __( 'Known web shell', 'terra-firma' ) ),
 			'remote-incl'  => array( '/\b(?:include|require)(?:_once)?\s*\(?\s*[\'"]https?:\/\//i', 'high', __( 'Loads PHP from another website', 'terra-firma' ) ),
 			'hex-eval'     => array( '/\\\\x65\\\\x76\\\\x61\\\\x6c|\\\\145\\\\166\\\\141\\\\154|chr\(101\)\s*\.\s*chr\(118\)\s*\.\s*chr\(97\)/i', 'high', __( 'Obfuscated “eval”', 'terra-firma' ) ),
 			'long-b64'     => array( '/[\'"][A-Za-z0-9+\/]{3000,}={0,2}[\'"]/', 'medium', __( 'Very long encoded text (often hidden malware)', 'terra-firma' ) ),
 			'js-inject'    => array( '/(?:eval\s*\(\s*String\.fromCharCode|document\.write\s*\(\s*unescape\s*\(|eval\s*\(\s*atob\s*\(|\bvar\s+_0x[a-f0-9]{4,}\s*=\s*\[)/i', 'high', __( 'Obfuscated JavaScript injection', 'terra-firma' ) ),
-			'miner'        => array( '/(?:coinhive\.min\.js|CoinHive\.Anonymous|cryptonight|webminepool|coin-hive\.com)/i', 'high', __( 'Cryptocurrency miner', 'terra-firma' ) ),
+			'miner'        => array( '/(?:coin[h]ive\.min\.js|Coin[H]ive\.Anonymous|crypto[n]ight|webmine[p]ool|coin-[h]ive\.com)/i', 'high', __( 'Cryptocurrency miner', 'terra-firma' ) ),
 			'mailer'       => array( '/(?:Leaf\s*PHPMailer|\$_POST\s*\[\s*[\'"]emailList[\'"]\s*\]|PHP\s*Mailer\s*Inbox)/i', 'high', __( 'Spam mailer script', 'terra-firma' ) ),
 			'file-put'     => array( '/file_put_contents\s*\([^;]{0,120}\$_(?:GET|POST|REQUEST)[^;]{0,200}(?:base64_decode|\$_(?:GET|POST|REQUEST))/i', 'critical', __( 'Writes files from visitor input (uploader backdoor)', 'terra-firma' ) ),
 		);
@@ -415,9 +420,16 @@ class TF_Scanner {
 			self::issue( $s, 'db_option', 'medium', sprintf( /* translators: %s: option */ __( 'Script found in setting “%s”', 'terra-firma' ), $o->option_name ), __( 'Check the widget or setting and remove anything you didn’t add.', 'terra-firma' ), array( 'key' => $o->option_name ) );
 		}
 		// phpcs:enable
-		// Administrators created in the last 7 days.
+		// Administrators created in the last 7 days, except the account that
+		// installed WordPress (on a new site that's the owner, not an intruder).
+		$first     = get_users( array( 'orderby' => 'registered', 'order' => 'ASC', 'number' => 1, 'fields' => array( 'user_registered' ) ) );
+		$installed = $first ? strtotime( $first[0]->user_registered ) : 0;
 		foreach ( get_users( array( 'role' => 'administrator' ) ) as $u ) {
-			if ( strtotime( $u->user_registered ) > time() - 7 * DAY_IN_SECONDS ) {
+			$made = strtotime( $u->user_registered );
+			if ( $installed && $made - $installed < 10 * MINUTE_IN_SECONDS ) {
+				continue;
+			}
+			if ( $made > time() - 7 * DAY_IN_SECONDS ) {
 				self::issue( $s, 'new_admin', 'medium', sprintf( /* translators: %s: login */ __( 'New administrator account: %s', 'terra-firma' ), $u->user_login ), __( 'Created in the last week. Hackers often add admin accounts — make sure you know who this is.', 'terra-firma' ), array( 'key' => 'admin' . $u->ID, 'user_id' => $u->ID ) );
 			}
 		}
