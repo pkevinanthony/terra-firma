@@ -251,14 +251,20 @@ class TF_Health {
 	}
 
 	/** Newest backup file time, or 0. */
+	/** Newest backup of any kind: database backups and full-site backups. */
 	public static function last_backup() {
+		$t = 0;
+		if ( class_exists( 'TF_Backup' ) ) {
+			foreach ( TF_Backup::backups() as $b ) {
+				$t = max( $t, (int) $b['time'] );
+			}
+		}
 		$name = (string) get_option( 'tf_backup_dir', '' );
 		if ( '' === $name ) {
-			return 0;
+			return $t;
 		}
 		$up    = wp_upload_dir( null, false );
 		$files = glob( trailingslashit( $up['basedir'] ) . $name . '/*.sql*' );
-		$t     = 0;
 		foreach ( (array) $files as $f ) {
 			$t = max( $t, (int) filemtime( $f ) );
 		}

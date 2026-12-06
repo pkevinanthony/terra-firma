@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.9.4
+Stable tag: 0.9.5
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,13 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.9.5 =
+* Fix: Page Cache and Firewall ran one save behind. Turning either on wrote its config as "off" (pages were never cached, attacks weren't blocked), and turning the Firewall off left it blocking. Settings now refresh before the cache and firewall rebuild their config, for every way settings are saved (module screens, presets, AI agents, History restore, settings import).
+* Fix: MCP tools now reject calls that leave out a required argument with a clear message (tf_backup_status without job_id logged PHP warnings).
+* Fix: Overview "Last backup" now counts full-site backups, not only database backups.
+* Fix: History no longer shows "aI agent changed…".
+* Fix: Enhanced list tables no longer shows an empty filter box for taxonomies with no terms in use.
 
 = 0.9.4 =
 * Fix: "Run a test" on AI Site Tuneup no longer shows "Sorry, you are not allowed to access this page" on a new site. It now turns on Performance Insights and starts the first speed test.

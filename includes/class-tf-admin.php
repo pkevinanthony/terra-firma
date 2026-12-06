@@ -437,7 +437,7 @@ class TF_Admin {
 						printf(
 							'<div class="tf-change"><span><strong>%1$s</strong> %2$s</span><span class="tf-muted">%3$s</span></div>',
 							esc_html( $u ? $u->display_name : __( 'System', 'terra-firma' ) ),
-							esc_html( lcfirst( $h['summary'] ) ),
+							esc_html( preg_match( '/^\p{Lu}\p{Ll}/u', (string) $h['summary'] ) ? lcfirst( $h['summary'] ) : $h['summary'] ), // Keep acronyms like "AI".
 							esc_html( sprintf( /* translators: %s: time */ __( '%s ago', 'terra-firma' ), human_time_diff( $h['time'] ) ) )
 						);
 					}

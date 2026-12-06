@@ -28,6 +28,17 @@ class TF_Settings {
 		self::$cache = null;
 	}
 
+	/**
+	 * Drop the cached copy the moment the option changes, before anything that
+	 * reacts to the change (page cache, firewall) reads it. Without this they
+	 * rebuilt their config from the old settings and ran one save behind.
+	 */
+	public static function init() {
+		add_action( 'update_option_' . TF_OPTION, array( __CLASS__, 'flush' ), 0 );
+		add_action( 'add_option_' . TF_OPTION, array( __CLASS__, 'flush' ), 0 );
+		add_action( 'delete_option_' . TF_OPTION, array( __CLASS__, 'flush' ), 0 );
+	}
+
 	public static function module( $id ) {
 		$all = self::all();
 		return isset( $all['modules'][ $id ] ) && is_array( $all['modules'][ $id ] ) ? $all['modules'][ $id ] : array();

@@ -303,8 +303,17 @@ class TF_MCP {
 		if ( ! $tool ) {
 			$res = new WP_Error( 'tf_mcp_tool', sprintf( 'Unknown or unavailable tool: %s', $name ) );
 		} else {
+			$args    = is_array( $args ) ? $args : array();
+			$missing = array();
+			foreach ( (array) $tool['schema'] as $k => $p ) {
+				if ( ! empty( $p['required'] ) && ( ! array_key_exists( $k, $args ) || '' === $args[ $k ] || null === $args[ $k ] ) ) {
+					$missing[] = $k;
+				}
+			}
 			try {
-				$res = call_user_func( $tool['run'], $args );
+				$res = $missing
+					? new WP_Error( 'tf_mcp_args', sprintf( 'Missing required argument: %s', implode( ', ', $missing ) ) )
+					: call_user_func( $tool['run'], $args );
 			} catch ( Throwable $e ) {
 				$res = new WP_Error( 'tf_mcp_exception', $e->getMessage() );
 			}

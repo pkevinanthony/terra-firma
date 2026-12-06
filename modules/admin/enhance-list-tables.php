@@ -138,6 +138,7 @@ class TF_Mod_Enhance_List_Tables extends TF_Module {
 					'selected'        => $selected,
 					'hierarchical'    => $tax->hierarchical,
 					'hide_empty'      => true,
+					'hide_if_empty'   => true, // No terms in use: print nothing, not an empty box.
 					'show_count'      => true,
 					'orderby'         => 'name',
 				)
