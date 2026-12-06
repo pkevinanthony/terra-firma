@@ -1149,6 +1149,64 @@ class TF_MCP_Tools {
 			}
 		);
 
+		/* ---------- Email ---------- */
+
+		$email_on = function () {
+			return TF_Settings::is_enabled( 'email_smtp' );
+		};
+		$T['tf_email_log'] = self::t( 'Email log', 'Emails the site sent, newest first, each marked sent or failed with the mailer, source plugin and error. Filter by status (sent|failed), search (to, from or subject) and dates (from/to as YYYY-MM-DD). Pass id for one email with its content. Also returns totals.', 'site', 'read', 'manage_options',
+			array( 'status' => $S + array( 'enum' => array( '', 'sent', 'failed' ) ), 'search' => $S, 'from' => $S, 'to' => $S, 'id' => $I, 'limit' => $I + array( 'default' => 20, 'maximum' => 100 ), 'page' => $I ),
+			function ( $a ) {
+				if ( ! TF_Mail_Log::enabled() ) {
+					return new WP_Error( 'tf_mcp', 'The email log is off. The site owner can turn on "Keep a log of every email" in Email Delivery settings.' );
+				}
+				if ( ! empty( $a['id'] ) ) {
+					$r = TF_Mail_Log::get( (int) $a['id'] );
+					if ( ! $r ) {
+						return new WP_Error( 'tf_mcp', 'No email with that id.' );
+					}
+					$r['created'] = gmdate( 'c', strtotime( $r['created'] . ' UTC' ) );
+					$r['mailer']  = TF_Mail::name( $r['via'] );
+					$r['body']    = mb_substr( (string) $r['body'], 0, 20000 );
+					return $r;
+				}
+				$res = TF_Mail_Log::query( array( 'status' => (string) ( $a['status'] ?? '' ), 'search' => (string) ( $a['search'] ?? '' ), 'from' => (string) ( $a['from'] ?? '' ), 'to' => (string) ( $a['to'] ?? '' ), 'per_page' => self::int( $a, 'limit', 20, 1, 100 ), 'page' => self::int( $a, 'page', 1, 1, 100000 ) ) );
+				return array(
+					'totals' => TF_Mail_Log::counts(),
+					'found'  => $res['total'],
+					'emails' => array_map(
+						function ( $r ) {
+							return array( 'id' => (int) $r['id'], 'date' => gmdate( 'c', strtotime( $r['created'] . ' UTC' ) ), 'status' => $r['status'], 'subject' => $r['subject'], 'to' => $r['to_email'], 'from' => $r['from_email'], 'source' => $r['source'], 'mailer' => TF_Mail::name( $r['via'] ), 'backup_used' => (bool) $r['failover'], 'error' => $r['error'] );
+						},
+						$res['items']
+					),
+				);
+			},
+			array( 'needs' => $email_on )
+		);
+
+		$T['tf_email_check'] = self::t( 'Check the email connection', 'Signs in to the main (or backup) mail service with the saved settings, without sending anything, and explains any problem.', 'site', 'read', 'manage_options',
+			array( 'connection' => $S + array( 'enum' => array( 'primary', 'backup' ), 'default' => 'primary' ) ),
+			function ( $a ) {
+				$id = 'backup' === ( $a['connection'] ?? '' ) ? TF_Mail::backup() : TF_Mail::primary();
+				return array( 'mailer' => $id ? TF_Mail::name( $id ) : null ) + TF_Mail::check_connection( $id );
+			},
+			array( 'needs' => $email_on )
+		);
+
+		$T['tf_send_test_email'] = self::t( 'Send a test email', 'Sends a short test email to an address (default: the key owner) through the main mailer, the backup, or "auto" (exactly as WordPress sends: main, then backup). The attempt appears in the email log.', 'site', 'write', 'manage_options',
+			array( 'to' => $S, 'connection' => $S + array( 'enum' => array( 'primary', 'backup', 'auto' ), 'default' => 'primary' ), 'html' => $B + array( 'default' => true ) ),
+			function ( $a ) {
+				$to  = ! empty( $a['to'] ) ? sanitize_email( (string) $a['to'] ) : wp_get_current_user()->user_email;
+				$via = in_array( $a['connection'] ?? '', array( 'primary', 'backup', 'auto' ), true ) ? $a['connection'] : 'primary';
+				if ( 'primary' === $via && ! TF_Mail::primary() ) {
+					$via = 'auto';
+				}
+				return TF_Mail_Admin::send_test_email( $to, $via, ! isset( $a['html'] ) || (bool) $a['html'] );
+			},
+			array( 'needs' => $email_on )
+		);
+
 		$T['tf_cloud_backups'] = self::t( 'Cloud backup status', 'Which cloud destinations (Google Drive, Dropbox, FTP/SFTP) are connected, the result of the last copy to each, and the backups stored there. Connecting a destination is done by a person on the Backups page.', 'backups', 'read', 'manage_options', array(),
 			function () {
 				$last = (array) get_option( TF_Remote::LAST, array() );

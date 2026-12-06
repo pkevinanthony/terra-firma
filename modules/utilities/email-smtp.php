@@ -28,6 +28,15 @@ class TF_Mod_Email_SMTP extends TF_Module {
 			array( 'key' => 'force_from', 'type' => 'checkbox', 'label' => __( 'Force From email — use it even when a plugin sets its own', 'terra-firma' ), 'default' => true ),
 			array( 'key' => 'from_name', 'type' => 'text', 'label' => __( 'From name', 'terra-firma' ), 'default' => '' ),
 			array( 'key' => 'force_name', 'type' => 'checkbox', 'label' => __( 'Force From name — use it even when a plugin sets its own', 'terra-firma' ), 'default' => false ),
+			array( 'key' => 'log', 'type' => 'checkbox', 'label' => __( 'Keep a log of every email (sent ✓ or failed ✗)', 'terra-firma' ), 'default' => true, 'description' => __( 'See every email WordPress sends under Terra Firma → Email, with search, resend and export.', 'terra-firma' ) ),
+			array( 'key' => 'log_content', 'type' => 'checkbox', 'label' => __( 'Save each email’s content, so it can be read and resent', 'terra-firma' ), 'default' => true, 'description' => __( 'Untick to log only who, what and when — for sites that email private information.', 'terra-firma' ) ),
+			array(
+				'key'     => 'log_days',
+				'type'    => 'select',
+				'label'   => __( 'Keep logged emails for', 'terra-firma' ),
+				'options' => array( '30' => __( '30 days', 'terra-firma' ), '90' => __( '90 days', 'terra-firma' ), '180' => __( '6 months', 'terra-firma' ), '365' => __( '1 year', 'terra-firma' ), '0' => __( 'Forever', 'terra-firma' ) ),
+				'default' => '90',
+			),
 		);
 	}
 
@@ -183,21 +192,18 @@ class TF_Mod_Email_SMTP extends TF_Module {
 				echo '<p class="tf-small" style="margin:0 0 6px"><strong>' . esc_html( 'primary' === $role ? __( 'Main:', 'terra-firma' ) : __( 'Backup:', 'terra-firma' ) ) . '</strong> ' . esc_html( TF_Mail::name( $id ) ) . ' — ' . ( $ready ? '<span class="tf-perf-good">' . esc_html__( 'ready', 'terra-firma' ) . '</span>' : '<span class="tf-perf-poor">' . esc_html__( 'missing credentials', 'terra-firma' ) . '</span>' ) . '</p>';
 			}
 			echo '<p>';
-			printf( '<a class="button" href="%s">%s</a> ', esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tf_smtp_test&via=primary' ), 'tf_smtp_test' ) ), esc_html__( 'Send a test email', 'terra-firma' ) );
-			if ( $backup ) {
-				printf( '<a class="button" href="%s">%s</a>', esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tf_smtp_test&via=backup' ), 'tf_smtp_test' ) ), esc_html__( 'Test the backup', 'terra-firma' ) );
-			}
+			printf( '<a class="button" href="%s">%s</a> ', esc_url( TF_Mail_Admin::url( array( 'tab' => 'test' ) ) ), esc_html__( 'Test the connection or send a test email', 'terra-firma' ) );
 			echo '</p>';
-			/* translators: %s: email */
-			echo '<p class="description">' . esc_html( sprintf( __( 'Sends to %s using the saved settings — save changes first.', 'terra-firma' ), $user->user_email ) ) . '</p>';
 		}
-		$log = array_slice( TF_Mail::read_log(), 0, 8 );
-		if ( $log ) {
-			echo '<details class="tf-small" style="margin-top:10px"><summary>' . esc_html__( 'Recent deliveries', 'terra-firma' ) . '</summary><table class="tf-maillog">';
-			foreach ( $log as $r ) {
-				echo '<tr><td class="tf-muted">' . esc_html( human_time_diff( (int) $r['t'] ) ) . '</td><td>' . esc_html( $r['to'] ) . '<div class="tf-muted">' . esc_html( $r['subject'] ) . '</div>' . ( $r['error'] ? '<div class="' . ( $r['ok'] ? 'tf-perf-ni' : 'tf-perf-poor' ) . '">' . esc_html( $r['error'] ) . '</div>' : '' ) . '</td><td>' . ( $r['ok'] ? '✓ ' : '✗ ' ) . esc_html( TF_Mail::name( $r['via'] ) ) . ( $r['failover'] ? ' <span class="tf-pill is-medium">' . esc_html__( 'failover', 'terra-firma' ) . '</span>' : '' ) . '</td></tr>';
-			}
-			echo '</table></details>';
+		if ( TF_Mail_Log::enabled() ) {
+			$c = TF_Mail_Log::counts();
+			printf(
+				'<p class="tf-small" style="margin-top:10px"><a href="%1$s">%2$s</a> — %3$s</p>',
+				esc_url( TF_Mail_Admin::url( array( 'tab' => 'log' ) ) ),
+				esc_html__( 'Email log', 'terra-firma' ),
+				/* translators: 1: sent 2: failed */
+				esc_html( sprintf( __( '%1$s sent, %2$s failed', 'terra-firma' ), number_format_i18n( $c['sent'] ), number_format_i18n( $c['failed'] ) ) )
+			);
 		}
 		echo '</div>';
 	}
@@ -208,6 +214,7 @@ class TF_Mod_Email_SMTP extends TF_Module {
 
 	public function init() {
 		TF_Mail::init();
+		TF_Mail_Log::init();
 		add_filter( 'wp_mail_from', array( $this, 'from' ), 99 );
 		add_filter( 'wp_mail_from_name', array( $this, 'from_name' ), 99 );
 		add_action( 'admin_post_tf_smtp_test', array( $this, 'test' ) );
@@ -231,31 +238,15 @@ class TF_Mod_Email_SMTP extends TF_Module {
 		return ( $this->get( 'force_name', false ) || 'WordPress' === $name ) ? $custom : $name;
 	}
 
+	/** Old one-click test link (kept for bookmarks): send to yourself, show the result on the Email Test tab. */
 	public function test() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Not allowed.', 'terra-firma' ) );
 		}
 		check_admin_referer( 'tf_smtp_test' );
 		$role = isset( $_GET['via'] ) && 'backup' === $_GET['via'] ? 'backup' : 'primary'; // phpcs:ignore
-		$id   = 'backup' === $role ? TF_Mail::backup() : TF_Mail::primary();
-		$to   = wp_get_current_user()->user_email;
-		$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
-		/* translators: 1: site 2: provider */
-		$subj = sprintf( __( '[%1$s] Test email via %2$s', 'terra-firma' ), $site, TF_Mail::name( $id ) );
-		/* translators: %s: provider */
-		$body = '<p>' . esc_html( sprintf( __( 'This test was sent through %s. If you can read it, it works.', 'terra-firma' ), TF_Mail::name( $id ) ) ) . '</p><p style="color:#888">— Terra Firma</p>';
-		$msg  = TF_Mail::message( array( 'to' => $to, 'subject' => $subj, 'message' => $body, 'headers' => array( 'Content-Type: text/html; charset=UTF-8' ), 'attachments' => array() ) );
-		$res  = $id ? TF_Mail::send_via( $id, $msg ) : new WP_Error( 'tf_mail', __( 'No mailer chosen.', 'terra-firma' ) );
-		set_transient(
-			'tf_smtp_test_' . get_current_user_id(),
-			array(
-				'ok'  => ! is_wp_error( $res ),
-				/* translators: 1: email 2: provider */
-				'msg' => is_wp_error( $res ) ? $res->get_error_message() : sprintf( __( 'Test email sent to %1$s through %2$s.', 'terra-firma' ), $to, TF_Mail::name( $id ) ),
-			),
-			60
-		);
-		wp_safe_redirect( admin_url( 'admin.php?page=terra-firma-modules#module-email_smtp' ) );
+		set_transient( 'tf_mail_test_' . get_current_user_id(), TF_Mail_Admin::send_test_email( wp_get_current_user()->user_email, $role, true ), 120 );
+		wp_safe_redirect( TF_Mail_Admin::url( array( 'tab' => 'test' ) ) );
 		exit;
 	}
 

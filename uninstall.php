@@ -25,7 +25,7 @@ delete_option( 'tf_snippet_errors' );
 foreach ( array( 'tf_preload_queue', 'tf_preload_state', 'tf_fonts_map', 'tf_cache_last_purge', 'tf_psi_history', 'tf_db_cleanup_last', 'tf_ai_migrated' ) as $tf_opt ) {
 	delete_option( $tf_opt );
 }
-foreach ( array( 'tf_perf_changes', 'tf_mcp_groups_v2', 'tf_mail_log', 'tf_scan_state', 'tf_scan_results', 'tf_scan_ignored', 'tf_waf_exceptions', 'tf_mcp_keys', 'tf_mcp_log', 'tf_backup_last', 'tf_backup_cron_job', 'tf_backup_remote', 'tf_backup_remote_index', 'tf_backup_remote_last', 'tf_backup_push_queue', 'tf_license', 'tf_license_locked' ) as $tf_opt ) {
+foreach ( array( 'tf_perf_changes', 'tf_mcp_groups_v2', 'tf_mail_log', 'tf_scan_state', 'tf_scan_results', 'tf_scan_ignored', 'tf_waf_exceptions', 'tf_mcp_keys', 'tf_mcp_log', 'tf_backup_last', 'tf_backup_cron_job', 'tf_backup_remote', 'tf_backup_remote_index', 'tf_backup_remote_last', 'tf_backup_push_queue', 'tf_license', 'tf_license_locked', 'tf_mail_log_db' ) as $tf_opt ) {
 	delete_option( $tf_opt );
 }
 delete_metadata( 'user', 0, 'tf_known_ips', '', true );
@@ -61,3 +61,6 @@ delete_metadata( 'user', 0, 'tf_last_login', '', true );
 global $wpdb;
 // Lockout transients: tf_lla_<hash>.
 $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_tf\\_lla\\_%' OR option_name LIKE '\\_transient\\_timeout\\_tf\\_lla\\_%'" ); // phpcs:ignore WordPress.DB
+// Email log table and its daily clean-up.
+$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}tf_mail_log" ); // phpcs:ignore WordPress.DB
+wp_clear_scheduled_hook( 'tf_mail_log_prune' );

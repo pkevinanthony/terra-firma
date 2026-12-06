@@ -122,6 +122,9 @@ class TF_Admin {
 		if ( TF_Settings::is_enabled( 'backup_migration' ) ) {
 			$extra[ self::SLUG . '-backups' ] = __( 'Backups', 'terra-firma' );
 		}
+		if ( TF_Settings::is_enabled( 'email_smtp' ) ) {
+			$extra[ self::SLUG . '-email' ] = __( 'Email', 'terra-firma' );
+		}
 		if ( ! TF_License::locked() ) {
 			$extra[ self::SLUG . '-mcp' ] = __( 'AI Site Tuneup', 'terra-firma' );
 		}

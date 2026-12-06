@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Terra Firma
  * Description:       One modular toolkit for WordPress: content tools, admin clean-up, login security, custom code, SEO with AI agents, page caching and performance, a firewall and malware scanner, backups and migration, and a native MCP server for AI apps. Turn on only what you need.
- * Version:           0.9.8
+ * Version:           0.9.9
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Terra Firma
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TF_VERSION', '0.9.8' );
+define( 'TF_VERSION', '0.9.9' );
 define( 'TF_FILE', __FILE__ );
 define( 'TF_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TF_URL', plugin_dir_url( __FILE__ ) );
@@ -50,6 +50,8 @@ require_once TF_DIR . 'includes/analytics/class-tf-ga.php';
 require_once TF_DIR . 'includes/mcp/class-tf-mcp.php';
 require_once TF_DIR . 'includes/mcp/class-tf-mcp-tools.php';
 require_once TF_DIR . 'includes/mail/class-tf-mail.php';
+require_once TF_DIR . 'includes/mail/class-tf-mail-log.php';
+require_once TF_DIR . 'includes/mail/class-tf-mail-admin.php';
 require_once TF_DIR . 'includes/perf/class-tf-psi.php';
 require_once TF_DIR . 'includes/perf/class-tf-perf-impact.php';
 require_once TF_DIR . 'includes/seo/class-tf-seo-live.php';
@@ -82,6 +84,7 @@ register_deactivation_hook(
 		TF_Cache::teardown();
 		TF_Firewall::teardown();
 		TF_License::unschedule();
+		TF_Mail_Log::unschedule();
 	}
 );
 register_activation_hook(
@@ -103,4 +106,5 @@ if ( is_admin() ) {
 	new TF_Sec_Admin();
 	new TF_Backup_Admin();
 	new TF_MCP_Admin();
+	new TF_Mail_Admin();
 }

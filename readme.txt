@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.9.8
+Stable tag: 0.9.9
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,12 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.9.9 =
+* New: Terra Firma → Email. An email log of every email WordPress sends, each with a green ✓ (sent) or red ✕ (failed): All / Sent / Failed counts, search by to/from/subject, date range, sort, pages, a details view with the message and any error, resend (one or in bulk), delete, Delete All Logs and CSV export. Shows which plugin sent each email and which mailer delivered it (including backup-mailer failovers). Works with or without a Terra Firma mailer.
+* New: Email Test tab. "Check the connection" signs in to your mail service (all 15 supported services) without sending anything and explains common problems (wrong key, blocked port, app passwords). "Send a test email" to any address, through the main mailer, the backup, or exactly as WordPress sends, as HTML or plain text.
+* New settings: keep a log of every email (on by default), save email content for viewing and resending, keep emails for 30 days to forever (default 90).
+* New AI tools: tf_email_log, tf_email_check, tf_send_test_email.
 
 = 0.9.8 =
 * Fix: the Security Scanner reported Terra Firma's own backup-folder index.php (and other plugins' "Silence is golden" placeholders) as a critical "PHP file in uploads". Tiny comment-only placeholders are now ignored; anything with code is still flagged.

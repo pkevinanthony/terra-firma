@@ -201,6 +201,9 @@ class TF_Mail {
 	}
 
 	public static function name( $id ) {
+		if ( 'wordpress' === $id ) {
+			return __( 'WordPress (PHP mail)', 'terra-firma' );
+		}
 		$p = self::providers();
 		return isset( $p[ $id ] ) ? $p[ $id ]['name'] : (string) $id;
 	}
@@ -836,22 +839,184 @@ class TF_Mail {
 	/* ------------------------------------------------------------------ */
 
 	private static function log( $msg, $via, $ok, $error, $failover ) {
-		$log   = get_option( self::LOG, array() );
-		$log   = is_array( $log ) ? $log : array();
-		$log[] = array(
-			't'        => time(),
-			'to'       => ( $msg['to'][0]['email'] ?? '' ) . ( count( $msg['to'] ) > 1 ? ' +' . ( count( $msg['to'] ) - 1 ) : '' ),
-			'subject'  => mb_substr( $msg['subject'], 0, 90 ),
-			'via'      => $via,
-			'ok'       => $ok,
-			'error'    => mb_substr( (string) $error, 0, 300 ),
-			'failover' => $failover,
-		);
-		update_option( self::LOG, array_slice( $log, -50 ), false );
+		TF_Mail_Log::add_from_message( $msg, $via, $ok, $error, $failover );
 	}
 
-	public static function read_log() {
-		$l = get_option( self::LOG, array() );
-		return is_array( $l ) ? array_reverse( $l ) : array();
+	/** Newest log rows in the old array shape (module card). */
+	public static function read_log( $n = 8 ) {
+		$res = TF_Mail_Log::query( array( 'per_page' => $n ) );
+		return array_map(
+			function ( $r ) {
+				return array( 't' => strtotime( $r['created'] . ' UTC' ), 'to' => $r['to_email'], 'subject' => $r['subject'], 'via' => $r['via'], 'ok' => 'sent' === $r['status'], 'error' => $r['error'], 'failover' => (bool) $r['failover'] );
+			},
+			$res['items']
+		);
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Connection check (nothing is sent)                                  */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * Sign in to the mail service without sending anything.
+	 *
+	 * @return array( 'status' => ok|warn|fail, 'message' => string, 'hint' => string, 'ms' => int )
+	 */
+	public static function check_connection( $provider ) {
+		$start = microtime( true );
+		$p     = self::providers()[ $provider ] ?? null;
+		$out   = function ( $status, $message, $hint = '' ) use ( $start ) {
+			return array( 'status' => $status, 'message' => $message, 'hint' => $hint, 'ms' => (int) round( ( microtime( true ) - $start ) * 1000 ) );
+		};
+		if ( ! $p ) {
+			return $out( 'fail', __( 'No mailer chosen.', 'terra-firma' ), __( 'Pick a mailer in the Email Delivery settings and save.', 'terra-firma' ) );
+		}
+		if ( ! self::ready( $provider ) ) {
+			/* translators: %s: provider */
+			return $out( 'fail', sprintf( __( '%s is missing its credentials.', 'terra-firma' ), $p['name'] ), __( 'Fill in every field for this mailer and save.', 'terra-firma' ) );
+		}
+		if ( 'default' === $provider ) {
+			return function_exists( 'mail' )
+				? $out( 'warn', __( 'PHP mail is available on this server.', 'terra-firma' ), __( 'It can’t be checked without sending, and it often lands in spam. Send a test email to be sure.', 'terra-firma' ) )
+				: $out( 'fail', __( 'This server has PHP mail switched off.', 'terra-firma' ), __( 'Choose a mail service instead.', 'terra-firma' ) );
+		}
+		if ( 'smtp' === $p['via'] ) {
+			return self::check_smtp( $provider, $out );
+		}
+		$key = self::cred( $provider, 'api_key' );
+		$get = function ( $url, $headers, $method = 'GET', $body = null ) {
+			return wp_remote_request( $url, array( 'method' => $method, 'timeout' => 15, 'headers' => $headers + array( 'Accept' => 'application/json' ), 'body' => null === $body ? null : wp_json_encode( $body ) ) );
+		};
+		switch ( $provider ) {
+			case 'sendgrid':
+				$r = $get( 'https://api.sendgrid.com/v3/scopes', array( 'Authorization' => 'Bearer ' . $key ) );
+				break;
+			case 'mailgun':
+				$base = 'eu' === self::cred( 'mailgun', 'region' ) ? 'https://api.eu.mailgun.net' : 'https://api.mailgun.net';
+				$r    = $get( $base . '/v3/domains/' . rawurlencode( self::cred( 'mailgun', 'domain' ) ), array( 'Authorization' => 'Basic ' . base64_encode( 'api:' . $key ) ) );
+				break;
+			case 'brevo':
+				$r = $get( 'https://api.brevo.com/v3/account', array( 'api-key' => $key ) );
+				break;
+			case 'postmark':
+				$r = $get( 'https://api.postmarkapp.com/server', array( 'X-Postmark-Server-Token' => $key ) );
+				break;
+			case 'resend':
+				$r = $get( 'https://api.resend.com/domains', array( 'Authorization' => 'Bearer ' . $key ) );
+				break;
+			case 'sparkpost':
+				$base = 'eu' === self::cred( 'sparkpost', 'region' ) ? 'https://api.eu.sparkpost.com' : 'https://api.sparkpost.com';
+				$r    = $get( $base . '/api/v1/account', array( 'Authorization' => $key ) );
+				break;
+			case 'smtp2go':
+				$r = $get( 'https://api.smtp2go.com/v3/stats/email_summary', array( 'X-Smtp2go-Api-Key' => $key, 'Content-Type' => 'application/json' ), 'POST', new stdClass() );
+				break;
+			case 'mailjet':
+				$r = $get( 'https://api.mailjet.com/v3/REST/user', array( 'Authorization' => 'Basic ' . base64_encode( $key . ':' . self::cred( 'mailjet', 'secret' ) ) ) );
+				break;
+			case 'elasticemail':
+				$r = $get( 'https://api.elasticemail.com/v4/domains', array( 'X-ElasticEmail-ApiKey' => $key ) );
+				break;
+			case 'microsoft':
+				$t = wp_remote_post(
+					'https://login.microsoftonline.com/' . rawurlencode( self::cred( 'microsoft', 'tenant' ) ) . '/oauth2/v2.0/token',
+					array(
+						'timeout' => 15,
+						'body'    => array( 'client_id' => self::cred( 'microsoft', 'client_id' ), 'client_secret' => self::cred( 'microsoft', 'client_secret' ), 'scope' => 'https://graph.microsoft.com/.default', 'grant_type' => 'client_credentials' ),
+					)
+				);
+				if ( is_wp_error( $t ) ) {
+					return $out( 'fail', 'Microsoft 365: ' . $t->get_error_message(), __( 'Your server couldn’t reach Microsoft. Ask your host whether outgoing connections are blocked.', 'terra-firma' ) );
+				}
+				$d = (array) json_decode( (string) wp_remote_retrieve_body( $t ), true );
+				if ( empty( $d['access_token'] ) ) {
+					return $out( 'fail', 'Microsoft 365: ' . (string) ( $d['error_description'] ?? __( 'sign-in refused', 'terra-firma' ) ), __( 'Check the tenant ID, client ID and that the secret hasn’t expired.', 'terra-firma' ) );
+				}
+				return $out( 'warn', __( 'Signed in to Microsoft 365.', 'terra-firma' ), __( 'The app’s Mail.Send permission can only be confirmed by sending: send a test email.', 'terra-firma' ) );
+			default:
+				return $out( 'warn', __( 'This mailer can’t be checked without sending.', 'terra-firma' ), __( 'Send a test email instead.', 'terra-firma' ) );
+		}
+		if ( is_wp_error( $r ) ) {
+			/* translators: 1: provider 2: error */
+			return $out( 'fail', sprintf( __( '%1$s couldn’t be reached: %2$s', 'terra-firma' ), $p['name'], $r->get_error_message() ), __( 'Your server may block outgoing connections. Ask your host, or try again in a minute.', 'terra-firma' ) );
+		}
+		$code = (int) wp_remote_retrieve_response_code( $r );
+		$body = (array) json_decode( (string) wp_remote_retrieve_body( $r ), true );
+		if ( $code >= 200 && $code < 300 ) {
+			if ( 'sendgrid' === $provider && ! in_array( 'mail.send', (array) ( $body['scopes'] ?? array() ), true ) ) {
+				return $out( 'fail', __( 'SendGrid accepted the key, but it isn’t allowed to send mail.', 'terra-firma' ), __( 'Edit the API key in SendGrid and give it “Mail Send” access.', 'terra-firma' ) );
+			}
+			/* translators: %s: provider */
+			return $out( 'ok', sprintf( __( 'Connected to %s. The credentials work.', 'terra-firma' ), $p['name'] ) );
+		}
+		$detail = '';
+		foreach ( array( 'message', 'Message', 'error', 'ErrorMessage', 'name' ) as $k ) {
+			if ( isset( $body[ $k ] ) && is_scalar( $body[ $k ] ) ) {
+				$detail = (string) $body[ $k ];
+				break;
+			}
+		}
+		if ( 'resend' === $provider && 401 === $code && false !== stripos( $detail, 'restricted' ) ) {
+			return $out( 'ok', __( 'Connected to Resend with a sending-only key. The credentials work.', 'terra-firma' ) );
+		}
+		if ( 403 === $code && in_array( $provider, array( 'sparkpost', 'elasticemail', 'smtp2go' ), true ) ) {
+			/* translators: %s: provider */
+			return $out( 'warn', sprintf( __( '%s accepted the key, but it can only send (it can’t read account details).', 'terra-firma' ), $p['name'] ), __( 'That’s fine for sending. Send a test email to be sure.', 'terra-firma' ) );
+		}
+		if ( 'mailgun' === $provider && 404 === $code ) {
+			return $out( 'fail', __( 'Mailgun accepted the key but doesn’t know that sending domain.', 'terra-firma' ), __( 'Check the domain spelling and the US/EU region.', 'terra-firma' ) );
+		}
+		$hint = in_array( $code, array( 401, 403 ), true )
+			? __( 'The key was rejected. Copy a fresh API key from your mail service, paste it in and save.', 'terra-firma' )
+			: ( 429 === $code ? __( 'Too many requests right now. Try again in a minute.', 'terra-firma' ) : __( 'The mail service answered with an error. Check its status page, or try again shortly.', 'terra-firma' ) );
+		return $out( 'fail', sprintf( '%s (%d)%s', $p['name'], $code, $detail ? ': ' . wp_strip_all_tags( $detail ) : '' ), $hint );
+	}
+
+	/** Connect, start TLS and log in to an SMTP server, then hang up. */
+	private static function check_smtp( $provider, $out ) {
+		if ( ! class_exists( 'PHPMailer\\PHPMailer\\SMTP' ) ) {
+			require_once ABSPATH . WPINC . '/PHPMailer/PHPMailer.php';
+			require_once ABSPATH . WPINC . '/PHPMailer/SMTP.php';
+			require_once ABSPATH . WPINC . '/PHPMailer/Exception.php';
+		}
+		$s    = self::smtp_settings( $provider );
+		$name = self::name( $provider );
+		$m    = new PHPMailer\PHPMailer\PHPMailer( true );
+		// phpcs:disable WordPress.NamingConventions.ValidVariableName
+		$m->isSMTP();
+		$m->Host        = $s['host'];
+		$m->Port        = (int) $s['port'];
+		$m->SMTPSecure  = 'none' === $s['secure'] ? '' : $s['secure'];
+		$m->SMTPAutoTLS = 'none' !== $s['secure'];
+		$m->Timeout     = 12;
+		$user           = self::cred( $provider, 'user' );
+		$m->SMTPAuth    = '' !== $user;
+		$m->Username    = $user;
+		$m->Password    = self::cred( $provider, 'pass' );
+		// phpcs:enable
+		$where = $s['host'] . ':' . (int) $s['port'];
+		try {
+			$m->smtpConnect();
+			$m->smtpClose();
+			return $out(
+				'ok',
+				/* translators: 1: provider 2: host:port */
+				$m->SMTPAuth ? sprintf( __( 'Connected to %1$s (%2$s) and signed in.', 'terra-firma' ), $name, $where ) : sprintf( __( 'Connected to %1$s (%2$s). No sign-in is set.', 'terra-firma' ), $name, $where )
+			);
+		} catch ( Throwable $e ) {
+			$msg  = $e->getMessage();
+			$hint = __( 'Check the host, port and encryption with your mail provider.', 'terra-firma' );
+			if ( preg_match( '/authenticat|535|534|username|password/i', $msg ) ) {
+				$hint = 'gmail' === $provider || 'zoho' === $provider
+					? __( 'The sign-in was refused. Use an app password (not your normal password), and check two-step verification is on.', 'terra-firma' )
+					: __( 'The sign-in was refused. Re-enter the SMTP username and password and save.', 'terra-firma' );
+			} elseif ( preg_match( '/connect|timed out|timeout|refused|getaddrinfo|resolve/i', $msg ) ) {
+				/* translators: %s: host:port */
+				$hint = sprintf( __( 'Your server couldn’t open a connection to %s. Many hosts block outgoing mail ports: try port 587 with TLS or 465 with SSL, or use an API-based mailer.', 'terra-firma' ), $where );
+			} elseif ( preg_match( '/tls|ssl|certificate|crypto/i', $msg ) ) {
+				$hint = __( 'The secure connection failed. Try the other encryption setting (TLS on 587, SSL on 465).', 'terra-firma' );
+			}
+			return $out( 'fail', $name . ': ' . wp_strip_all_tags( $msg ), $hint );
+		}
 	}
 }
