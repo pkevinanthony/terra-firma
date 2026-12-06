@@ -452,7 +452,7 @@
 
 	// Lock the screen when the unlock runs out (no visible countdown).
 	var left = S.until - Math.floor( Date.now() / 1000 );
-	if ( left > 0 ) { setTimeout( locked, left * 1000 ); }
+	if ( left > 0 && left < 86400 ) { setTimeout( locked, left * 1000 ); }
 
 	var start = '';
 	try { start = new URL( location.href ).searchParams.get( 'dir' ) || ''; } catch ( e ) {}

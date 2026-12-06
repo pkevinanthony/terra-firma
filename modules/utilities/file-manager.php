@@ -40,8 +40,10 @@ class TF_Mod_File_Manager extends TF_Module {
 					'email'    => __( 'Emailed code', 'terra-firma' ),
 					'2fa'      => __( 'Authenticator app (two-factor) only', 'terra-firma' ),
 					'password' => __( 'A File Manager password (set below)', 'terra-firma' ),
+					'none'     => __( 'No extra check — any allowed administrator goes straight in (not recommended)', 'terra-firma' ),
 				),
 				'default'     => 'auto',
+				'description' => __( 'The extra check protects you if someone gets into an administrator account (a stolen password or a left-open session). Without it, that person can change files right away.', 'terra-firma' ),
 			),
 			array(
 				'key'         => 'password',

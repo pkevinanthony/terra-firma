@@ -117,7 +117,10 @@ class TF_Files_Admin {
 	}
 
 	public static function unlocked() {
-		return self::allowed() && self::unlocked_until() > 0;
+		if ( ! self::allowed() ) {
+			return false;
+		}
+		return 'none' === self::method() || self::unlocked_until() > 0;
 	}
 
 	public static function lock_user( $user_id = 0 ) {
@@ -128,6 +131,9 @@ class TF_Files_Admin {
 	public static function method( $user = null ) {
 		$user  = $user ? $user : wp_get_current_user();
 		$mode  = (string) self::opt( 'verify', 'auto' );
+		if ( 'none' === $mode ) {
+			return 'none';
+		}
 		if ( 'password' === $mode ) {
 			return '' !== (string) self::opt( 'password', '' ) ? 'password' : '';
 		}
@@ -361,10 +367,12 @@ class TF_Files_Admin {
 					<nav class="tf-fm-crumbs" aria-label="<?php esc_attr_e( 'Folder path', 'terra-firma' ); ?>"></nav>
 					<div class="tf-fm-tools">
 						<form class="tf-fm-search" role="search"><input class="tf-input" type="search" placeholder="<?php esc_attr_e( 'Search file names in this folder…', 'terra-firma' ); ?>" aria-label="<?php esc_attr_e( 'Search file names', 'terra-firma' ); ?>" /></form>
+						<?php if ( 'none' !== self::method() ) : ?>
 						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin:0">
 							<input type="hidden" name="action" value="tf_fm_lock" /><?php wp_nonce_field( 'tf_fm_lock' ); ?>
 							<button class="tf-btn tf-btn-sm" type="submit">🔒 <?php esc_html_e( 'Lock', 'terra-firma' ); ?></button>
 						</form>
+						<?php endif; ?>
 					</div>
 				</div>
 				<div class="tf-panel-head tf-fm-bar">
@@ -404,6 +412,7 @@ class TF_Files_Admin {
 			</div>
 			<p class="tf-small tf-muted" style="margin:10px 0 0">
 				<?php esc_html_e( 'Only the wp-content folder (themes, plugins, uploads) is reachable. Deleted files go to Trash; saving a file keeps its previous version; PHP with a syntax error isn’t saved.', 'terra-firma' ); ?>
+				<?php if ( 'none' === self::method() ) : ?><strong style="color:#8A5A00"><?php esc_html_e( 'No extra check is set, so anyone signed in as an allowed administrator can change files.', 'terra-firma' ); ?></strong> <a href="<?php echo esc_url( admin_url( 'admin.php?page=terra-firma-modules#module-file_manager' ) ); ?>"><?php esc_html_e( 'Add one', 'terra-firma' ); ?></a><?php endif; ?>
 				<?php if ( TF_Files::read_only() ) : ?><strong><?php esc_html_e( 'Read-only mode: nothing can be changed.', 'terra-firma' ); ?></strong><?php elseif ( ! TF_Files::can_edit() ) : ?><strong><?php esc_html_e( 'DISALLOW_FILE_EDIT is set: files can’t be edited here.', 'terra-firma' ); ?></strong><?php endif; ?>
 			</p>
 		</div>
