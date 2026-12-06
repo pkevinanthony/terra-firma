@@ -144,6 +144,8 @@ class TF_Mail_Admin {
 			.tf-mail-table td { vertical-align: top; }
 			.tf-mail-table .tf-mail-subj { font-weight: 600; text-decoration: none; }
 			.tf-mail-table .tf-mail-err { color: #B3261E; font-size: 12px; margin-top: 4px; max-width: 420px; }
+			.tf-mail-table .tf-mail-err.is-note { color: #8A5A00; }
+			.tf-app select.tf-input { padding-right: 28px; }
 			.tf-mail-table td.tf-mail-cb, .tf-mail-table th.tf-mail-cb { width: 28px; padding-right: 0; }
 			.tf-mail-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 			.tf-mail-bar .tf-input { min-width: 0; }
@@ -272,7 +274,7 @@ class TF_Mail_Admin {
 									<div class="tf-grow">
 										<a class="tf-mail-subj" href="<?php echo esc_url( $view ); ?>"><?php echo esc_html( '' !== $r['subject'] ? $r['subject'] : __( '(no subject)', 'terra-firma' ) ); ?></a>
 										<?php if ( $r['resent_of'] ) : ?> <span class="tf-pill is-low"><?php esc_html_e( 'resent', 'terra-firma' ); ?></span><?php endif; ?>
-										<?php if ( $r['error'] ) : ?><div class="tf-mail-err"><?php echo esc_html( wp_trim_words( $r['error'], 24 ) ); ?></div><?php endif; ?>
+										<?php if ( $r['error'] ) : ?><div class="tf-mail-err<?php echo 'sent' === $r['status'] ? ' is-note' : ''; ?>"><?php echo esc_html( ( 'sent' === $r['status'] ? __( 'Main mailer failed:', 'terra-firma' ) . ' ' : '' ) . wp_trim_words( $r['error'], 24 ) ); ?></div><?php endif; ?>
 									</div>
 								</div>
 							</td>
@@ -421,6 +423,11 @@ class TF_Mail_Admin {
 			<p class="tf-muted" style="margin-top:0"><?php esc_html_e( 'Signs in to your mail service with the saved settings. Nothing is sent.', 'terra-firma' ); ?></p>
 			<?php if ( ! $conns ) : ?>
 				<p class="tf-alert tf-alert-warn"><?php esc_html_e( 'No mailer is set up, so WordPress sends with PHP mail from this server.', 'terra-firma' ); ?> <a href="<?php echo esc_url( admin_url( 'admin.php?page=terra-firma-modules#module-email_smtp' ) ); ?>"><?php esc_html_e( 'Choose a mailer', 'terra-firma' ); ?></a></p>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin:0">
+					<input type="hidden" name="action" value="tf_mail_check" /><input type="hidden" name="via" value="default" />
+					<?php wp_nonce_field( 'tf_mail_check' ); ?>
+					<button class="tf-btn tf-btn-sm" type="submit"><?php esc_html_e( 'Test PHP mail', 'terra-firma' ); ?></button>
+				</form>
 			<?php else : ?>
 				<div class="tf-row">
 					<?php foreach ( $conns as $role => $id ) : ?>
@@ -496,8 +503,8 @@ class TF_Mail_Admin {
 
 	public function check() {
 		$this->guard( 'tf_mail_check' );
-		$role = isset( $_POST['via'] ) && 'backup' === $_POST['via'] ? 'backup' : 'primary'; // phpcs:ignore
-		$id   = 'backup' === $role ? TF_Mail::backup() : TF_Mail::primary();
+		$role = isset( $_POST['via'] ) ? sanitize_key( wp_unslash( $_POST['via'] ) ) : 'primary';
+		$id   = 'backup' === $role ? TF_Mail::backup() : ( 'default' === $role ? 'default' : TF_Mail::primary() );
 		set_transient( 'tf_mail_test_' . get_current_user_id(), TF_Mail::check_connection( $id ), 120 );
 		$this->back( array( 'tab' => 'test' ) );
 	}

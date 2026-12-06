@@ -1189,6 +1189,9 @@ class TF_MCP_Tools {
 			array( 'connection' => $S + array( 'enum' => array( 'primary', 'backup' ), 'default' => 'primary' ) ),
 			function ( $a ) {
 				$id = 'backup' === ( $a['connection'] ?? '' ) ? TF_Mail::backup() : TF_Mail::primary();
+				if ( '' === $id && 'backup' !== ( $a['connection'] ?? '' ) ) {
+					$id = 'default'; // No mailer chosen: WordPress sends with PHP mail.
+				}
 				return array( 'mailer' => $id ? TF_Mail::name( $id ) : null ) + TF_Mail::check_connection( $id );
 			},
 			array( 'needs' => $email_on )

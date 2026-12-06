@@ -124,8 +124,9 @@ class TF_Mail_Log {
 
 	public static function table_exists() {
 		global $wpdb;
-		static $yes = null;
-		if ( null === $yes ) {
+		static $yes = false;
+		if ( ! $yes ) {
+			// Only "yes" is remembered: the table may be created later in this request.
 			$yes = (int) get_option( self::DB_OPTION, 0 ) >= self::DB_VERSION
 				|| self::table() === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( self::table() ) ) ); // phpcs:ignore
 		}

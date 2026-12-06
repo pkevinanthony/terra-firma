@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.9.9
+Stable tag: 0.9.10
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,10 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.9.10 =
+* Email log: a sent email that needed the backup mailer shows the main mailer's error as an amber note, not a red error. Dropdown arrows no longer overlap their text. The very first logged email now links from the test result.
+* Email Test: "Test PHP mail" button when no mailer is chosen; the AI tool tf_email_check checks PHP mail in that case too.
 
 = 0.9.9 =
 * New: Terra Firma → Email. An email log of every email WordPress sends, each with a green ✓ (sent) or red ✕ (failed): All / Sent / Failed counts, search by to/from/subject, date range, sort, pages, a details view with the message and any error, resend (one or in bulk), delete, Delete All Logs and CSV export. Shows which plugin sent each email and which mailer delivered it (including backup-mailer failovers). Works with or without a Terra Firma mailer.
