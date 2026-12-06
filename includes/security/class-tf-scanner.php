@@ -323,6 +323,19 @@ class TF_Scanner {
 		);
 	}
 
+	/**
+	 * A tiny PHP file holding nothing but a comment ("Silence is golden"), which
+	 * Terra Firma, WooCommerce and others drop into upload folders to stop
+	 * directory listings. Anything with code in it is not a placeholder.
+	 */
+	public static function is_placeholder( $path ) {
+		if ( ! is_file( $path ) || filesize( $path ) > 200 ) {
+			return false;
+		}
+		$c = trim( (string) @file_get_contents( $path ) ); // phpcs:ignore
+		return (bool) preg_match( '#^<\?php(?:\s*(?://[^\n]*|\#[^\n]*|/\*.*?\*/))*\s*(?:\?>)?$#s', $c );
+	}
+
 	private static function list_files( &$s ) {
 		$list = self::work_dir() . '/files.txt';
 		$h    = fopen( $list, 'w' );
@@ -368,7 +381,7 @@ class TF_Scanner {
 			$norm   = wp_normalize_path( $path );
 			$is_php = (bool) preg_match( '/\.(php\d?|phtml|phar|pht|inc|suspected)$/i', $path );
 			$is_img = (bool) preg_match( '/\.(jpe?g|png|gif|ico)$/i', $path );
-			if ( $is_php && 0 === strpos( $norm, $uploads . '/' ) ) {
+			if ( $is_php && 0 === strpos( $norm, $uploads . '/' ) && ! self::is_placeholder( $path ) ) {
 				self::issue( $s, 'php_in_uploads', 'critical', sprintf( /* translators: %s: file */ __( 'PHP file in uploads: %s', 'terra-firma' ), $rel ), __( 'The uploads folder should only hold media. A PHP file here is usually a backdoor.', 'terra-firma' ), array( 'file' => $rel, 'fix' => 'delete' ) );
 			}
 			$content = (string) @file_get_contents( $path, false, null, 0, $is_img ? 4096 : 2 * 1024 * 1024 ); // phpcs:ignore
