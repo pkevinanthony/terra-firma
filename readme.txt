@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.9.3
+Stable tag: 0.9.4
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,10 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.9.4 =
+* Fix: "Run a test" on AI Site Tuneup no longer shows "Sorry, you are not allowed to access this page" on a new site. It now turns on Performance Insights and starts the first speed test.
+* The PageSpeed API key setting now explains that Google's shared keyless limit is often used up (429 errors) and how to get a free key.
 
 = 0.9.3 =
 * Updates from GitHub releases: Terra Firma checks github.com/pkevinanthony/terra-firma twice a day and shows new versions on the Plugins page, with release notes under "View details". Works with WordPress automatic updates.

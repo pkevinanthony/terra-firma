@@ -421,6 +421,11 @@ class TF_Perf_Admin {
 						$b.prop( 'disabled', false ).text( <?php echo wp_json_encode( __( 'Run speed test', 'terra-firma' ) ); ?> );
 					} );
 			} );
+			// Arrived from "Run a test": start right away, once.
+			if ( /[?&]autorun=1/.test( window.location.search ) && $( '#tf-psi-run' ).length ) {
+				if ( window.history && history.replaceState ) { history.replaceState( null, '', window.location.href.replace( /[?&]autorun=1/, '' ) ); }
+				$( '#tf-psi-run' ).trigger( 'click' );
+			}
 			$( '#tf-ai-explain' ).on( 'click', function () {
 				var $b = $( this ).prop( 'disabled', true ).text( <?php echo wp_json_encode( __( 'Thinking…', 'terra-firma' ) ); ?> ), $o = $( '#tf-ai-out' );
 				$.post( ajaxurl, { action: 'tf_perf_explain', nonce: nonce, id: $b.data( 'id' ) } )

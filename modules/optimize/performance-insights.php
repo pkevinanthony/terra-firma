@@ -39,7 +39,7 @@ class TF_Mod_Performance_Insights extends TF_Module {
 				'options' => array( 'off' => __( 'Off', 'terra-firma' ), 'weekly' => __( 'Weekly', 'terra-firma' ), 'daily' => __( 'Daily', 'terra-firma' ) ),
 				'default' => 'weekly',
 			),
-			array( 'key' => 'psi_key', 'type' => 'password', 'label' => __( 'Google PageSpeed API key (optional)', 'terra-firma' ), 'default' => '', 'description' => __( 'Works without one; a free key from Google Cloud raises the daily test limit. Can also be set as TF_PSI_KEY in wp-config.php.', 'terra-firma' ) ),
+			array( 'key' => 'psi_key', 'type' => 'password', 'label' => __( 'Google PageSpeed API key (recommended)', 'terra-firma' ), 'default' => '', 'description' => __( 'Google’s shared keyless limit is often used up, which makes tests fail with a 429 error. A free key from Google Cloud (enable the PageSpeed Insights API) gives you your own daily limit. Can also be set as TF_PSI_KEY in wp-config.php.', 'terra-firma' ) ),
 			array( 'key' => 'agent_access', 'type' => 'checkbox', 'label' => __( 'Let AI agents connect through MCP (WordPress Abilities API)', 'terra-firma' ), 'default' => true ),
 		);
 	}

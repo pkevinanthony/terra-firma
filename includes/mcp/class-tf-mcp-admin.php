@@ -18,6 +18,7 @@ class TF_MCP_Admin {
 		add_action( 'admin_post_tf_ai_settings', array( $this, 'save_settings' ) );
 		add_action( 'admin_post_tf_ai_apply', array( $this, 'apply_suggestion' ) );
 		add_action( 'admin_post_tf_ai_measure', array( $this, 'measure_now' ) );
+		add_action( 'admin_post_tf_ai_first_test', array( $this, 'first_test' ) );
 		add_action( 'wp_ajax_tf_mcp_key_status', array( $this, 'key_status' ) );
 		add_action( 'admin_init', array( $this, 'migrate_groups' ) );
 	}
@@ -164,7 +165,7 @@ class TF_MCP_Admin {
 			<section class="tf-panel tf-stat">
 				<div class="tf-eyebrow"><?php esc_html_e( 'Served from cache', 'terra-firma' ); ?></div>
 				<div class="tf-big"><?php echo null === $stats['hit_rate'] ? '—' : (int) $stats['hit_rate'] . '%'; ?></div>
-				<div class="tf-muted tf-small"><a href="<?php echo esc_url( admin_url( 'admin.php?page=terra-firma-performance' ) ); ?>"><?php esc_html_e( 'Cache & speed tests', 'terra-firma' ); ?></a></div>
+				<div class="tf-muted tf-small"><a href="<?php echo esc_url( TF_Perf_Admin::active() ? admin_url( 'admin.php?page=terra-firma-performance' ) : $this->first_test_url() ); ?>"><?php echo TF_Perf_Admin::active() ? esc_html__( 'Cache & speed tests', 'terra-firma' ) : esc_html__( 'Run a speed test', 'terra-firma' ); ?></a></div>
 			</section>
 		</div>
 
@@ -241,7 +242,7 @@ class TF_MCP_Admin {
 							<button class="tf-btn tf-btn-sm<?php echo $s['risky'] ? '' : ' tf-btn-primary'; ?>" type="submit"><?php esc_html_e( 'Apply & measure', 'terra-firma' ); ?></button>
 						</form>
 					<?php elseif ( 'test' === $s['id'] ) : ?>
-						<a class="tf-btn tf-btn-sm tf-btn-primary" href="<?php echo esc_url( admin_url( 'admin.php?page=terra-firma-performance&tab=speed' ) ); ?>"><?php esc_html_e( 'Run a test', 'terra-firma' ); ?></a>
+						<a class="tf-btn tf-btn-sm tf-btn-primary" href="<?php echo esc_url( $this->first_test_url() ); ?>"><?php esc_html_e( 'Run a test', 'terra-firma' ); ?></a>
 					<?php else : ?>
 						<span class="tf-muted tf-small"><?php esc_html_e( 'Needs you or your host', 'terra-firma' ); ?></span>
 					<?php endif; ?>
@@ -274,6 +275,34 @@ class TF_MCP_Admin {
 			$msg = $base ? __( 'Applied. The page is re-tested in about 4 minutes and the result appears below.', 'terra-firma' ) : __( 'Applied. Run a speed test to see the result (there was no earlier test to compare with).', 'terra-firma' );
 		}
 		wp_safe_redirect( $this->url( array( 'tab' => 'performance', 'tf_msg' => rawurlencode( $msg ) ) ) );
+		exit;
+	}
+
+	/** Link that makes sure speed tests are available, then starts one. */
+	private function first_test_url() {
+		return wp_nonce_url( admin_url( 'admin-post.php?action=tf_ai_first_test' ), 'tf_ai_first_test' );
+	}
+
+	/**
+	 * Speed tests live on the Performance page, which only exists while a
+	 * performance module is on. Performance Insights only runs Google
+	 * PageSpeed tests (it changes nothing on the site), so switch it on if
+	 * needed and start the first test.
+	 */
+	public function first_test() {
+		check_admin_referer( 'tf_ai_first_test' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'terra-firma' ) );
+		}
+		if ( ! TF_Settings::is_enabled( 'performance_insights' ) ) {
+			TF_History::$context = __( 'Turned on Performance Insights to run a speed test', 'terra-firma' );
+			TF_Settings::save_module( 'performance_insights', null, true );
+		}
+		if ( ! TF_Settings::is_enabled( 'performance_insights' ) ) {
+			wp_safe_redirect( $this->url( array( 'tab' => 'performance', 'tf_msg' => rawurlencode( __( 'Speed tests aren’t available right now.', 'terra-firma' ) ) ) ) );
+			exit;
+		}
+		wp_safe_redirect( admin_url( 'admin.php?page=' . TF_Perf_Admin::PAGE . '&tab=speed&autorun=1' ) );
 		exit;
 	}
 
