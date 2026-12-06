@@ -30,6 +30,7 @@ class TF_Meta {
 			'database_cleanup'    => array( __( 'Deletes data', 'terra-firma' ), __( 'Removed revisions, trashed posts and comments can’t be brought back. Keep a recent backup.', 'terra-firma' ), '' ),
 			'page_cache'          => array( __( 'Visitors may see older pages', 'terra-firma' ), __( 'Pages update when you edit them, but content changed by other plugins may need a manual Clear cache.', 'terra-firma' ), "define( 'TF_DISABLE_CACHE', true );" ),
 			'dashboard_access'    => array( __( 'Locks roles out of wp-admin', 'terra-firma' ), __( 'Users in the chosen roles won’t be able to open the dashboard at all.', 'terra-firma' ), '' ),
+			'file_manager'        => array( __( 'Can change site files', 'terra-firma' ), __( 'Anyone who passes the extra check can edit, upload and delete files in wp-content. Deleted files go to Trash and edits keep the old version, but keep a backup.', 'terra-firma' ), "define( 'TF_DISABLE_FILE_MANAGER', true );" ),
 		);
 		if ( ! isset( $map[ $id ] ) ) {
 			return null;
@@ -106,6 +107,10 @@ class TF_Meta {
 			),
 			'maintenance_mode'     => array(
 				'coming-soon/coming-soon.php'         => 'SeedProd',
+			),
+			'file_manager'         => array(
+				'wp-file-manager/file_folder_manager.php' => 'WP File Manager',
+				'filester/ninja-file-manager.php'         => 'Filester',
 			),
 			'seo_core'             => array(
 				'wordpress-seo/wp-seo.php'                    => 'Yoast SEO',

@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.9.11
+Stable tag: 0.10.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,12 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.10.0 =
+* New module: File Manager (Utilities). Browse wp-content (themes, plugins, uploads) from Terra Firma → Files: open and edit text and code with syntax highlighting (WordPress's built-in CodeMirror), view images, upload (button or drag and drop), new file/folder, rename, move, copy, zip, unzip, download (folders as zip), search file names, and an activity log of every action.
+* Extra security: opening it needs a second check every time — your authenticator code (Terra Firma two-factor) or a 6-digit code emailed to you — and stays unlocked only for this login, for 10–60 minutes. Optional allow-list of administrators, read-only mode, and an email each time it's unlocked. Respects DISALLOW_FILE_MODS and DISALLOW_FILE_EDIT. Not available to AI agents.
+* Safety nets: deleting moves to Trash (kept 7–90 days, restorable); saving keeps the previous 10 versions; PHP with a syntax error isn't saved; saving refuses if the file changed since you opened it; paths can't leave wp-content (.., absolute paths, symlinks, and zip files that try to escape are refused); critical files are flagged.
+* Email log: emails carrying one-time codes are never stored with their content.
 
 = 0.9.11 =
 * Email Delivery: the main and backup mailer are now chosen from dropdowns (grouped into API services, SMTP and this server) instead of logo tiles. The credential fields for the chosen mailers still appear below, and the backup list greys out whichever mailer is the main one.

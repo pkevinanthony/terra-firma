@@ -125,6 +125,9 @@ class TF_Admin {
 		if ( TF_Settings::is_enabled( 'email_smtp' ) ) {
 			$extra[ self::SLUG . '-email' ] = __( 'Email', 'terra-firma' );
 		}
+		if ( class_exists( 'TF_Files_Admin' ) && TF_Files_Admin::active() && TF_Files_Admin::allowed() ) {
+			$extra[ self::SLUG . '-files' ] = __( 'Files', 'terra-firma' );
+		}
 		if ( ! TF_License::locked() ) {
 			$extra[ self::SLUG . '-mcp' ] = __( 'AI Site Tuneup', 'terra-firma' );
 		}

@@ -48,7 +48,13 @@ class TF_Mail_Log {
 		return TF_Settings::is_enabled( 'email_smtp' ) && (bool) TF_Settings::get_value( 'email_smtp', 'log', true );
 	}
 
-	private static function keep_content() {
+	private static function keep_content( $headers = '' ) {
+		// Emails carrying one-time codes are never stored: anyone who can read the
+		// log would otherwise be able to read the code.
+		$h = is_array( $headers ) ? implode( "\n", $headers ) : (string) $headers;
+		if ( false !== stripos( $h, 'X-TF-Sensitive' ) ) {
+			return false;
+		}
 		return (bool) TF_Settings::get_value( 'email_smtp', 'log_content', true );
 	}
 
@@ -185,9 +191,9 @@ class TF_Mail_Log {
 				'from_email'   => (string) $msg['from_email'],
 				'from_name'    => (string) $msg['from_name'],
 				'subject'      => (string) $msg['subject'],
-				'body'         => self::keep_content() ? substr( (string) $msg['body'], 0, self::MAX_BODY ) : '',
+				'body'         => self::keep_content( $headers ) ? substr( (string) $msg['body'], 0, self::MAX_BODY ) : '',
 				'content_type' => (string) $msg['content_type'],
-				'headers'      => self::keep_content() ? substr( $headers, 0, 8000 ) : '',
+				'headers'      => self::keep_content( $headers ) ? substr( $headers, 0, 8000 ) : '',
 				'attachments'  => count( (array) $msg['attachments'] ),
 				'via'          => (string) $via,
 				'failover'     => $failover ? 1 : 0,
@@ -246,9 +252,9 @@ class TF_Mail_Log {
 				'from_email'   => (string) $addr['email'],
 				'from_name'    => (string) ( $addr['name'] ? $addr['name'] : apply_filters( 'wp_mail_from_name', 'WordPress' ) ),
 				'subject'      => (string) ( $atts['subject'] ?? '' ),
-				'body'         => self::keep_content() ? substr( (string) ( $atts['message'] ?? '' ), 0, self::MAX_BODY ) : '',
+				'body'         => self::keep_content( $lines ) ? substr( (string) ( $atts['message'] ?? '' ), 0, self::MAX_BODY ) : '',
 				'content_type' => $ctype ? $ctype : (string) apply_filters( 'wp_mail_content_type', 'text/plain' ),
-				'headers'      => self::keep_content() ? substr( implode( "\n", array_map( 'strval', $lines ) ), 0, 8000 ) : '',
+				'headers'      => self::keep_content( $lines ) ? substr( implode( "\n", array_map( 'strval', $lines ) ), 0, 8000 ) : '',
 				'attachments'  => count( $attach ),
 				'via'          => 'wordpress',
 				'error'        => substr( (string) $error, 0, 2000 ),
