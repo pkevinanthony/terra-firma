@@ -44,23 +44,6 @@ class TF_Mod_Email_SMTP extends TF_Module {
 	/* Fields                                                              */
 	/* ------------------------------------------------------------------ */
 
-	private function tile( $id, $p, $name, $checked, $role ) {
-		$via  = array( 'api' => 'API', 'smtp' => 'SMTP', 'php' => 'PHP' )[ $p['via'] ] ?? '';
-		$logo = '' !== $id ? TF_Mail::logo( $id ) : '';
-		printf(
-			'<label class="tf-mailer tf-mailer-%1$s%9$s" data-id="%2$s"><input type="radio" name="%3$s" value="%2$s" %4$s /><span class="tf-mailer-card">%5$s<span class="tf-mailer-name">%6$s</span><span class="tf-mailer-via">%7$s</span></span></label>',
-			esc_attr( $role ),
-			esc_attr( $id ),
-			esc_attr( $name ),
-			checked( $checked, true, false ),
-			$this->mark( $p, $logo ), // Escaped in mark().
-			esc_html( $p['name'] ),
-			esc_html( $via ),
-			'',
-			$logo ? ' has-logo' : ''
-		);
-	}
-
 	/** The provider's logo file if one was added, otherwise the coloured initials badge. */
 	private function mark( $p, $logo ) {
 		if ( $logo ) {
@@ -71,19 +54,31 @@ class TF_Mod_Email_SMTP extends TF_Module {
 
 	public function render_custom( $field, $name, $value ) {
 		$providers = TF_Mail::providers();
-		if ( 'mailer' === $field['key'] ) {
-			echo '<div class="tf-mailers tf-mail-primary" role="radiogroup">';
-			foreach ( $providers as $id => $p ) {
-				$this->tile( $id, $p, $name, (string) $value === $id, 'primary' );
+		if ( 'mailer' === $field['key'] || 'backup' === $field['key'] ) {
+			$is_main = 'mailer' === $field['key'];
+			$fid     = 'tf-mail-' . ( $is_main ? 'primary' : 'backup' );
+			$groups  = array(
+				'api'  => __( 'Email service API (recommended)', 'terra-firma' ),
+				'smtp' => __( 'SMTP', 'terra-firma' ),
+				'php'  => __( 'This server', 'terra-firma' ),
+			);
+			echo '<div class="tf-mail-pick ' . esc_attr( $is_main ? 'tf-mail-primary' : 'tf-mail-backup' ) . '">';
+			echo '<select id="' . esc_attr( $fid ) . '" name="' . esc_attr( $name ) . '" class="tf-mail-select">';
+			echo '<option value="" ' . selected( (string) $value, '', false ) . '>' . esc_html( $is_main ? __( '— Choose a mailer —', 'terra-firma' ) : __( 'No backup', 'terra-firma' ) ) . '</option>';
+			foreach ( $groups as $via => $label ) {
+				echo '<optgroup label="' . esc_attr( $label ) . '">';
+				foreach ( $providers as $id => $p ) {
+					if ( $p['via'] !== $via ) {
+						continue;
+					}
+					echo '<option value="' . esc_attr( $id ) . '" ' . selected( (string) $value, $id, false ) . '>' . esc_html( $p['name'] ) . '</option>';
+				}
+				echo '</optgroup>';
 			}
-			echo '</div>';
-			return;
-		}
-		if ( 'backup' === $field['key'] ) {
-			echo '<div class="tf-mailers tf-mailers-sm tf-mail-backup" role="radiogroup">';
-			$this->tile( '', array( 'name' => __( 'No backup', 'terra-firma' ), 'short' => '—', 'color' => '#B9BEB8', 'via' => '' ), $name, '' === (string) $value, 'backup' );
-			foreach ( $providers as $id => $p ) {
-				$this->tile( $id, $p, $name, (string) $value === $id, 'backup' );
+			echo '</select>';
+			if ( ! $is_main ) {
+				// The backup can't be the main mailer: grey that choice out as the main one changes.
+				echo "<script>(function(){var m=document.getElementById('tf-mail-primary'),b=document.getElementById('tf-mail-backup');if(!m||!b)return;function sync(){for(var i=0;i<b.options.length;i++){var o=b.options[i];o.disabled=!!o.value&&o.value===m.value;}if(b.value&&b.value===m.value){b.value='';}}m.addEventListener('change',sync);sync();})();</script>";
 			}
 			echo '</div>';
 			return;
@@ -94,10 +89,10 @@ class TF_Mod_Email_SMTP extends TF_Module {
 			$css = '';
 			foreach ( array_keys( $providers ) as $id ) {
 				$v    = esc_attr( $id );
-				$css .= "form:has(.tf-mail-primary input[value=\"{$v}\"]:checked) .tf-mail-panel[data-provider=\"{$v}\"],form:has(.tf-mail-backup input[value=\"{$v}\"]:checked) .tf-mail-panel[data-provider=\"{$v}\"]{display:block}"
-					. "form:has(.tf-mail-primary input[value=\"{$v}\"]:checked) .tf-mail-panel[data-provider=\"{$v}\"] .tf-role-primary,form:has(.tf-mail-backup input[value=\"{$v}\"]:checked) .tf-mail-panel[data-provider=\"{$v}\"] .tf-role-backup{display:inline}"
-					. "form:has(.tf-mail-primary input[value=\"{$v}\"]:checked) .tf-mail-backup .tf-mailer[data-id=\"{$v}\"]{opacity:.35;pointer-events:none}";
+				$css .= "form:has(.tf-mail-primary option[value=\"{$v}\"]:checked) .tf-mail-panel[data-provider=\"{$v}\"],form:has(.tf-mail-backup option[value=\"{$v}\"]:checked) .tf-mail-panel[data-provider=\"{$v}\"]{display:block}"
+					. "form:has(.tf-mail-primary option[value=\"{$v}\"]:checked) .tf-mail-panel[data-provider=\"{$v}\"] .tf-role-primary,form:has(.tf-mail-backup option[value=\"{$v}\"]:checked) .tf-mail-panel[data-provider=\"{$v}\"] .tf-role-backup{display:inline}";
 			}
+			$css .= '.tf-mail-pick .tf-mail-select{min-width:280px;max-width:100%;height:40px;border-radius:8px}';
 			echo '<style>' . $css . '</style>'; // phpcs:ignore -- built from provider ids only.
 			foreach ( $providers as $id => $p ) {
 				echo '<section class="tf-mail-panel" data-provider="' . esc_attr( $id ) . '">';
