@@ -36,11 +36,20 @@ class TF_Mod_File_Manager extends TF_Module {
 				'type'        => 'select',
 				'label'       => __( 'Second check', 'terra-firma' ),
 				'options'     => array(
-					'auto'  => __( 'Authenticator app if set up, otherwise an emailed code', 'terra-firma' ),
-					'email' => __( 'Always an emailed code', 'terra-firma' ),
-					'2fa'   => __( 'Authenticator app only (people without it can’t open the file manager)', 'terra-firma' ),
+					'auto'     => __( 'Authenticator app if set up, otherwise an emailed code', 'terra-firma' ),
+					'email'    => __( 'Emailed code', 'terra-firma' ),
+					'2fa'      => __( 'Authenticator app (two-factor) only', 'terra-firma' ),
+					'password' => __( 'A File Manager password (set below)', 'terra-firma' ),
 				),
 				'default'     => 'auto',
+			),
+			array(
+				'key'         => 'password',
+				'type'        => 'custom',
+				'secret'      => true, // Masked as "(set)" for AI agents, who can't change it either.
+				'label'       => __( 'File Manager password', 'terra-firma' ),
+				'default'     => '',
+				'description' => __( 'Used when the second check is “A File Manager password”. Use something different from your WordPress password. It’s stored scrambled (hashed), so it can’t be read back — leave blank to keep the current one.', 'terra-firma' ),
 			),
 			array(
 				'key'     => 'minutes',
@@ -73,6 +82,51 @@ class TF_Mod_File_Manager extends TF_Module {
 
 	public function cleanup() {
 		TF_Files::empty_trash( null, max( 1, (int) $this->get( 'trash_days', 30 ) ) );
+	}
+
+	/** The password is never shown again: a box to set a new one, and whether one is set. */
+	public function render_custom( $field, $name, $value ) {
+		if ( 'password' !== $field['key'] ) {
+			return;
+		}
+		$set = is_string( $value ) && '' !== $value;
+		printf(
+			'<input type="password" class="regular-text" name="%1$s" value="" autocomplete="new-password" placeholder="%2$s" />',
+			esc_attr( $name ),
+			esc_attr( $set ? __( '•••••••• (set — type to change)', 'terra-firma' ) : __( 'At least 8 characters', 'terra-firma' ) )
+		);
+		if ( $set ) {
+			printf( ' <label class="tf-small" style="margin-left:8px"><input type="checkbox" name="%1$s" value="__clear__" /> %2$s</label>', esc_attr( $name ), esc_html__( 'Remove it', 'terra-firma' ) );
+		}
+	}
+
+	/** Store a hash, keep the old one when the box is left blank, refuse changes from AI agents (REST). */
+	public function sanitize_custom( $field, $value, $old_value ) {
+		if ( 'password' !== $field['key'] ) {
+			return $old_value;
+		}
+		$old = is_string( $old_value ) ? $old_value : '';
+		if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
+			return $old;
+		}
+		$vals = is_array( $value ) ? $value : array( $value );
+		if ( in_array( '__clear__', $vals, true ) ) {
+			return '';
+		}
+		$new = '';
+		foreach ( $vals as $v ) {
+			if ( is_string( $v ) && '' !== $v && '__clear__' !== $v ) {
+				$new = $v;
+			}
+		}
+		if ( '' === $new ) {
+			return $old;
+		}
+		if ( strlen( $new ) < 8 ) {
+			function_exists( 'add_settings_error' ) && add_settings_error( 'terra_firma', 'tf_fm_pw', __( 'The File Manager password must be at least 8 characters, so it wasn’t changed.', 'terra-firma' ) );
+			return $old;
+		}
+		return wp_hash_password( $new );
 	}
 
 	public function card_extra() {

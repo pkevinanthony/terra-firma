@@ -124,10 +124,13 @@ class TF_Files_Admin {
 		delete_user_meta( $user_id ? $user_id : get_current_user_id(), self::UNLOCK );
 	}
 
-	/** Which check this user gets: '2fa', 'email', or '' (can't unlock). */
+	/** Which check this user gets: '2fa', 'email', 'password', or '' (can't unlock). */
 	public static function method( $user = null ) {
 		$user  = $user ? $user : wp_get_current_user();
 		$mode  = (string) self::opt( 'verify', 'auto' );
+		if ( 'password' === $mode ) {
+			return '' !== (string) self::opt( 'password', '' ) ? 'password' : '';
+		}
 		$has2f = TF_Settings::is_enabled( 'two_factor' ) && class_exists( 'TF_Mod_Two_Factor' ) && '' !== (string) get_user_meta( $user->ID, TF_Mod_Two_Factor::SECRET, true );
 		if ( '2fa' === $mode ) {
 			return $has2f ? '2fa' : '';
@@ -194,7 +197,18 @@ class TF_Files_Admin {
 		$code   = isset( $_POST['code'] ) ? preg_replace( '/\D/', '', sanitize_text_field( wp_unslash( $_POST['code'] ) ) ) : '';
 		$method = self::method( $user );
 		$ok     = false;
-		if ( '2fa' === $method ) {
+		if ( 'password' === $method ) {
+			$fails = (int) get_transient( 'tf_fm_2fa_fail_' . $user->ID );
+			if ( $fails >= 5 ) {
+				$this->back( __( 'Too many wrong tries. Wait 15 minutes and try again.', 'terra-firma' ), true );
+			}
+			$pw = isset( $_POST['password'] ) ? (string) wp_unslash( $_POST['password'] ) : ''; // phpcs:ignore -- compared, never stored or shown.
+			if ( '' !== $pw && wp_check_password( $pw, (string) self::opt( 'password', '' ) ) ) {
+				$ok = true;
+			} else {
+				set_transient( 'tf_fm_2fa_fail_' . $user->ID, $fails + 1, 15 * MINUTE_IN_SECONDS );
+			}
+		} elseif ( '2fa' === $method ) {
 			// Same rules as login: each code once, a few attempts per window.
 			$fails = (int) get_transient( 'tf_fm_2fa_fail_' . $user->ID );
 			if ( $fails >= 5 ) {
@@ -221,14 +235,15 @@ class TF_Files_Admin {
 				update_user_meta( $user->ID, self::CODE, $c );
 			}
 		}
+		$labels = array( '2fa' => __( 'authenticator', 'terra-firma' ), 'email' => __( 'email code', 'terra-firma' ), 'password' => __( 'password', 'terra-firma' ) );
 		if ( ! $ok ) {
-			TF_Files::log( 'unlock failed', '', '2fa' === $method ? __( 'authenticator', 'terra-firma' ) : __( 'email code', 'terra-firma' ) );
-			$this->back( __( 'That code isn’t right. Try again.', 'terra-firma' ), true );
+			TF_Files::log( 'unlock failed', '', $labels[ $method ] ?? '' );
+			$this->back( 'password' === $method ? __( 'That password isn’t right. Try again.', 'terra-firma' ) : __( 'That code isn’t right. Try again.', 'terra-firma' ), true );
 		}
 		$minutes = max( 5, (int) self::opt( 'minutes', 30 ) );
 		update_user_meta( $user->ID, self::UNLOCK, array( 'sess' => self::session_hash(), 'until' => time() + $minutes * MINUTE_IN_SECONDS ) );
 		TF_Files::log( 'unlocked', '', sprintf( /* translators: %d: minutes */ __( 'for %d minutes', 'terra-firma' ), $minutes ) );
-		if ( '2fa' === $method && self::opt( 'notify', true ) ) {
+		if ( in_array( $method, array( '2fa', 'password' ), true ) && self::opt( 'notify', true ) ) {
 			$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 			$ip   = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 			/* translators: 1: site 2: user 3: ip */
@@ -283,13 +298,28 @@ class TF_Files_Admin {
 					esc_html_e( 'Enter the 6-digit code from your authenticator app.', 'terra-firma' );
 				} elseif ( 'email' === $method ) {
 					esc_html_e( 'Files can be changed here, so we check it’s really you: we’ll email you a 6-digit code.', 'terra-firma' );
+				} elseif ( 'password' === $method ) {
+					esc_html_e( 'Enter the File Manager password.', 'terra-firma' );
+				} elseif ( 'password' === (string) self::opt( 'verify', 'auto' ) ) {
+					esc_html_e( 'The file manager is set to open with its own password, but none has been set yet.', 'terra-firma' );
 				} else {
 					esc_html_e( 'This site requires an authenticator app to open the file manager, and you haven’t set one up yet.', 'terra-firma' );
 				}
 				?>
 			</p>
-			<?php if ( '' === $method ) : ?>
+			<?php if ( '' === $method && 'password' === (string) self::opt( 'verify', 'auto' ) ) : ?>
+				<a class="tf-btn tf-btn-primary" href="<?php echo esc_url( admin_url( 'admin.php?page=terra-firma-modules#module-file_manager' ) ); ?>"><?php esc_html_e( 'Set the password', 'terra-firma' ); ?></a>
+			<?php elseif ( '' === $method ) : ?>
 				<a class="tf-btn tf-btn-primary" href="<?php echo esc_url( admin_url( 'profile.php#tf-2fa' ) ); ?>"><?php esc_html_e( 'Set up two-factor login', 'terra-firma' ); ?></a>
+			<?php elseif ( 'password' === $method ) : ?>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="tf-row" style="justify-content:center">
+					<input type="hidden" name="action" value="tf_fm_verify" />
+					<?php wp_nonce_field( 'tf_fm_verify' ); ?>
+					<input type="text" name="username" value="<?php echo esc_attr( wp_get_current_user()->user_login ); ?>" autocomplete="username" hidden />
+					<label class="screen-reader-text" for="tf-fm-pw"><?php esc_html_e( 'File Manager password', 'terra-firma' ); ?></label>
+					<input id="tf-fm-pw" class="tf-input" type="password" name="password" autocomplete="current-password" required autofocus style="width:240px;min-width:0" />
+					<button class="tf-btn tf-btn-primary" type="submit"><?php esc_html_e( 'Unlock', 'terra-firma' ); ?></button>
+				</form>
 			<?php else : ?>
 				<?php if ( 'email' === $method ) : ?>
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin:0 0 14px">

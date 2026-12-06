@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.10.2
+Stable tag: 0.10.3
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,9 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.10.3 =
+* File Manager: choose how it unlocks — authenticator app (two-factor), an emailed code, automatic (authenticator if set up, otherwise email), or a File Manager password you set in its settings. The password is stored hashed, never shown again, can't be read or set by AI agents, and allows 5 wrong tries per 15 minutes.
 
 = 0.10.2 =
 * File Manager: simpler wording on the unlock screen ("Once unlocked, it's available for 30 minutes") and no countdown timer; it still locks itself when the time is up.
