@@ -450,15 +450,9 @@
 	}
 	if ( S.readOnly ) { $$( '.tf-fm-write' ).forEach( function ( el ) { el.hidden = true; } ); }
 
-	// Countdown to the automatic lock.
-	var timer = $( '.tf-fm-timer' );
-	var tick = function () {
-		var left = S.until - Math.floor( Date.now() / 1000 );
-		if ( left <= 0 ) { timer.textContent = ''; return locked(); }
-		timer.textContent = 'Locks in ' + Math.floor( left / 60 ) + ':' + ( '0' + ( left % 60 ) ).slice( -2 );
-		setTimeout( tick, 1000 );
-	};
-	tick();
+	// Lock the screen when the unlock runs out (no visible countdown).
+	var left = S.until - Math.floor( Date.now() / 1000 );
+	if ( left > 0 ) { setTimeout( locked, left * 1000 ); }
 
 	var start = '';
 	try { start = new URL( location.href ).searchParams.get( 'dir' ) || ''; } catch ( e ) {}

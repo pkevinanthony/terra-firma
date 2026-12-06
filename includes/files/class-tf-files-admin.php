@@ -316,7 +316,7 @@ class TF_Files_Admin {
 			<p class="tf-small tf-muted" style="margin:20px 0 0">
 				<?php
 				/* translators: %d: minutes */
-				echo esc_html( sprintf( __( 'It stays unlocked for %d minutes on this login only. Every action is recorded.', 'terra-firma' ), (int) self::opt( 'minutes', 30 ) ) );
+				echo esc_html( sprintf( __( 'Once unlocked, it’s available for %d minutes.', 'terra-firma' ), (int) self::opt( 'minutes', 30 ) ) );
 				?>
 			</p>
 		</section>
@@ -331,7 +331,6 @@ class TF_Files_Admin {
 					<nav class="tf-fm-crumbs" aria-label="<?php esc_attr_e( 'Folder path', 'terra-firma' ); ?>"></nav>
 					<div class="tf-fm-tools">
 						<form class="tf-fm-search" role="search"><input class="tf-input" type="search" placeholder="<?php esc_attr_e( 'Search file names in this folder…', 'terra-firma' ); ?>" aria-label="<?php esc_attr_e( 'Search file names', 'terra-firma' ); ?>" /></form>
-						<span class="tf-fm-timer tf-small tf-muted"></span>
 						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin:0">
 							<input type="hidden" name="action" value="tf_fm_lock" /><?php wp_nonce_field( 'tf_fm_lock' ); ?>
 							<button class="tf-btn tf-btn-sm" type="submit">🔒 <?php esc_html_e( 'Lock', 'terra-firma' ); ?></button>
