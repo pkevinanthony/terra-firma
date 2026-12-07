@@ -13,12 +13,25 @@ class TF_Mod_Store_Tools extends TF_Store_Module {
 	}
 
 	public function description() {
-		return __( 'Handy store chores in one place: export orders or customers to a spreadsheet (CSV), create a batch of unique coupon codes in one go, and a “Store” menu in the admin bar with new orders at a glance.', 'terra-firma' );
+		return __( 'Handy store chores in one place: export orders or customers to a spreadsheet (CSV), create a batch of unique coupon codes in one go, a “Store” menu in the admin bar, extra Products-list columns, and a spreadsheet-style screen to edit SKUs, prices, stock and weights of many products at once.', 'terra-firma' );
 	}
 
 	public function fields() {
 		return array(
 			array( 'key' => 'admin_bar', 'type' => 'checkbox', 'label' => __( 'Add a “Store” menu to the admin bar', 'terra-firma' ), 'default' => true ),
+			array(
+				'key'     => 'product_cols',
+				'type'    => 'multicheck',
+				'label'   => __( 'Extra columns in the Products list', 'terra-firma' ),
+				'options' => array(
+					'qty'   => __( 'Stock quantity', 'terra-firma' ),
+					'sales' => __( 'Units sold', 'terra-firma' ),
+					'type'  => __( 'Product type', 'terra-firma' ),
+					'id'    => __( 'ID', 'terra-firma' ),
+				),
+				'default' => array(),
+			),
+			array( 'key' => 'bulk_editor', 'type' => 'checkbox', 'label' => __( 'Add a spreadsheet-style “Bulk edit” screen under Products', 'terra-firma' ), 'default' => true ),
 		);
 	}
 
@@ -32,6 +45,14 @@ class TF_Mod_Store_Tools extends TF_Store_Module {
 	protected function hooks() {
 		if ( $this->get( 'admin_bar', true ) ) {
 			add_action( 'admin_bar_menu', array( $this, 'admin_bar' ), 75 );
+		}
+		if ( $this->get( 'product_cols', array() ) ) {
+			add_filter( 'manage_edit-product_columns', array( $this, 'product_columns' ), 50 );
+			add_action( 'manage_product_posts_custom_column', array( $this, 'product_column' ), 10, 2 );
+		}
+		if ( $this->get( 'bulk_editor', true ) ) {
+			add_action( 'admin_menu', array( $this, 'bulk_menu' ), 60 );
+			add_action( 'admin_post_tf_bulk_edit', array( $this, 'bulk_save' ) );
 		}
 	}
 
@@ -276,6 +297,245 @@ class TF_Mod_Store_Tools extends TF_Store_Module {
 			$this->row( $out, array( $code, $type, $amount, $uses ? $uses : 'unlimited', $days ? wp_date( 'Y-m-d', time() + $days * DAY_IN_SECONDS ) : 'never', $free ? 'yes' : 'no' ) );
 		}
 		fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		exit;
+	}
+
+	/* ---------------- Products list columns ---------------- */
+
+	public function product_columns( $cols ) {
+		$labels = array(
+			'qty'   => __( 'Qty', 'terra-firma' ),
+			'sales' => __( 'Sold', 'terra-firma' ),
+			'type'  => __( 'Type', 'terra-firma' ),
+			'id'    => __( 'ID', 'terra-firma' ),
+		);
+		foreach ( (array) $this->get( 'product_cols', array() ) as $c ) {
+			if ( isset( $labels[ $c ] ) ) {
+				$cols[ 'tf_' . $c ] = $labels[ $c ];
+			}
+		}
+		return $cols;
+	}
+
+	public function product_column( $col, $post_id ) {
+		if ( ! in_array( $col, array( 'tf_qty', 'tf_sales', 'tf_type', 'tf_id' ), true ) ) {
+			return;
+		}
+		$p = wc_get_product( $post_id );
+		if ( ! $p ) {
+			return;
+		}
+		switch ( $col ) {
+			case 'tf_qty':
+				if ( $p->is_type( 'variable' ) ) {
+					$sum = 0;
+					$any = false;
+					foreach ( $p->get_children() as $cid ) {
+						$v = wc_get_product( $cid );
+						if ( $v && $v->managing_stock() ) {
+							$sum += (int) $v->get_stock_quantity();
+							$any  = true;
+						}
+					}
+					echo $any ? esc_html( (string) $sum ) : '<span class="tf-muted">–</span>';
+				} else {
+					echo $p->managing_stock() ? esc_html( (string) (int) $p->get_stock_quantity() ) : '<span class="tf-muted">–</span>';
+				}
+				break;
+			case 'tf_sales':
+				echo esc_html( number_format_i18n( (int) $p->get_total_sales() ) );
+				break;
+			case 'tf_type':
+				$types = wc_get_product_types();
+				echo esc_html( $types[ $p->get_type() ] ?? $p->get_type() );
+				break;
+			case 'tf_id':
+				echo esc_html( (string) $p->get_id() );
+				break;
+		}
+	}
+
+	/* ---------------- Bulk editor ---------------- */
+
+	public function bulk_menu() {
+		add_submenu_page( 'edit.php?post_type=product', __( 'Bulk edit products', 'terra-firma' ), __( 'Bulk edit', 'terra-firma' ), 'edit_products', 'tf-bulk-edit', array( $this, 'bulk_page' ) );
+	}
+
+	private function bulk_fields() {
+		return array(
+			'sku'     => __( 'SKU', 'terra-firma' ),
+			'regular' => __( 'Regular price', 'terra-firma' ),
+			'sale'    => __( 'Sale price', 'terra-firma' ),
+			'stock'   => __( 'Stock qty', 'terra-firma' ),
+			'weight'  => __( 'Weight', 'terra-firma' ),
+		);
+	}
+
+	private function bulk_value( $p, $field, $meta_key ) {
+		switch ( $field ) {
+			case 'sku':
+				return (string) $p->get_sku( 'edit' );
+			case 'regular':
+				return (string) $p->get_regular_price( 'edit' );
+			case 'sale':
+				return (string) $p->get_sale_price( 'edit' );
+			case 'stock':
+				return $p->managing_stock() ? (string) $p->get_stock_quantity( 'edit' ) : '';
+			case 'weight':
+				return (string) $p->get_weight( 'edit' );
+			case 'meta':
+				$v = $p->get_meta( $meta_key );
+				return is_scalar( $v ) ? (string) $v : '';
+		}
+		return '';
+	}
+
+	public function bulk_page() {
+		if ( ! current_user_can( 'edit_products' ) ) {
+			return;
+		}
+		// phpcs:disable WordPress.Security.NonceVerification -- read-only filters.
+		$paged = max( 1, absint( $_GET['paged'] ?? 1 ) );
+		$s     = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) );
+		$cat   = sanitize_title( wp_unslash( $_GET['cat'] ?? '' ) );
+		$meta  = sanitize_key( wp_unslash( $_GET['meta'] ?? '' ) );
+		$saved = isset( $_GET['saved'] ) ? absint( $_GET['saved'] ) : null;
+		// phpcs:enable
+		$args = array(
+			'limit'    => 50,
+			'page'     => $paged,
+			'paginate' => true,
+			'status'   => array( 'publish', 'draft', 'private', 'pending' ),
+			'type'     => array( 'simple', 'variable', 'external' ),
+			'orderby'  => 'title',
+			'order'    => 'ASC',
+		);
+		if ( '' !== $s ) {
+			$args['s'] = $s;
+		}
+		if ( '' !== $cat ) {
+			$args['category'] = array( $cat );
+		}
+		$res    = wc_get_products( $args );
+		$rows   = array();
+		foreach ( $res->products as $p ) {
+			$rows[] = $p;
+			if ( $p->is_type( 'variable' ) ) {
+				foreach ( $p->get_children() as $cid ) {
+					$v = wc_get_product( $cid );
+					if ( $v ) {
+						$rows[] = $v;
+					}
+				}
+			}
+		}
+		$fields = $this->bulk_fields();
+		if ( '' !== $meta ) {
+			$fields['meta'] = $meta;
+		}
+		echo '<div class="wrap"><h1>' . esc_html__( 'Bulk edit products', 'terra-firma' ) . '</h1>';
+		if ( null !== $saved ) {
+			/* translators: %d: number of products */
+			echo '<div class="notice notice-success"><p>' . esc_html( sprintf( _n( '%d product updated.', '%d products updated.', $saved, 'terra-firma' ), $saved ) ) . '</p></div>';
+		}
+		echo '<form method="get" style="margin:10px 0"><input type="hidden" name="post_type" value="product" /><input type="hidden" name="page" value="tf-bulk-edit" />';
+		echo '<input type="search" name="s" value="' . esc_attr( $s ) . '" placeholder="' . esc_attr__( 'Search products', 'terra-firma' ) . '" /> ';
+		wc_product_dropdown_categories(
+			array(
+				'show_option_none' => __( 'All categories', 'terra-firma' ),
+				'option_none_value' => '',
+				'selected'         => $cat,
+				'name'             => 'cat',
+			)
+		);
+		echo ' <input type="text" name="meta" value="' . esc_attr( $meta ) . '" placeholder="' . esc_attr__( 'Extra field (meta key)', 'terra-firma' ) . '" /> <button class="button">' . esc_html__( 'Show', 'terra-firma' ) . '</button></form>';
+
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'tf_bulk_edit' );
+		echo '<input type="hidden" name="action" value="tf_bulk_edit" /><input type="hidden" name="meta" value="' . esc_attr( $meta ) . '" /><input type="hidden" name="back" value="' . esc_attr( remove_query_arg( 'saved', wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ) ) . '" />'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Product', 'terra-firma' ) . '</th>';
+		foreach ( $fields as $label ) {
+			echo '<th>' . esc_html( $label ) . '</th>';
+		}
+		echo '</tr></thead><tbody>';
+		foreach ( $rows as $p ) {
+			$id   = $p->get_id();
+			$name = $p->is_type( 'variation' ) ? '— ' . wc_get_formatted_variation( $p, true, false ) : $p->get_name();
+			echo '<tr><td>' . ( $p->is_type( 'variation' ) ? '' : '<a href="' . esc_url( get_edit_post_link( $id ) ) . '">' ) . esc_html( $name ) . ( $p->is_type( 'variation' ) ? '' : '</a>' ) . '</td>';
+			foreach ( array_keys( $fields ) as $f ) {
+				$val      = $this->bulk_value( $p, $f, $meta );
+				$disabled = ( $p->is_type( 'variable' ) && in_array( $f, array( 'regular', 'sale' ), true ) ) || ( 'stock' === $f && ! $p->managing_stock() );
+				echo '<td><input type="text" name="p[' . (int) $id . '][' . esc_attr( $f ) . ']" value="' . esc_attr( $val ) . '" data-orig="' . esc_attr( $val ) . '" style="width:100%;min-width:70px"' . ( $disabled ? ' disabled title="' . esc_attr__( 'Not editable for this product', 'terra-firma' ) . '"' : '' ) . ' /></td>';
+			}
+			echo '</tr>';
+		}
+		if ( ! $rows ) {
+			echo '<tr><td colspan="' . ( count( $fields ) + 1 ) . '">' . esc_html__( 'No products found.', 'terra-firma' ) . '</td></tr>';
+		}
+		echo '</tbody></table>';
+		echo '<p><button class="button button-primary">' . esc_html__( 'Save changes', 'terra-firma' ) . '</button> <span class="description">' . esc_html__( 'Only fields you change are saved.', 'terra-firma' ) . '</span></p></form>';
+		if ( $res->max_num_pages > 1 ) {
+			echo '<div class="tablenav"><div class="tablenav-pages">' . wp_kses_post( paginate_links( array( 'base' => add_query_arg( 'paged', '%#%' ), 'format' => '', 'current' => $paged, 'total' => $res->max_num_pages ) ) ) . '</div></div>';
+		}
+		// Send only changed inputs, so untouched rows can't overwrite edits made elsewhere meanwhile.
+		echo "<script>document.querySelector('input[name=action][value=tf_bulk_edit]').form.addEventListener('submit',function(){this.querySelectorAll('input[data-orig]').forEach(function(i){if(i.value===i.dataset.orig){i.disabled=true;}});});</script>";
+		echo '</div>';
+	}
+
+	public function bulk_save() {
+		if ( ! current_user_can( 'edit_products' ) ) {
+			wp_die( esc_html__( 'Sorry, you can’t do that.', 'terra-firma' ) );
+		}
+		check_admin_referer( 'tf_bulk_edit' );
+		$meta  = sanitize_key( wp_unslash( $_POST['meta'] ?? '' ) );
+		$back  = wp_validate_redirect( esc_url_raw( wp_unslash( $_POST['back'] ?? '' ) ), admin_url( 'edit.php?post_type=product&page=tf-bulk-edit' ) );
+		$count = 0;
+		TF_History::$context = 'Bulk edited products';
+		foreach ( (array) wp_unslash( $_POST['p'] ?? array() ) as $id => $vals ) {
+			$p = wc_get_product( absint( $id ) );
+			if ( ! $p || ! current_user_can( 'edit_post', $p->is_type( 'variation' ) ? $p->get_parent_id() : $p->get_id() ) || ! is_array( $vals ) ) {
+				continue;
+			}
+			try {
+				foreach ( $vals as $f => $v ) {
+					$v = sanitize_text_field( (string) $v );
+					switch ( $f ) {
+						case 'sku':
+							$p->set_sku( $v );
+							break;
+						case 'regular':
+							$p->set_regular_price( wc_format_decimal( $v ) );
+							break;
+						case 'sale':
+							$p->set_sale_price( wc_format_decimal( $v ) );
+							break;
+						case 'stock':
+							if ( $p->managing_stock() && '' !== $v ) {
+								$p->set_stock_quantity( wc_stock_amount( $v ) );
+							}
+							break;
+						case 'weight':
+							$p->set_weight( wc_format_decimal( $v ) );
+							break;
+						case 'meta':
+							// Hidden (underscore) fields need shop-manager rights.
+							$allowed = '' !== $meta && ( ! is_protected_meta( $meta, 'post' ) || current_user_can( 'manage_woocommerce' ) );
+							if ( $allowed ) {
+								$p->update_meta_data( $meta, $v );
+							}
+							break;
+					}
+				}
+				if ( '' !== (string) $p->get_sale_price( 'edit' ) && (float) $p->get_sale_price( 'edit' ) >= (float) $p->get_regular_price( 'edit' ) ) {
+					$p->set_sale_price( '' );
+				}
+				$p->save();
+				++$count;
+			} catch ( Exception $e ) {
+				continue; // e.g. a duplicate SKU.
+			}
+		}
+		wp_safe_redirect( add_query_arg( 'saved', $count, $back ) );
 		exit;
 	}
 

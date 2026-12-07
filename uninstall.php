@@ -20,6 +20,8 @@ delete_option( 'tf_404_db' );
 delete_transient( 'slick_cart_fs_threshold' );
 delete_option( 'tf_order_seq' );
 delete_option( 'tf_invoice_seq' );
+delete_option( 'tf_credit_seq' );
+delete_option( 'tf_country_hidden_products' );
 delete_option( 'tf_carts_db' );
 delete_option( 'tf_cart_unsub' );
 delete_option( 'tf_restricted_products' );

@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.24.0
+Stable tag: 0.25.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,16 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.25.0 =
+* Multi-currency: price a product in its own currency (e.g. affiliate products in euros) or give simple products fixed prices per currency; set the symbol position and decimals for each currency.
+* Pricing: show prices with or without tax depending on the shopper's role.
+* Shop Catalog: hide product counts next to categories, and keep chosen categories off the main shop page.
+* Product Access: hide products in chosen countries.
+* Store Tools: extra Products-list columns (stock quantity, units sold, type, ID) and a spreadsheet-style Products → Bulk edit screen for SKUs, prices, stock, weights and any custom field.
+* Cart & Checkout: address formats per country.
+* Shipping Rules: icons next to shipping methods, and a new "Table rate (Terra Firma)" method that charges by weight, number of items or subtotal.
+* PDF Invoices: credit notes for refunded orders, with their own numbering, a download button, an attachment option for the refund email and a My Account link.
 
 = 0.24.0 =
 * New Multi-currency module: shoppers see and pay in their own currency, chosen automatically by country or with a switcher ([tf_currency_switcher] or a floating one). Prices, shipping, free-shipping minimums, coupons, fees and Terra Firma thresholds convert using daily European Central Bank rates (plus an optional margin) or your own fixed rates, with rounding to whole numbers, .99 or .95. Page Cache skips visitors who picked a currency.

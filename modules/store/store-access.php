@@ -7,14 +7,15 @@ class TF_Mod_Store_Access extends TF_Store_Module {
 
 	public $id = 'store_access';
 
-	const MAP = 'tf_restricted_products';
+	const MAP     = 'tf_restricted_products';
+	const COUNTRY = 'tf_country_hidden_products';
 
 	public function title() {
 		return __( 'Product Access & Sale Windows', 'terra-firma' );
 	}
 
 	public function description() {
-		return __( 'Show some products only to certain user roles (wholesale, members, staff) — hidden everywhere else, including search and related products — and sell products only between two dates, like a limited drop or a seasonal item.', 'terra-firma' );
+		return __( 'Show some products only to certain user roles (wholesale, members, staff) or hide them in certain countries — hidden everywhere else, including search and related products — and sell products only between two dates, like a limited drop or a seasonal item.', 'terra-firma' );
 	}
 
 	public function fields() {
@@ -36,7 +37,7 @@ class TF_Mod_Store_Access extends TF_Store_Module {
 	}
 
 	protected function card_note() {
-		return __( 'Set it per product under Product data → Access.', 'terra-firma' );
+		return __( 'Set it per product under Product data → Access. Hiding by country uses Cloudflare’s country header or WooCommerce geolocation; with page caching on, cached shop pages can’t vary by country.', 'terra-firma' );
 	}
 
 	protected function hooks() {
@@ -80,6 +81,15 @@ class TF_Mod_Store_Access extends TF_Store_Module {
 		echo '</select> ' . wc_help_tip( __( 'Leave empty for everyone. Administrators and shop managers always see every product.', 'terra-firma' ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput -- wc_help_tip escapes.
 		woocommerce_wp_text_input(
 			array(
+				'id'          => '_tf_hide_countries',
+				'label'       => __( 'Hide in these countries', 'terra-firma' ),
+				'placeholder' => 'US, CA',
+				'description' => __( 'Two-letter country codes, comma-separated.', 'terra-firma' ),
+				'desc_tip'    => true,
+			)
+		);
+		woocommerce_wp_text_input(
+			array(
 				'id'    => '_tf_sell_from',
 				'label' => __( 'Sell from', 'terra-firma' ),
 				'type'  => 'date',
@@ -111,6 +121,18 @@ class TF_Mod_Store_Access extends TF_Store_Module {
 			$product->update_meta_data( $k, preg_match( '/^\d{4}-\d{2}-\d{2}$/', $d ) ? $d : '' );
 		}
 		// phpcs:enable
+		$cc = array_values( array_filter( array_map( 'strtoupper', array_map( 'trim', explode( ',', sanitize_text_field( wp_unslash( $_POST['_tf_hide_countries'] ?? '' ) ) ) ) ), function ( $c ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return (bool) preg_match( '/^[A-Z]{2}$/', $c );
+		} ) );
+		$product->update_meta_data( '_tf_hide_countries', implode( ', ', $cc ) );
+		$cmap = (array) get_option( self::COUNTRY, array() );
+		if ( $cc ) {
+			$cmap[ $product->get_id() ] = $cc;
+		} else {
+			unset( $cmap[ $product->get_id() ] );
+		}
+		update_option( self::COUNTRY, $cmap, true );
+
 		$map = (array) get_option( self::MAP, array() );
 		if ( $roles ) {
 			$map[ $product->get_id() ] = $roles;
@@ -142,7 +164,31 @@ class TF_Mod_Store_Access extends TF_Store_Module {
 				$cache[] = (int) $id;
 			}
 		}
+		$cmap = (array) get_option( self::COUNTRY, array() );
+		if ( $cmap ) {
+			$cc = $this->visitor_country();
+			foreach ( $cmap as $id => $codes ) {
+				if ( '' !== $cc && in_array( $cc, (array) $codes, true ) ) {
+					$cache[] = (int) $id;
+				}
+			}
+		}
+		$cache = array_values( array_unique( $cache ) );
 		return $cache;
+	}
+
+	private function visitor_country() {
+		if ( ! empty( $_SERVER['HTTP_CF_IPCOUNTRY'] ) ) {
+			return strtoupper( substr( sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_IPCOUNTRY'] ) ), 0, 2 ) );
+		}
+		if ( function_exists( 'WC' ) && WC()->customer && WC()->customer->get_billing_country() && is_user_logged_in() ) {
+			return WC()->customer->get_billing_country();
+		}
+		if ( class_exists( 'WC_Geolocation' ) ) {
+			$geo = WC_Geolocation::geolocate_ip( '', true, false );
+			return strtoupper( (string) ( $geo['country'] ?? '' ) );
+		}
+		return '';
 	}
 
 	private function exclude( $q ) {

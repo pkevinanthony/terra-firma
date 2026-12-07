@@ -13,7 +13,7 @@ class TF_Mod_Store_Shipping extends TF_Store_Module {
 	}
 
 	public function description() {
-		return __( 'Decide when each shipping method is offered — by cart amount, number of items, weight, user role or the categories in the cart — add a short description under any method, and simplify the cart’s shipping calculator.', 'terra-firma' );
+		return __( 'Decide when each shipping method is offered — by cart amount, number of items, weight, user role or the categories in the cart — add a short description or icon under any method, a simple table-rate method (by weight, items or subtotal), and simplify the cart’s shipping calculator.', 'terra-firma' );
 	}
 
 	/** method key => label, for every method instance in every zone (plus "any of this type"). */
@@ -78,8 +78,12 @@ class TF_Mod_Store_Shipping extends TF_Store_Module {
 				'fields'  => array(
 					array( 'key' => 'method', 'type' => 'select', 'label' => __( 'Method', 'terra-firma' ), 'options' => $methods, 'default' => (string) key( $methods ) ),
 					array( 'key' => 'text', 'type' => 'text', 'label' => __( 'Shown under it', 'terra-firma' ), 'placeholder' => __( 'Arrives in 1–2 business days', 'terra-firma' ) ),
+					array( 'key' => 'icon', 'type' => 'url', 'label' => __( 'Icon image address (optional)', 'terra-firma' ), 'placeholder' => 'https://' ),
 				),
 			),
+
+			array( 'key' => 's_table', 'type' => 'section', 'label' => __( 'Table rate method', 'terra-firma' ) ),
+			array( 'key' => 'table_rate', 'type' => 'checkbox', 'label' => __( 'Add a “Table rate (Terra Firma)” method you can use in your shipping zones', 'terra-firma' ), 'default' => true, 'description' => __( 'Charge by weight, number of items or subtotal with a simple table, e.g. up to 1 kg = 5, up to 5 kg = 10, above = 20. Add it under WooCommerce → Settings → Shipping → a zone → Add shipping method.', 'terra-firma' ) ),
 
 			array( 'key' => 's_calc', 'type' => 'section', 'label' => __( 'Cart shipping calculator', 'terra-firma' ) ),
 			array( 'key' => 'calc_off', 'type' => 'checkbox', 'label' => __( 'Hide the shipping calculator on the cart page', 'terra-firma' ), 'default' => false ),
@@ -101,6 +105,11 @@ class TF_Mod_Store_Shipping extends TF_Store_Module {
 		add_action( 'update_option_' . TF_OPTION, array( $this, 'bust_rates' ) );
 		if ( $this->get( 'descriptions', array() ) ) {
 			add_action( 'woocommerce_after_shipping_rate', array( $this, 'describe' ), 10, 2 );
+			add_filter( 'woocommerce_cart_shipping_method_full_label', array( $this, 'icon' ), 20, 2 );
+		}
+		if ( $this->get( 'table_rate', true ) ) {
+			require_once TF_DIR . 'includes/store/class-tf-shipping-table.php';
+			add_filter( 'woocommerce_shipping_methods', array( $this, 'register_table' ) );
 		}
 		if ( $this->get( 'calc_off', false ) ) {
 			add_filter( 'option_woocommerce_enable_shipping_calc', array( $this, 'no' ) );
@@ -208,6 +217,20 @@ class TF_Mod_Store_Shipping extends TF_Store_Module {
 			}
 		}
 		return $rates;
+	}
+
+	public function register_table( $methods ) {
+		$methods['tf_table_rate'] = 'TF_Shipping_Table';
+		return $methods;
+	}
+
+	public function icon( $label, $rate ) {
+		foreach ( (array) $this->get( 'descriptions', array() ) as $d ) {
+			if ( ! empty( $d['method'] ) && ! empty( $d['icon'] ) && self::matches( $d['method'], $rate ) ) {
+				return '<img src="' . esc_url( $d['icon'] ) . '" alt="" style="height:1.4em;width:auto;vertical-align:middle;margin-right:.4em;display:inline" />' . $label;
+			}
+		}
+		return $label;
 	}
 
 	public function describe( $rate, $index = 0 ) {

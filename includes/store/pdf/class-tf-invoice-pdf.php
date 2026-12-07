@@ -35,6 +35,8 @@ class TF_Invoice_PDF {
 				'show_sku'      => true,
 				'invoice_title' => __( 'Invoice', 'terra-firma' ),
 				'slip_title'    => __( 'Packing slip', 'terra-firma' ),
+				'credit_title'  => __( 'Credit note', 'terra-firma' ),
+				'credit_number' => null, // callable( WC_Order ) => credit note number.
 				'number'        => null, // callable( WC_Order ) => invoice number.
 				'date'          => null, // callable( WC_Order ) => invoice date (timestamp).
 			)
@@ -55,11 +57,14 @@ class TF_Invoice_PDF {
 			$this->document( $order, $type );
 		}
 		$this->footers();
-		$title = 'invoice' === $type ? $this->s['invoice_title'] : $this->s['slip_title'];
-		return $this->pdf->output( $title );
+		return $this->pdf->output( $this->title_for( $type ) );
 	}
 
 	/* ---------------- Helpers ---------------- */
+
+	private function title_for( $type ) {
+		return 'invoice' === $type ? $this->s['invoice_title'] : ( 'credit' === $type ? $this->s['credit_title'] : $this->s['slip_title'] );
+	}
 
 	private static function plain( $html ) {
 		$t = wp_strip_all_tags( (string) $html );
@@ -131,7 +136,7 @@ class TF_Invoice_PDF {
 		}
 
 		// Title and details, top right.
-		$title = 'invoice' === $type ? $this->s['invoice_title'] : $this->s['slip_title'];
+		$title = $this->title_for( $type );
 		$pdf->text( $right, $m + 20, function_exists( 'mb_strtoupper' ) ? mb_strtoupper( $title ) : strtoupper( $title ), 20, true, $accent, 'right' );
 		$rows = array();
 		if ( 'invoice' === $type && is_callable( $this->s['number'] ) ) {
@@ -139,6 +144,20 @@ class TF_Invoice_PDF {
 			$ts = is_callable( $this->s['date'] ) ? (int) call_user_func( $this->s['date'], $order ) : 0;
 			if ( $ts ) {
 				$rows[ __( 'Invoice date', 'terra-firma' ) ] = wp_date( get_option( 'date_format' ), $ts );
+			}
+		}
+		if ( 'credit' === $type ) {
+			if ( is_callable( $this->s['credit_number'] ) ) {
+				$rows[ __( 'Credit note number', 'terra-firma' ) ] = (string) call_user_func( $this->s['credit_number'], $order );
+			}
+			$refunds = $order->get_refunds();
+			$last    = $refunds ? reset( $refunds ) : null;
+			if ( $last && $last->get_date_created() ) {
+				$rows[ __( 'Credit note date', 'terra-firma' ) ] = wc_format_datetime( $last->get_date_created() );
+			}
+			$inv = (string) $order->get_meta( '_tf_invoice_number' );
+			if ( '' !== $inv ) {
+				$rows[ __( 'For invoice', 'terra-firma' ) ] = $inv;
 			}
 		}
 		$rows[ __( 'Order number', 'terra-firma' ) ] = $order->get_order_number();
@@ -165,7 +184,7 @@ class TF_Invoice_PDF {
 		$ship    = $order->has_shipping_address() ? self::plain( str_replace( array( '<br/>', '<br>', '<br />' ), "\n", (string) $order->get_formatted_shipping_address() ) ) : '';
 		$vat     = (string) $order->get_meta( '_billing_vat_number' );
 		$vat     = '' !== $vat ? $vat : (string) $order->get_meta( '_wc_other/terra-firma/vat-number' );
-		$blocks  = 'invoice' === $type
+		$blocks  = in_array( $type, array( 'invoice', 'credit' ), true )
 			? array( __( 'Bill to', 'terra-firma' ) => $billing . ( $order->get_billing_email() ? "\n" . $order->get_billing_email() : '' ) . ( $order->get_billing_phone() ? "\n" . $order->get_billing_phone() : '' ) . ( '' !== $vat ? "\n" . __( 'VAT number', 'terra-firma' ) . ': ' . $vat : '' ) )
 			: array();
 		if ( '' !== $ship ) {
@@ -183,10 +202,15 @@ class TF_Invoice_PDF {
 		}
 		$this->y = $maxy + 16;
 
-		$this->table_head( $type );
-		$this->items( $order, $type );
-		if ( 'invoice' === $type ) {
-			$this->totals( $order );
+		if ( 'credit' === $type ) {
+			$this->table_head( 'invoice' );
+			$this->credit_body( $order );
+		} else {
+			$this->table_head( $type );
+			$this->items( $order, $type );
+			if ( 'invoice' === $type ) {
+				$this->totals( $order );
+			}
 		}
 
 		// Customer note.
@@ -197,6 +221,48 @@ class TF_Invoice_PDF {
 			$pdf->text( $m, $this->y, __( 'Note from the customer', 'terra-firma' ), 9, true, $accent );
 			$this->y = $pdf->paragraph( $m, $this->y + 14, $note, $pdf->width() - 2 * $m, 9, false, '#333333' );
 		}
+	}
+
+	/** Refunded lines and amounts. */
+	private function credit_body( $order ) {
+		$pdf   = $this->pdf;
+		$c     = $this->cols( 'invoice' );
+		$right = $pdf->width() - $this->m - 8;
+		foreach ( array_reverse( $order->get_refunds() ) as $refund ) {
+			$lines = array();
+			foreach ( $refund->get_items() as $item ) {
+				$lines[] = array( $item->get_name(), abs( (int) $item->get_quantity() ), abs( (float) $item->get_total() + (float) $item->get_total_tax() ) );
+			}
+			foreach ( $refund->get_items( array( 'shipping', 'fee' ) ) as $item ) {
+				$lines[] = array( $item->get_name(), '', abs( (float) $item->get_total() + (float) $item->get_total_tax() ) );
+			}
+			if ( ! $lines ) {
+				$reason  = trim( (string) $refund->get_reason() );
+				$lines[] = array( '' !== $reason ? __( 'Refund', 'terra-firma' ) . ': ' . $reason : __( 'Refund', 'terra-firma' ), '', abs( (float) $refund->get_amount() ) );
+			}
+			foreach ( $lines as $l ) {
+				$name = $pdf->wrap( $l[0], $c['namew'], 10 );
+				$this->need( 8 + count( $name ) * 13, $order, 'invoice' );
+				$y = $this->y + 16;
+				foreach ( $name as $i => $line ) {
+					$pdf->text( $c['name'], $y, $line, 10, false, '#111111' );
+					if ( 0 === $i ) {
+						$pdf->text( $c['qty'], $y, (string) $l[1], 10, false, '#111111', 'right' );
+						$pdf->text( $c['total'], $y, '-' . $this->money( $l[2], $order ), 10, false, '#111111', 'right' );
+					}
+					$y += 13;
+				}
+				$this->y = $y - 4;
+				$pdf->line( $this->m, $this->y, $pdf->width() - $this->m, $this->y, 0.5, '#dddddd' );
+			}
+		}
+		$this->need( 40, $order, 'none' );
+		$this->y += 10;
+		$pdf->line( $right - 220, $this->y + 2, $right + 8, $this->y + 2, 1, $this->s['accent'] );
+		$this->y += 6;
+		$pdf->text( $right - 120, $this->y + 12, __( 'Total credited', 'terra-firma' ), 11, true, '#333333', 'right' );
+		$pdf->text( $right, $this->y + 12, '-' . $this->money( $order->get_total_refunded(), $order ), 11, true, '#111111', 'right' );
+		$this->y += 28;
 	}
 
 	private function cols( $type ) {

@@ -11,6 +11,8 @@ class TF_Mod_Store_Invoices extends TF_Store_Module {
 	const NUMBER_META = '_tf_invoice_number';
 	const DATE_META   = '_tf_invoice_date';
 	const SEQ_OPTION  = 'tf_invoice_seq';
+	const CN_META     = '_tf_credit_number';
+	const CN_SEQ      = 'tf_credit_seq';
 
 	/** Temporary files written this request (email attachments). */
 	private $temp = array();
@@ -20,7 +22,7 @@ class TF_Mod_Store_Invoices extends TF_Store_Module {
 	}
 
 	public function description() {
-		return __( 'Branded PDF invoices with their own numbering, attached to order emails and downloadable by customers from My Account, plus packing slips. Print one or many from the Orders list. No extra plugin or PDF library needed.', 'terra-firma' );
+		return __( 'Branded PDF invoices with their own numbering, attached to order emails and downloadable by customers from My Account, plus packing slips and credit notes for refunds. Print one or many from the Orders list. No extra plugin or PDF library needed.', 'terra-firma' );
 	}
 
 	private function status_options() {
@@ -71,6 +73,8 @@ class TF_Mod_Store_Invoices extends TF_Store_Module {
 				'default' => array( 'processing', 'completed' ),
 			),
 
+			array( 'key' => 'credit_prefix', 'type' => 'text', 'label' => __( 'Credit note prefix', 'terra-firma' ), 'default' => 'CN-{Y}-' ),
+
 			array( 'key' => 's_send', 'type' => 'section', 'label' => __( 'Sending', 'terra-firma' ) ),
 			array(
 				'key'     => 'attach_to',
@@ -81,6 +85,7 @@ class TF_Mod_Store_Invoices extends TF_Store_Module {
 					'customer_completed_order'  => __( 'Completed order (to customer)', 'terra-firma' ),
 					'customer_invoice'          => __( 'Order details / invoice (sent manually)', 'terra-firma' ),
 					'new_order'                 => __( 'New order (to you)', 'terra-firma' ),
+					'customer_refunded_order'   => __( 'Refunded order (credit note, to customer)', 'terra-firma' ),
 				),
 				'default' => array( 'customer_completed_order', 'customer_invoice' ),
 			),
@@ -114,15 +119,15 @@ class TF_Mod_Store_Invoices extends TF_Store_Module {
 
 	/* ---------------- Numbers ---------------- */
 
-	private function next_seq() {
+	private function next_seq( $option = self::SEQ_OPTION, $start = null ) {
 		global $wpdb;
-		$start = max( 1, (int) $this->get( 'start', 1 ) );
-		if ( false === get_option( self::SEQ_OPTION, false ) ) {
-			add_option( self::SEQ_OPTION, $start - 1, '', false );
+		$start = max( 1, null === $start ? (int) $this->get( 'start', 1 ) : (int) $start );
+		if ( false === get_option( $option, false ) ) {
+			add_option( $option, $start - 1, '', false );
 		}
-		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = GREATEST( CAST( option_value AS UNSIGNED ), %d ) + 1 WHERE option_name = %s", $start - 1, self::SEQ_OPTION ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$n = (int) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::SEQ_OPTION ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		wp_cache_delete( self::SEQ_OPTION, 'options' );
+		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = GREATEST( CAST( option_value AS UNSIGNED ), %d ) + 1 WHERE option_name = %s", $start - 1, $option ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$n = (int) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $option ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		wp_cache_delete( $option, 'options' );
 		wp_cache_delete( 'notoptions', 'options' );
 		return $n;
 	}
@@ -143,6 +148,22 @@ class TF_Mod_Store_Invoices extends TF_Store_Module {
 		$num    = $prefix . $core;
 		$order->update_meta_data( self::NUMBER_META, $num );
 		$order->update_meta_data( self::DATE_META, time() );
+		$order->save_meta_data();
+		return $num;
+	}
+
+	/** Give a refunded order its credit note number (once). */
+	public function ensure_credit( $order ) {
+		$num = (string) $order->get_meta( self::CN_META );
+		if ( '' !== $num ) {
+			return $num;
+		}
+		$pad    = (int) $this->get( 'pad', 4 );
+		$core   = (string) $this->next_seq( self::CN_SEQ, 1 );
+		$core   = $pad > 0 ? str_pad( $core, $pad, '0', STR_PAD_LEFT ) : $core;
+		$prefix = strtr( (string) $this->get( 'credit_prefix', 'CN-{Y}-' ), array( '{Y}' => wp_date( 'Y' ), '{y}' => wp_date( 'y' ), '{m}' => wp_date( 'm' ) ) );
+		$num    = $prefix . $core;
+		$order->update_meta_data( self::CN_META, $num );
 		$order->save_meta_data();
 		return $num;
 	}
@@ -171,8 +192,11 @@ class TF_Mod_Store_Invoices extends TF_Store_Module {
 				'number'       => function ( $order ) use ( $self ) {
 					return $self->ensure_invoice( $order );
 				},
-				'date'         => function ( $order ) {
+				'date'          => function ( $order ) {
 					return (int) $order->get_meta( self::DATE_META );
+				},
+				'credit_number' => function ( $order ) use ( $self ) {
+					return $self->ensure_credit( $order );
 				},
 			)
 		);
@@ -180,14 +204,14 @@ class TF_Mod_Store_Invoices extends TF_Store_Module {
 
 	/** PDF bytes for one or more orders. */
 	public function pdf( $orders, $type ) {
-		return $this->renderer()->render( $orders, 'slip' === $type ? 'slip' : 'invoice' );
+		return $this->renderer()->render( $orders, in_array( $type, array( 'slip', 'credit' ), true ) ? $type : 'invoice' );
 	}
 
 	private function filename( $orders, $type ) {
-		$label = 'slip' === $type ? 'packing-slip' : 'invoice';
+		$label = 'slip' === $type ? 'packing-slip' : ( 'credit' === $type ? 'credit-note' : 'invoice' );
 		if ( 1 === count( $orders ) ) {
 			$o   = reset( $orders );
-			$num = 'slip' === $type ? $o->get_order_number() : $this->ensure_invoice( $o );
+			$num = 'slip' === $type ? $o->get_order_number() : ( 'credit' === $type ? $this->ensure_credit( $o ) : $this->ensure_invoice( $o ) );
 			return sanitize_file_name( $label . '-' . $num . '.pdf' );
 		}
 		return sanitize_file_name( $label . 's-' . wp_date( 'Y-m-d-His' ) . '.pdf' );
@@ -222,7 +246,7 @@ class TF_Mod_Store_Invoices extends TF_Store_Module {
 
 	public function download() {
 		// phpcs:disable WordPress.Security.NonceVerification -- staff use a nonce; customers prove ownership with the order key below.
-		$type  = isset( $_GET['type'] ) && 'slip' === $_GET['type'] ? 'slip' : 'invoice';
+		$type  = isset( $_GET['type'] ) && in_array( $_GET['type'], array( 'slip', 'credit' ), true ) ? sanitize_key( $_GET['type'] ) : 'invoice';
 		$ids   = isset( $_GET['order'] ) ? array_filter( array_map( 'absint', explode( ',', sanitize_text_field( wp_unslash( $_GET['order'] ) ) ) ) ) : array();
 		$key   = isset( $_GET['key'] ) ? sanitize_text_field( wp_unslash( $_GET['key'] ) ) : '';
 		$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
@@ -231,13 +255,14 @@ class TF_Mod_Store_Invoices extends TF_Store_Module {
 		$orders = array();
 		foreach ( array_slice( $ids, 0, 200 ) as $id ) {
 			$order = wc_get_order( $id );
-			if ( ! $order instanceof WC_Order ) {
+			if ( ! $order instanceof WC_Order || ( 'credit' === $type && ! $order->get_total_refunded() ) ) {
 				continue;
 			}
 			if ( ! $staff ) {
 				// Customers: their own order (or the order key from their emails), invoices only, and only once created.
 				$owns = ( is_user_logged_in() && (int) $order->get_customer_id() === get_current_user_id() ) || ( '' !== $key && hash_equals( $order->get_order_key(), $key ) );
-				if ( ! $owns || 'invoice' !== $type || ! $this->get( 'my_account', true ) || '' === (string) $order->get_meta( self::NUMBER_META ) || count( $ids ) > 1 ) {
+				$ready = 'credit' === $type ? '' !== (string) $order->get_meta( self::CN_META ) : '' !== (string) $order->get_meta( self::NUMBER_META );
+				if ( ! $owns || 'slip' === $type || ! $this->get( 'my_account', true ) || ! $ready || count( $ids ) > 1 ) {
 					continue;
 				}
 			}
@@ -256,6 +281,17 @@ class TF_Mod_Store_Invoices extends TF_Store_Module {
 			return $attachments;
 		}
 		try {
+			if ( 'customer_refunded_order' === $email_id ) {
+				$this->ensure_credit( $object );
+				$file = trailingslashit( get_temp_dir() ) . 'tf-invoices-' . wp_hash( 'tf-invoices' );
+				wp_mkdir_p( $file );
+				$file = trailingslashit( $file ) . $this->filename( array( $object ), 'credit' );
+				if ( false !== file_put_contents( $file, $this->pdf( array( $object ), 'credit' ) ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions
+					$attachments[] = $file;
+					$this->temp[]  = $file;
+				}
+				return $attachments;
+			}
 			$this->ensure_invoice( $object );
 			$dir = trailingslashit( get_temp_dir() ) . 'tf-invoices-' . wp_hash( 'tf-invoices' );
 			if ( ! is_dir( $dir ) ) {
@@ -305,7 +341,11 @@ class TF_Mod_Store_Invoices extends TF_Store_Module {
 			echo '<p class="description">' . esc_html__( 'No invoice yet — opening one creates its number.', 'terra-firma' ) . '</p>';
 		}
 		echo '<p><a class="button" target="_blank" href="' . esc_url( self::url( $order, 'invoice' ) ) . '">' . esc_html__( 'Invoice PDF', 'terra-firma' ) . '</a> ';
-		echo '<a class="button" target="_blank" href="' . esc_url( self::url( $order, 'slip' ) ) . '">' . esc_html__( 'Packing slip', 'terra-firma' ) . '</a></p>';
+		echo '<a class="button" target="_blank" href="' . esc_url( self::url( $order, 'slip' ) ) . '">' . esc_html__( 'Packing slip', 'terra-firma' ) . '</a>';
+		if ( $order->get_total_refunded() > 0 ) {
+			echo ' <a class="button" target="_blank" href="' . esc_url( self::url( $order, 'credit' ) ) . '">' . esc_html__( 'Credit note', 'terra-firma' ) . '</a>';
+		}
+		echo '</p>';
 	}
 
 	public function bulk_actions( $actions ) {
@@ -345,6 +385,12 @@ class TF_Mod_Store_Invoices extends TF_Store_Module {
 			$actions['tf_invoice'] = array(
 				'url'  => self::url( $order, 'invoice' ),
 				'name' => __( 'Invoice', 'terra-firma' ),
+			);
+		}
+		if ( '' !== (string) $order->get_meta( self::CN_META ) && $order->get_total_refunded() > 0 ) {
+			$actions['tf_credit'] = array(
+				'url'  => self::url( $order, 'credit' ),
+				'name' => __( 'Credit note', 'terra-firma' ),
 			);
 		}
 		return $actions;

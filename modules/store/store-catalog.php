@@ -36,6 +36,9 @@ class TF_Mod_Store_Catalog extends TF_Store_Module {
 			array( 'key' => 'per_page_choices', 'type' => 'text', 'label' => __( 'Let shoppers choose (comma-separated, blank = no picker)', 'terra-firma' ), 'default' => '', 'placeholder' => '12, 24, 48' ),
 			array( 'key' => 'columns', 'type' => 'number', 'label' => __( 'Products per row (0 = theme default)', 'terra-firma' ), 'default' => 0, 'min' => 0, 'max' => 8, 'description' => __( 'Some themes set their own columns and ignore this.', 'terra-firma' ) ),
 
+			array( 'key' => 'hide_cat_count', 'type' => 'checkbox', 'label' => __( 'Hide the product counts next to category names', 'terra-firma' ), 'default' => false ),
+			array( 'key' => 'shop_exclude_cats', 'type' => 'text', 'label' => __( 'Keep these categories off the main shop page (slugs; they still have their own pages)', 'terra-firma' ), 'default' => '', 'placeholder' => 'gift-cards, spare-parts' ),
+
 			array( 'key' => 's_sort', 'type' => 'section', 'label' => __( 'Sorting', 'terra-firma' ) ),
 			array( 'key' => 'sort_hide_dropdown', 'type' => 'checkbox', 'label' => __( 'Hide the sorting dropdown', 'terra-firma' ), 'default' => false ),
 			array(
@@ -120,6 +123,12 @@ class TF_Mod_Store_Catalog extends TF_Store_Module {
 		if ( $this->choices() ) {
 			add_action( 'woocommerce_before_shop_loop', array( $this, 'per_page_picker' ), 25 );
 		}
+		if ( $this->get( 'hide_cat_count', false ) ) {
+			add_filter( 'woocommerce_subcategory_count_html', '__return_empty_string', 20 );
+		}
+		if ( '' !== trim( (string) $this->get( 'shop_exclude_cats', '' ) ) ) {
+			add_action( 'woocommerce_product_query', array( $this, 'shop_exclude' ), 20 );
+		}
 		if ( (int) $this->get( 'columns', 0 ) > 0 ) {
 			add_filter( 'loop_shop_columns', array( $this, 'columns' ), 30 );
 		}
@@ -197,6 +206,24 @@ class TF_Mod_Store_Catalog extends TF_Store_Module {
 		echo '</select></label>';
 		wc_query_string_form_fields( null, array( 'per_page', 'submit', 'paged', 'product-page' ) );
 		echo '<noscript><button type="submit" class="button">' . esc_html__( 'Go', 'terra-firma' ) . '</button></noscript></form>';
+	}
+
+	public function shop_exclude( $q ) {
+		if ( ! is_shop() || is_search() ) {
+			return;
+		}
+		$slugs = array_filter( array_map( 'sanitize_title', array_map( 'trim', explode( ',', (string) $this->get( 'shop_exclude_cats', '' ) ) ) ) );
+		if ( ! $slugs ) {
+			return;
+		}
+		$tax   = (array) $q->get( 'tax_query' );
+		$tax[] = array(
+			'taxonomy' => 'product_cat',
+			'field'    => 'slug',
+			'terms'    => $slugs,
+			'operator' => 'NOT IN',
+		);
+		$q->set( 'tax_query', $tax );
 	}
 
 	public function columns() {

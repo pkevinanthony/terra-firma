@@ -130,6 +130,18 @@ class TF_Mod_Store_Checkout extends TF_Store_Module {
 				),
 			),
 
+			array( 'key' => 's_addr', 'type' => 'section', 'label' => __( 'Address formats', 'terra-firma' ), 'description' => __( 'How addresses are laid out in emails, invoices and the account area. Use | for a new line and {first_name} {last_name} {company} {address_1} {address_2} {city} {state} {postcode} {country}. Country “default” changes all others.', 'terra-firma' ) ),
+			array(
+				'key'     => 'address_formats',
+				'type'    => 'repeater',
+				'label'   => __( 'Formats', 'terra-firma' ),
+				'default' => array(),
+				'fields'  => array(
+					array( 'key' => 'country', 'type' => 'text', 'label' => __( 'Country code', 'terra-firma' ), 'placeholder' => 'DE' ),
+					array( 'key' => 'format', 'type' => 'text', 'label' => __( 'Format', 'terra-firma' ), 'placeholder' => '{company}|{first_name} {last_name}|{address_1}|{postcode} {city}|{country}' ),
+				),
+			),
+
 			array( 'key' => 's_info', 'type' => 'section', 'label' => __( 'Notes on the cart, checkout and thank-you pages', 'terra-firma' ) ),
 			array(
 				'key'     => 'info_blocks',
@@ -194,6 +206,9 @@ class TF_Mod_Store_Checkout extends TF_Store_Module {
 			add_action( 'woocommerce_coupon_options_usage_restriction', array( $this, 'coupon_field' ), 20, 2 );
 			add_action( 'woocommerce_coupon_options_save', array( $this, 'coupon_save' ), 20, 2 );
 			add_filter( 'woocommerce_coupon_is_valid', array( $this, 'coupon_valid' ), 20, 2 );
+		}
+		if ( $this->get( 'address_formats', array() ) ) {
+			add_filter( 'woocommerce_localisation_address_formats', array( $this, 'address_formats' ), 20 );
 		}
 		if ( $this->get( 'free_only', false ) ) {
 			add_filter( 'woocommerce_package_rates', array( $this, 'free_only' ), 100 );
@@ -705,6 +720,20 @@ class TF_Mod_Store_Checkout extends TF_Store_Module {
 			throw new Exception( esc_html__( 'Sorry, this coupon isn’t available for your account.', 'terra-firma' ), 100 );
 		}
 		return $valid;
+	}
+
+	/* ---------------- Address formats ---------------- */
+
+	public function address_formats( $formats ) {
+		foreach ( (array) $this->get( 'address_formats', array() ) as $row ) {
+			$cc  = strtoupper( trim( (string) ( $row['country'] ?? '' ) ) );
+			$fmt = trim( (string) ( $row['format'] ?? '' ) );
+			if ( '' === $fmt || ( 'DEFAULT' !== $cc && ! preg_match( '/^[A-Z]{2}$/', $cc ) ) ) {
+				continue;
+			}
+			$formats[ 'DEFAULT' === $cc ? 'default' : $cc ] = implode( "\n", array_map( 'trim', explode( '|', $fmt ) ) );
+		}
+		return $formats;
 	}
 
 	/* ---------------- Shipping ---------------- */

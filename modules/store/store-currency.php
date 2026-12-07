@@ -47,6 +47,20 @@ class TF_Mod_Store_Currency extends TF_Store_Module {
 						'default' => '',
 					),
 					array( 'key' => 'countries', 'type' => 'text', 'label' => __( 'Countries', 'terra-firma' ), 'placeholder' => 'DE, FR, IT' ),
+					array(
+						'key'     => 'position',
+						'type'    => 'select',
+						'label'   => __( 'Symbol', 'terra-firma' ),
+						'options' => array(
+							''            => __( 'Like the store', 'terra-firma' ),
+							'left'        => '€99',
+							'left_space'  => '€ 99',
+							'right'       => '99€',
+							'right_space' => '99 €',
+						),
+						'default' => '',
+					),
+					array( 'key' => 'decimals', 'type' => 'text', 'label' => __( 'Decimals', 'terra-firma' ), 'placeholder' => __( 'auto', 'terra-firma' ) ),
 				),
 			),
 			array( 'key' => 'markup', 'type' => 'text', 'label' => __( 'Add to automatic rates (%) to cover conversion fees', 'terra-firma' ), 'default' => '0' ),
@@ -112,10 +126,24 @@ class TF_Mod_Store_Currency extends TF_Store_Module {
 
 		add_filter( 'woocommerce_currency', array( $this, 'currency' ), 999 );
 		foreach ( array( 'price', 'regular_price', 'sale_price' ) as $k ) {
-			add_filter( 'woocommerce_product_get_' . $k, array( $this, 'product_price' ), 999, 2 );
-			add_filter( 'woocommerce_product_variation_get_' . $k, array( $this, 'product_price' ), 999, 2 );
-			add_filter( 'woocommerce_variation_prices_' . $k, array( $this, 'variation_price' ), 999, 3 );
+			$kind = str_replace( '_price', '', $k );
+			$cb   = function ( $price, $product ) use ( $kind ) {
+				return $this->product_price( $price, $product, $kind );
+			};
+			add_filter( 'woocommerce_product_get_' . $k, $cb, 999, 2 );
+			add_filter( 'woocommerce_product_variation_get_' . $k, $cb, 999, 2 );
+			add_filter(
+				'woocommerce_variation_prices_' . $k,
+				function ( $price, $variation, $product ) use ( $kind ) {
+					return $this->product_price( $price, $variation, $kind );
+				},
+				999,
+				3
+			);
 		}
+		add_filter( 'woocommerce_price_format', array( $this, 'price_format' ), 20, 2 );
+		add_action( 'woocommerce_product_options_pricing', array( $this, 'product_fields' ), 60 );
+		add_action( 'woocommerce_admin_process_product_object', array( $this, 'save_product' ) );
 		add_filter( 'woocommerce_get_variation_prices_hash', array( $this, 'hash' ), 999 );
 		add_filter( 'woocommerce_package_rates', array( $this, 'shipping' ), 999 );
 		add_filter( 'woocommerce_shipping_free_shipping_instance_option', array( $this, 'free_shipping_min' ), 20, 3 );
@@ -141,6 +169,8 @@ class TF_Mod_Store_Currency extends TF_Store_Module {
 				'fixed'     => '1',
 				'round'     => '',
 				'countries' => array(),
+				'position'  => '',
+				'decimals'  => null,
 			),
 		);
 		$all  = function_exists( 'get_woocommerce_currencies' ) ? get_woocommerce_currencies() : array();
@@ -153,6 +183,8 @@ class TF_Mod_Store_Currency extends TF_Store_Module {
 			$list[ $code ] = array(
 				'fixed'     => is_numeric( wc_format_decimal( $fixed ) ) && (float) wc_format_decimal( $fixed ) > 0 ? wc_format_decimal( $fixed ) : '',
 				'round'     => (string) ( $row['round'] ?? '' ),
+				'position'  => (string) ( $row['position'] ?? '' ),
+				'decimals'  => is_numeric( $row['decimals'] ?? '' ) ? max( 0, min( 4, (int) $row['decimals'] ) ) : null,
 				'countries' => array_filter( array_map( 'strtoupper', array_map( 'trim', explode( ',', (string) ( $row['countries'] ?? '' ) ) ) ) ),
 			);
 		}
@@ -329,12 +361,136 @@ class TF_Mod_Store_Currency extends TF_Store_Module {
 		return $this->in_shop_context() ? $this->active() : $code;
 	}
 
-	public function product_price( $price, $product ) {
+	/** The currency a product's own prices are entered in. */
+	private function own_currency( $product ) {
+		$base = get_option( 'woocommerce_currency' );
+		if ( ! $product instanceof WC_Product ) {
+			return $base;
+		}
+		$id   = $product->get_parent_id() ? $product->get_parent_id() : $product->get_id();
+		$code = (string) get_post_meta( $id, '_tf_currency', true );
+		return '' !== $code && isset( $this->currencies()[ $code ] ) ? $code : $base;
+	}
+
+	/** A fixed price set on a simple product for the active currency, or null. */
+	private function fixed( $product, $kind ) {
+		$code = $this->active();
+		if ( ! $product instanceof WC_Product || ! $product->is_type( 'simple' ) || get_option( 'woocommerce_currency' ) === $code ) {
+			return null;
+		}
+		$reg = (string) $product->get_meta( '_tf_price_' . $code );
+		if ( '' === $reg ) {
+			return null;
+		}
+		$sale = (string) $product->get_meta( '_tf_sale_' . $code );
+		if ( 'regular' === $kind ) {
+			return $reg;
+		}
+		if ( 'sale' === $kind ) {
+			return $sale;
+		}
+		return '' !== $sale ? $sale : $reg;
+	}
+
+	public function product_price( $price, $product, $kind = 'price' ) {
+		if ( '' === $price || null === $price || ! $this->in_shop_context() ) {
+			return $price;
+		}
+		$fixed = $this->fixed( $product, $kind );
+		if ( null !== $fixed ) {
+			return $fixed;
+		}
+		$own = $this->own_currency( $product );
+		if ( $own === $this->active() ) {
+			return $price; // Already in the shopper's currency.
+		}
+		if ( get_option( 'woocommerce_currency' ) !== $own && is_numeric( $price ) ) {
+			// Entered in another currency: bring it to the store currency first.
+			$price = (string) round( (float) $price / max( 0.000001, $this->rate( $own ) ), 6 );
+			if ( ! $this->converting() ) {
+				return (string) round( (float) $price, $this->decimals( 2 ) );
+			}
+		}
 		return $this->price( $price );
 	}
 
-	public function variation_price( $price, $variation, $product ) {
-		return $this->price( $price );
+	public function price_format( $format, $position = '' ) {
+		if ( ! $this->in_shop_context() ) {
+			return $format;
+		}
+		$pos = $this->currencies()[ $this->active() ]['position'] ?? '';
+		$map = array(
+			'left'        => '%1$s%2$s',
+			'right'       => '%2$s%1$s',
+			'left_space'  => '%1$s&nbsp;%2$s',
+			'right_space' => '%2$s&nbsp;%1$s',
+		);
+		return isset( $map[ $pos ] ) ? $map[ $pos ] : $format;
+	}
+
+	/* ---------------- Product screen ---------------- */
+
+	public function product_fields() {
+		global $post;
+		$list = $this->currencies();
+		if ( count( $list ) < 2 ) {
+			return;
+		}
+		$opts = array();
+		foreach ( array_keys( $list ) as $code ) {
+			$opts[ get_option( 'woocommerce_currency' ) === $code ? '' : $code ] = $code;
+		}
+		echo '<div class="options_group">';
+		woocommerce_wp_select(
+			array(
+				'id'          => '_tf_currency',
+				'label'       => __( 'Prices above are in', 'terra-firma' ),
+				'options'     => $opts,
+				'desc_tip'    => true,
+				'description' => __( 'For products you buy or sell in another currency (e.g. affiliate products priced in euros). Shoppers still see their own currency (Terra Firma).', 'terra-firma' ),
+			)
+		);
+		echo '</div><div class="options_group show_if_simple">';
+		foreach ( array_keys( $list ) as $code ) {
+			if ( get_option( 'woocommerce_currency' ) === $code ) {
+				continue;
+			}
+			woocommerce_wp_text_input(
+				array(
+					'id'          => '_tf_price_' . $code,
+					/* translators: %s: currency code */
+					'label'       => sprintf( __( 'Fixed %s price', 'terra-firma' ), $code ),
+					'data_type'   => 'price',
+					'placeholder' => __( 'Converted automatically', 'terra-firma' ),
+				)
+			);
+			woocommerce_wp_text_input(
+				array(
+					'id'        => '_tf_sale_' . $code,
+					/* translators: %s: currency code */
+					'label'     => sprintf( __( 'Fixed %s sale price', 'terra-firma' ), $code ),
+					'data_type' => 'price',
+				)
+			);
+		}
+		echo '</div>';
+	}
+
+	public function save_product( $product ) {
+		// phpcs:disable WordPress.Security.NonceVerification -- WooCommerce checks the product form nonce.
+		if ( ! isset( $_POST['_tf_currency'] ) ) {
+			return;
+		}
+		$code = strtoupper( sanitize_text_field( wp_unslash( $_POST['_tf_currency'] ) ) );
+		$product->update_meta_data( '_tf_currency', isset( $this->currencies()[ $code ] ) ? $code : '' );
+		foreach ( array_keys( $this->currencies() ) as $c ) {
+			foreach ( array( '_tf_price_', '_tf_sale_' ) as $k ) {
+				if ( isset( $_POST[ $k . $c ] ) ) {
+					$product->update_meta_data( $k . $c, wc_format_decimal( sanitize_text_field( wp_unslash( $_POST[ $k . $c ] ) ) ) );
+				}
+			}
+		}
+		// phpcs:enable
 	}
 
 	public function hash( $hash ) {
@@ -372,6 +528,10 @@ class TF_Mod_Store_Currency extends TF_Store_Module {
 	public function decimals( $d ) {
 		if ( ! $this->in_shop_context() ) {
 			return $d;
+		}
+		$own = $this->currencies()[ $this->active() ]['decimals'] ?? null;
+		if ( null !== $own ) {
+			return $own;
 		}
 		$zero = array( 'JPY', 'KRW', 'VND', 'CLP', 'ISK', 'HUF', 'TWD', 'UGX', 'XAF', 'XOF', 'PYG', 'RWF', 'KMF', 'GNF', 'MGA', 'BIF', 'DJF', 'VUV', 'XPF' );
 		return in_array( $this->active(), $zero, true ) ? 0 : $d;

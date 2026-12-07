@@ -18,7 +18,7 @@ class TF_Mod_Store_Pricing extends TF_Store_Module {
 	}
 
 	public function description() {
-		return __( 'Smarter prices: a store-wide sale without editing products, discounts for user roles (wholesale, members, staff), quantity tiers (“buy 10+, save 15%”), name-your-price products for donations and tips, and a one-click bulk price change.', 'terra-firma' );
+		return __( 'Smarter prices: a store-wide sale without editing products, discounts for user roles (wholesale, members, staff), quantity tiers (“buy 10+, save 15%”), prices with or without tax by role, name-your-price products for donations and tips, and a one-click bulk price change.', 'terra-firma' );
 	}
 
 	private function roles_with_guest() {
@@ -76,6 +76,10 @@ class TF_Mod_Store_Pricing extends TF_Store_Module {
 			),
 			array( 'key' => 'tier_cats', 'type' => 'text', 'label' => __( 'Only these categories (slugs, comma-separated; blank = all)', 'terra-firma' ), 'default' => '' ),
 			array( 'key' => 'tier_table', 'type' => 'checkbox', 'label' => __( 'Show the tiers as a small table on product pages', 'terra-firma' ), 'default' => true ),
+
+			array( 'key' => 's_tax', 'type' => 'section', 'label' => __( 'Prices with or without tax', 'terra-firma' ), 'description' => __( 'Overrides WooCommerce’s “Display prices” settings for these roles — e.g. show trade customers prices without tax.', 'terra-firma' ) ),
+			array( 'key' => 'excl_tax_roles', 'type' => 'multicheck', 'label' => __( 'Show prices without tax to', 'terra-firma' ), 'options' => $this->roles_with_guest(), 'default' => array() ),
+			array( 'key' => 'incl_tax_roles', 'type' => 'multicheck', 'label' => __( 'Show prices with tax to', 'terra-firma' ), 'options' => $this->roles_with_guest(), 'default' => array() ),
 
 			array( 'key' => 's_nyp', 'type' => 'section', 'label' => __( 'Name your price', 'terra-firma' ), 'description' => __( 'Turn it on for a product under Product data → General → “Let customers choose the price” (simple products).', 'terra-firma' ) ),
 			array( 'key' => 'nyp_label', 'type' => 'text', 'label' => __( 'Field label', 'terra-firma' ), 'default' => __( 'Name your price', 'terra-firma' ) ),
@@ -141,6 +145,10 @@ class TF_Mod_Store_Pricing extends TF_Store_Module {
 			add_filter( 'woocommerce_product_is_on_sale', array( $this, 'is_on_sale' ), 50, 2 );
 		}
 		add_action( 'woocommerce_before_calculate_totals', array( $this, 'cart_prices' ), 30 );
+		if ( $this->get( 'excl_tax_roles', array() ) || $this->get( 'incl_tax_roles', array() ) ) {
+			add_filter( 'option_woocommerce_tax_display_shop', array( $this, 'tax_display' ), 20 );
+			add_filter( 'option_woocommerce_tax_display_cart', array( $this, 'tax_display' ), 20 );
+		}
 
 		if ( $this->tiers() && $this->get( 'tier_table', true ) ) {
 			add_action( 'woocommerce_single_product_summary', array( $this, 'tier_table' ), 25 );
@@ -302,6 +310,20 @@ class TF_Mod_Store_Pricing extends TF_Store_Module {
 		$reg = (float) $product->get_regular_price( 'edit' );
 		$now = $this->adjust( $product, $product->get_price( 'edit' ) );
 		return $reg > 0 && '' !== (string) $now && (float) $now < $reg;
+	}
+
+	public function tax_display( $value ) {
+		if ( ! did_action( 'init' ) || ! $this->front() ) {
+			return $value;
+		}
+		$mine = $this->user_roles();
+		if ( array_intersect( (array) $this->get( 'excl_tax_roles', array() ), $mine ) ) {
+			return 'excl';
+		}
+		if ( array_intersect( (array) $this->get( 'incl_tax_roles', array() ), $mine ) ) {
+			return 'incl';
+		}
+		return $value;
 	}
 
 	/* ---------------- Tiers ---------------- */
