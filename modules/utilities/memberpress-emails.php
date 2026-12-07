@@ -331,9 +331,23 @@ class TF_Mod_MemberPress_Emails extends TF_Module {
 	/* Preview + test send                                                 */
 	/* ------------------------------------------------------------------ */
 
+	/** The member login page set in MemberPress (Settings → Pages), else WordPress's own. */
+	public static function login_url() {
+		if ( class_exists( 'MeprOptions' ) ) {
+			$o = MeprOptions::fetch();
+			if ( ! empty( $o->login_page_id ) && method_exists( $o, 'login_page_url' ) ) {
+				$u = (string) $o->login_page_url();
+				if ( $u ) {
+					return $u;
+				}
+			}
+		}
+		return wp_login_url();
+	}
+
 	private function sample( $staff ) {
 		$site = esc_html( wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
-		$url  = esc_url( wp_login_url() );
+		$url  = esc_url( self::login_url() );
 		if ( $staff ) {
 			return '<div id="header" style="width: 680px; padding: 0px; margin: 0 auto; text-align: left;"><h1 style="font-size: 30px; margin-bottom: 0;">New Signup</h1><h2 style="margin-top: 0; color: #999; font-weight: normal;">Jamie Rivera (jrivera)</h2></div>'
 				. '<div id="body" style="width: 600px; background: white; padding: 40px; margin: 0 auto; text-align: left;"><div class="section" style="display: block; margin-bottom: 24px;">A new user just signed up on ' . $site . ':</div>'
