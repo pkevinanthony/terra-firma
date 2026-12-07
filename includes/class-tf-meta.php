@@ -71,6 +71,10 @@ class TF_Meta {
 				'seo-by-rank-math/rank-math.php'      => 'Rank Math',
 				'wordpress-seo-premium/wp-seo-premium.php' => 'Yoast SEO Premium',
 			),
+			'slick_cart'           => array(
+				'slick-cart/slick-cart.php'           => 'Slick Cart (stand-alone)',
+				'side-cart-woocommerce/xoo-wsc-main.php' => 'Side Cart WooCommerce',
+			),
 			'seo_404_monitor'      => array(
 				'redirection/redirection.php'         => 'Redirection',
 				'404-to-301/404-to-301.php'           => '404 to 301',

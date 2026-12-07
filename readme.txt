@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.18.0
+Stable tag: 0.19.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,11 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.19.0 =
+* New WooCommerce category with the Slick Cart module (formerly a separate plugin): a Shopify-style slide-out cart with free-shipping progress, recommendations, discount codes and a big checkout button; product pages with a swipe gallery, colour swatches, "Buy it now", delivery estimate, details accordion, "Pairs well with" and a sticky add-to-cart bar; and five "Slick Shop" Elementor widgets.
+* Settings from the stand-alone Slick Cart plugin are copied over the first time the module is switched on. The module stays idle while the old plugin is active.
+* Fixes from a code review: the closed cart and sticky bar can no longer be reached with the keyboard or screen readers; "Add" now reports a failure instead of claiming success when nothing was added; the free-shipping bar follows WooCommerce's "ignore discounts" setting; delivery dates use the site's time zone; the image zoom is keyboard-friendly and translatable; a stray cart-fragment key was removed.
 
 = 0.18.0 =
 * SEO import: bring titles, descriptions, focus keywords, canonicals, noindex/nofollow, social fields, category and tag SEO and redirects over from Yoast SEO, Rank Math, All in One SEO, SEOPress and Redirection (Terra Firma → SEO → Import). The other plugin's data is only read.

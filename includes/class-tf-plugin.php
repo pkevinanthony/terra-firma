@@ -26,6 +26,7 @@ class TF_Plugin {
 			'seo'       => __( 'SEO & Analytics', 'terra-firma' ),
 			'backup'    => __( 'Backup & Migration', 'terra-firma' ),
 			'ai'        => __( 'AI & Agents', 'terra-firma' ),
+			'store'     => __( 'WooCommerce', 'terra-firma' ),
 		);
 	}
 
