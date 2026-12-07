@@ -180,6 +180,8 @@
 		$drawer.find( '.tf-drawer-msg' ).text( '' );
 		$drawer.find( '.tf-drawer-body' ).empty().append( node );
 		node.hidden = false;
+		$drawer.toggleClass( 'is-wide', $row.attr( 'data-wide' ) === '1' );
+		$( document ).trigger( 'tf:drawer-open', [ $row.data( 'id' ), node ] );
 
 		var $save = $drawer.find( '.tf-drawer-save' ).text( current.enabling ? t.saveOn : t.save );
 		var $confirm = $( node ).find( '.tf-confirm' );

@@ -271,6 +271,7 @@ class TF_Admin {
 			wp_enqueue_media(); // Media Library picker for image fields.
 		}
 		wp_enqueue_script( 'tf-admin', TF_URL . 'assets/admin.js', array( 'jquery', 'jquery-ui-sortable' ), TF_VERSION, true );
+		wp_enqueue_script( 'tf-brand-studio', TF_URL . 'assets/brand-studio.js', array( 'jquery', 'tf-admin' ), TF_VERSION, true );
 		wp_localize_script(
 			'tf-admin',
 			'TF',
@@ -579,6 +580,7 @@ class TF_Admin {
 			data-id="<?php echo esc_attr( $id ); ?>"
 			data-cat="<?php echo esc_attr( $m->category ); ?>"
 			data-cat-label="<?php echo esc_attr( $cats[ $m->category ] ?? '' ); ?>"
+			data-wide="<?php echo $m->wide ? '1' : '0'; ?>"
 			data-on="<?php echo $on ? '1' : '0'; ?>"
 			data-risky="<?php echo $risk ? '1' : '0'; ?>"
 			data-recent="<?php echo $recent ? '1' : '0'; ?>"

@@ -91,6 +91,13 @@ class TF_Meta {
 			'change_login_url'     => array(
 				'wps-hide-login/wps-hide-login.php'   => 'WPS Hide Login',
 			),
+			'brand_theme'          => array(
+				'loginpress/loginpress.php'                         => 'LoginPress',
+				'login-customizer/login-customizer.php'             => 'Login Customizer',
+				'custom-login/custom-login.php'                     => 'Custom Login',
+				'white-label-cms/wlcms-plugin.php'                  => 'White Label CMS',
+				'ultimate-branding/ultimate-branding.php'           => 'Branda',
+			),
 			'disable_comments'     => array(
 				'disable-comments/disable-comments.php' => 'Disable Comments',
 			),
