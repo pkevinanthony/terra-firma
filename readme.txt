@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.12.2
+Stable tag: 0.12.3
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,9 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.12.3 =
+* Login & Admin Theme: optional second logo for dark backgrounds (dark menus and dark login screens), and wide logos now get the right height on the login screen and in the menu.
 
 = 0.12.2 =
 * Email Delivery: SendLayer can now send through its API with just an API key (like WP Mail SMTP), with a connection check that doesn't send anything. The SMTP option is still there as "SendLayer (SMTP)".

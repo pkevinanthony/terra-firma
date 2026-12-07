@@ -24,6 +24,7 @@
 			tpl: val( $f, 'template' ),
 			accent: val( $f, 'accent' ),
 			logo: val( $f, 'logo' ),
+			logo_alt: val( $f, 'logo_alt' ),
 			bg: val( $f, 'bg' ),
 			heading: val( $f, 'heading' ),
 			tagline: val( $f, 'tagline' ),

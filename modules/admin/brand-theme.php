@@ -122,6 +122,7 @@ class TF_Mod_Brand_Theme extends TF_Module {
 			array( 'key' => 'accent', 'type' => 'custom', 'label' => __( 'Accent colour', 'terra-firma' ), 'default' => '' ),
 			array( 'key' => 'scope', 'type' => 'multicheck', 'label' => __( 'Apply to', 'terra-firma' ), 'default' => array( 'login', 'admin', 'toolbar' ), 'options' => array( 'login' => __( 'Login screen', 'terra-firma' ), 'admin' => __( 'Dashboard (menu, toolbar, buttons)', 'terra-firma' ), 'toolbar' => __( 'Toolbar on the website', 'terra-firma' ) ) ),
 			array( 'key' => 'logo', 'type' => 'image', 'label' => __( 'Logo', 'terra-firma' ), 'default' => '', 'description' => __( 'Blank uses your theme’s logo, then the Site Icon.', 'terra-firma' ) ),
+			array( 'key' => 'logo_alt', 'type' => 'image', 'label' => __( 'Logo for dark backgrounds (optional)', 'terra-firma' ), 'default' => '', 'description' => __( 'A light or white version of your logo. Used on dark menus and dark login screens instead of the main logo.', 'terra-firma' ) ),
 			array( 'key' => 'logo_width', 'type' => 'number', 'label' => __( 'Logo width on the login screen (px)', 'terra-firma' ), 'default' => 180, 'min' => 40, 'max' => 400 ),
 			array( 'key' => 'logo_dark', 'type' => 'select', 'label' => __( 'Logo on dark backgrounds', 'terra-firma' ), 'default' => 'auto', 'options' => array( 'auto' => __( 'Automatic (white if the logo has a see-through background)', 'terra-firma' ), 'white' => __( 'Always show it in white', 'terra-firma' ), 'original' => __( 'Keep its colours', 'terra-firma' ) ) ),
 			array( 'key' => 'menu_logo', 'type' => 'checkbox', 'label' => __( 'Show the logo at the top of the dashboard menu', 'terra-firma' ), 'default' => true ),
@@ -237,6 +238,7 @@ class TF_Mod_Brand_Theme extends TF_Module {
 			'accent'     => (string) $this->get( 'accent', '' ),
 			'scope'      => (array) $this->get( 'scope', array( 'login', 'admin', 'toolbar' ) ),
 			'logo'       => (string) $this->get( 'logo', '' ),
+			'logo_alt'   => (string) $this->get( 'logo_alt', '' ),
 			'logo_width' => (int) $this->get( 'logo_width', 180 ),
 			'logo_dark'  => (string) $this->get( 'logo_dark', 'auto' ),
 			'menu_logo'  => (bool) $this->get( 'menu_logo', true ),
@@ -258,7 +260,7 @@ class TF_Mod_Brand_Theme extends TF_Module {
 				if ( isset( $g['accent'] ) ) {
 					$c['accent'] = (string) sanitize_hex_color( $g['accent'] );
 				}
-				foreach ( array( 'logo', 'bg' ) as $k ) {
+				foreach ( array( 'logo', 'logo_alt', 'bg' ) as $k ) {
 					if ( isset( $g[ $k ] ) ) {
 						$c[ $k ] = esc_url_raw( $g[ $k ] );
 					}
@@ -331,6 +333,17 @@ class TF_Mod_Brand_Theme extends TF_Module {
 			return 'white' === $mode;
 		}
 		return self::see_through( $src );
+	}
+
+	/** Width ÷ height of a Media Library image, or 0 when unknown. */
+	public static function ratio( $src ) {
+		$up = wp_get_upload_dir();
+		if ( 0 !== strpos( (string) $src, $up['baseurl'] ) ) {
+			return 0;
+		}
+		$path = $up['basedir'] . substr( strtok( (string) $src, '?' ), strlen( $up['baseurl'] ) );
+		$size = is_readable( $path ) ? @getimagesize( $path ) : false; // phpcs:ignore
+		return $size && $size[1] ? $size[0] / $size[1] : 0;
 	}
 
 	/** True when the image's corners are transparent (a cut-out logo, not a picture on a box). */
@@ -511,7 +524,7 @@ class TF_Mod_Brand_Theme extends TF_Module {
 		$l      = $t['login'];
 		$ac     = $c['accent'];
 		$fonts  = self::fonts()[ $c['font'] ];
-		$logo   = $this->logo_src();
+		$logo   = $l['dark'] && $c['logo_alt'] ? $c['logo_alt'] : $this->logo_src();
 		$lw     = (int) $c['logo_width'];
 		$on     = self::on( $ac );
 		$solid  = 0 === strpos( $l['card'], '#' ) ? $l['card'] : $l['bg'];
@@ -524,8 +537,10 @@ class TF_Mod_Brand_Theme extends TF_Module {
 		$css .= '.tfb #login{width:min(380px,calc(100vw - 32px));padding:40px 0;margin:0 auto;position:relative;z-index:2}';
 		$css .= '.tfb #login h1{margin-bottom:22px}';
 		if ( $logo ) {
-			$filter = ( $l['dark'] && $this->whiten( $logo ) ) ? 'filter:brightness(0) invert(1);' : '';
-			$css   .= '.tfb #login h1 a{background:url("' . esc_url( $logo ) . '") center/contain no-repeat;width:' . $lw . 'px;max-width:100%;height:' . max( 48, (int) round( $lw * 0.45 ) ) . 'px;margin:0 auto;' . $filter . '}';
+			$filter = ( $l['dark'] && $logo !== $c['logo_alt'] && $this->whiten( $logo ) ) ? 'filter:brightness(0) invert(1);' : '';
+			$ratio  = self::ratio( $logo );
+			$lh     = $ratio ? (int) round( $lw / $ratio ) : (int) round( $lw * 0.45 );
+			$css   .= '.tfb #login h1 a{background:url("' . esc_url( $logo ) . '") center/contain no-repeat;width:' . $lw . 'px;max-width:100%;height:' . max( 32, min( 200, $lh ) ) . 'px;margin:0 auto;' . $filter . '}';
 		} else {
 			$css .= '.tfb #login h1 a{background:none;text-indent:0;width:auto;height:auto;font:600 24px/1.2 var(--b-head);color:var(--b-text)}';
 		}
@@ -742,10 +757,12 @@ class TF_Mod_Brand_Theme extends TF_Module {
 		$css .= '#collapse-button{color:' . $p['icon'] . '}#collapse-button:hover,#collapse-button:focus{color:' . $p['strong'] . '}';
 
 		// Logo above the menu.
-		$logo = $this->logo_src();
+		$use_alt = ! $p['light'] && $c['logo_alt'];
+		$logo    = $use_alt ? $c['logo_alt'] : $this->logo_src();
 		if ( $c['menu_logo'] && $logo ) {
-			$white = ! $p['light'] && $this->whiten( $logo );
-			$css  .= 'body.tfb-admin #adminmenuwrap::before{content:"";display:block;height:46px;margin:16px 18px 10px;background:url("' . esc_url( $logo ) . '") left center/contain no-repeat;' . ( $white ? 'filter:brightness(0) invert(1);opacity:.92;' : '' ) . '}';
+			$white = ! $p['light'] && ! $use_alt && $this->whiten( $logo );
+			$wide  = self::ratio( $logo ) > 2;
+			$css  .= 'body.tfb-admin #adminmenuwrap::before{content:"";display:block;height:' . ( $wide ? '40px;margin:18px 14px 12px' : '46px;margin:16px 18px 10px' ) . ';background:url("' . esc_url( $logo ) . '") left center/contain no-repeat;' . ( $white ? 'filter:brightness(0) invert(1);opacity:.92;' : '' ) . '}';
 			$css  .= 'body.tfb-admin.folded #adminmenuwrap::before{height:26px;margin:12px 6px 6px;background-position:center}';
 			$css  .= '@media (max-width:782px){body.tfb-admin #adminmenuwrap::before{display:none}}';
 		}
