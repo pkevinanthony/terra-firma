@@ -212,6 +212,12 @@ class TF_Meta {
 			'forms_populate'       => array(
 				'gp-populate-anything/gp-populate-anything.php' => 'GP Populate Anything',
 			),
+			'forms_entries'        => array(
+				'gravityrevisions/gravityrevisions.php' => 'GravityRevisions',
+				'gravityactions/gravityactions.php'   => 'GravityActions',
+				'gravityimport/gravityimport.php'     => 'GravityImport',
+				'gravitycalendar/gravitycalendar.php' => 'GravityCalendar',
+			),
 			'seo_404_monitor'      => array(
 				'redirection/redirection.php'         => 'Redirection',
 				'404-to-301/404-to-301.php'           => '404 to 301',
