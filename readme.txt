@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.26.0
+Stable tag: 0.27.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,13 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.27.0 =
+* Gravity Forms, phase 2: three new modules and more in Form Flow & Content.
+* Form Pricing & Payments: price rules that react to other answers or the quantity (including price per word), formulas with if/min/max/round/days for Number fields, stock limits with "X left" and sold-out choices, minimum/maximum for name-your-price fields, and tax and discount lines with live {tf_subtotal}, {tf_discount} and {tf_tax}.
+* Smarter Form Inputs: international phone numbers with a country picker, address suggestions (OpenStreetMap or Google), searchable dropdowns, number sliders, List fields whose rows follow another answer, and show/hide rules with AND/OR groups and formulas.
+* Form Emails & Users: send notifications later or before/after a date in the entry, email everyone who filled in a form (in batches, with unsubscribe), and a branded activation page for User Registration sign-ups.
+* Form Flow & Content: instant sliding between pages, forms in popups ([tf_form_popup]) and auto-saved answers that come back if a visitor returns.
 
 = 0.26.0 =
 * New Gravity Forms category with four modules that bring popular form add-ons into Terra Firma.

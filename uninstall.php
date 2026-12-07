@@ -36,6 +36,10 @@ $GLOBALS['wpdb']->query( "DROP TABLE IF EXISTS {$GLOBALS['wpdb']->prefix}tf_404_
 // SEO titles and descriptions stored on posts (_tf_seo_*) are kept so they aren't lost by accident.
 $GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->options} WHERE option_name LIKE 'tf\\_gf\\_limit\\_log\\_%' OR option_name LIKE '\\_transient\\_tf\\_mx\\_%' OR option_name LIKE '\\_transient\\_timeout\\_tf\\_mx\\_%'" ); // phpcs:ignore WordPress.DB
 $GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->usermeta} WHERE meta_key LIKE 'tf\\_gate\\_%'" ); // phpcs:ignore WordPress.DB
+delete_option( 'tf_gf_bulk_job' );
+delete_option( 'tf_gf_unsub' );
+wp_clear_scheduled_hook( 'tf_gf_bulk_email' );
+wp_unschedule_hook( 'tf_gf_scheduled_notification' ); // Scheduled notifications are dropped with the plugin.
 // Gravity Forms unique-ID counters (tf_gf_uid_*) are kept so reference numbers never repeat if the plugin comes back.
 delete_option( 'tf_custom_presets' );
 delete_option( 'tf_flush_rewrites' );

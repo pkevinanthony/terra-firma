@@ -6,6 +6,7 @@
 defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/class-tf-gf.php';
+require_once __DIR__ . '/class-tf-gf-expr.php';
 
 abstract class TF_Forms_Module extends TF_Module {
 

@@ -176,10 +176,32 @@ class TF_Meta {
 				'gp-easy-passthrough/gp-easy-passthrough.php' => 'GP Easy Passthrough',
 				'gp-post-content-merge-tags/gp-post-content-merge-tags.php' => 'GP Post Content Merge Tags',
 				'gp-auto-login/gp-auto-login.php'     => 'GP Auto Login',
+				'gp-page-transitions/gp-page-transitions.php' => 'GP Page Transitions',
+				'gp-advanced-save-and-continue/gp-advanced-save-and-continue.php' => 'GP Advanced Save & Continue',
 			),
 			'forms_files'          => array(
 				'gp-file-renamer/gp-file-renamer.php' => 'GP File Renamer',
 				'gp-media-library/gp-media-library.php' => 'GP Media Library',
+			),
+			'forms_commerce'       => array(
+				'gp-conditional-pricing/gp-conditional-pricing.php' => 'GP Conditional Pricing',
+				'gp-ecommerce-fields/gp-ecommerce-fields.php' => 'GP eCommerce Fields',
+				'gp-inventory/gp-inventory.php'       => 'GP Inventory',
+				'gp-pay-per-word/gp-pay-per-word.php' => 'GP Pay Per Word',
+				'gp-price-range/gp-price-range.php'   => 'GP Price Range',
+				'gp-advanced-calculations/gp-advanced-calculations.php' => 'GP Advanced Calculations',
+			),
+			'forms_inputs'         => array(
+				'gp-advanced-phone-field/gp-advanced-phone-field.php' => 'GP Advanced Phone Field',
+				'gp-address-autocomplete/gp-address-autocomplete.php' => 'GP Address Autocomplete',
+				'gp-advanced-select/gp-advanced-select.php' => 'GP Advanced Select',
+				'gp-auto-list-field/gp-auto-list-field.php' => 'GP Auto List Field',
+				'gp-advanced-conditional-logic/gp-advanced-conditional-logic.php' => 'GP Advanced Conditional Logic',
+			),
+			'forms_notify'         => array(
+				'gp-notification-scheduler/gp-notification-scheduler.php' => 'GP Notification Scheduler',
+				'gp-email-users/gp-email-users.php'   => 'GP Email Users',
+				'gp-better-user-activation/gp-better-user-activation.php' => 'GP Better User Activation',
 			),
 			'seo_404_monitor'      => array(
 				'redirection/redirection.php'         => 'Redirection',

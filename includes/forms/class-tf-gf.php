@@ -76,6 +76,8 @@ class TF_GF {
 						echo '<option value="' . esc_attr( $v ) . '">' . esc_html( $l ) . '</option>';
 					}
 					echo '</select>';
+				} elseif ( 'textarea' === $s['type'] ) {
+					echo '<textarea id="' . esc_attr( $id ) . '" class="fieldwidth-3" rows="3" style="font-family:monospace;font-size:12px" placeholder="' . esc_attr( $s['placeholder'] ) . '" oninput="SetFieldProperty(\'' . esc_js( $key ) . '\', this.value);"></textarea>';
 				} else {
 					echo '<input type="' . ( 'number' === $s['type'] ? 'number' : 'text' ) . '" id="' . esc_attr( $id ) . '" class="fieldwidth-3" placeholder="' . esc_attr( $s['placeholder'] ) . '" oninput="SetFieldProperty(\'' . esc_js( $key ) . '\', this.value);" />';
 				}
@@ -169,6 +171,14 @@ class TF_GF {
 	/** Queue a JS or CSS chunk (printed once, in the footer). */
 	public static function asset( $id, $code, $kind = 'js' ) {
 		self::$assets[ $id ] = array( $kind, $code );
+	}
+
+	/** Queue the shared expression engine (window.tfExpr), ahead of scripts that use it. */
+	public static function expr_asset() {
+		require_once __DIR__ . '/class-tf-gf-expr.php';
+		if ( ! isset( self::$assets['tf-gf-expr'] ) ) {
+			self::$assets = array( 'tf-gf-expr' => array( 'js', TF_GF_Expr::js() ) ) + self::$assets;
+		}
 	}
 
 	public static function print_assets() {
