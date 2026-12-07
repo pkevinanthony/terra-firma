@@ -537,6 +537,8 @@ class TF_Mod_Brand_Theme extends TF_Module {
 		$css .= '.tfb label,.tfb .forgetmenot label{color:var(--b-text);font-size:14px;font-weight:500}';
 		$css .= '.tfb input[type=text],.tfb input[type=password],.tfb input[type=email],.tfb input[type=number]{background:var(--b-input);border:1px solid var(--b-input-line);border-radius:var(--b-r);color:var(--b-text);font-size:17px;line-height:1.4;padding:10px 14px;margin:4px 0 16px;box-shadow:none;min-height:46px}';
 		$css .= '.tfb input[type=text]:focus,.tfb input[type=password]:focus,.tfb input[type=email]:focus{border-color:var(--b-ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--b-ac) 28%,transparent);outline:0}';
+		$fill = 0 === strpos( $l['input'], '#' ) ? $l['input'] : self::mix( $l['bg'], $l['dark'] ? '#ffffff' : '#000000', .06 );
+		$css .= '.tfb input:-webkit-autofill,.tfb input:-webkit-autofill:hover,.tfb input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px ' . $fill . ' inset;-webkit-text-fill-color:' . $l['text'] . ';caret-color:' . $l['text'] . ';transition:background-color 9999s}';
 		$css .= '.tfb .wp-pwd{position:relative}.tfb .button.wp-hide-pw{top:4px;height:46px;color:var(--b-muted);background:transparent;border:0}.tfb .button.wp-hide-pw:focus{box-shadow:none}.tfb .button.wp-hide-pw .dashicons{color:var(--b-muted)}';
 		$css .= '.tfb input[type=checkbox]{border-color:var(--b-input-line);background:var(--b-input);border-radius:5px}.tfb input[type=checkbox]:checked::before{filter:' . ( $l['dark'] ? 'invert(1)' : 'none' ) . '}.tfb input[type=checkbox]:focus{border-color:var(--b-ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--b-ac) 35%,transparent)}';
 		$css .= '.tfb .forgetmenot{float:none;margin:0 0 16px}.tfb p.submit{margin:0}';
@@ -570,13 +572,13 @@ class TF_Mod_Brand_Theme extends TF_Module {
 			$css .= 'body.login.tfb.tfb-layout-split{padding-left:52vw;box-sizing:border-box}';
 			$css .= '.tfb-layout-split .tfb-side{position:fixed;left:0;top:0;bottom:0;width:52vw;z-index:1;background:' . $side . ';color:#fff;display:flex;align-items:flex-end;overflow:hidden}';
 			$css .= '.tfb-side-in{padding:56px clamp(32px,6vw,80px);max-width:620px}.tfb-side-site{font-size:13px;letter-spacing:.14em;text-transform:uppercase;opacity:.8;margin-bottom:18px;font-weight:600}.tfb-side-h{font:700 clamp(34px,4vw,54px)/1.05 var(--b-head);letter-spacing:-.02em;text-wrap:balance}.tfb-side-p{margin-top:14px;font-size:18px;line-height:1.5;opacity:.88;max-width:34em}';
-			$css .= '.tfb-layout-split .tfb-hello{text-align:left}.tfb-layout-split .tfb-hello h2{font-size:24px}.tfb-layout-split #nav,.tfb-layout-split #backtoblog{text-align:left}.tfb-layout-split #login h1 a{margin:0}';
+			$css .= '.tfb-layout-split .tfb-hello{text-align:left}.tfb-layout-split .tfb-hello h2{font-size:24px}.tfb-layout-split #nav,.tfb-layout-split #backtoblog{text-align:left}.tfb-layout-split #login h1 a{margin:0;background-position:left center}';
 			$css .= '@media (max-width:880px){body.login.tfb.tfb-layout-split{padding-left:0}.tfb-layout-split .tfb-side{display:none}}';
 		} elseif ( 'left' === $layout ) {
 			$bg   = $bgimg ? $bgimg . ' center/cover no-repeat fixed' : 'radial-gradient(60% 70% at 75% 30%,' . self::mix( $ac, '#000000', .25 ) . ',transparent 70%),linear-gradient(135deg,#292524,#0c0a09)';
 			$css .= 'body.login.tfb.tfb-layout-left{background:' . $bg . ';align-items:flex-start}';
 			$css .= 'body.tfb-layout-left::before{content:"";position:fixed;inset:0;z-index:0;background:linear-gradient(90deg,rgba(0,0,0,.6),rgba(0,0,0,.15) 60%,rgba(0,0,0,0))}';
-			$css .= '@media (min-width:900px){.tfb-layout-left #login{margin-left:max(6vw,32px)}.tfb-layout-left .tfb-hello,.tfb-layout-left #nav,.tfb-layout-left #backtoblog{text-align:left}.tfb-layout-left #login h1 a{margin:0}}';
+			$css .= '@media (min-width:900px){.tfb-layout-left #login{margin-left:max(6vw,32px)}.tfb-layout-left .tfb-hello,.tfb-layout-left #nav,.tfb-layout-left #backtoblog{text-align:left}.tfb-layout-left #login h1 a{margin:0;background-position:left center}}';
 		} elseif ( $bgimg && 'center' === $layout ) {
 			$css .= 'body.login.tfb{background:linear-gradient(' . ( $l['dark'] ? 'rgba(0,0,0,.55),rgba(0,0,0,.55)' : 'rgba(255,255,255,.7),rgba(255,255,255,.7)' ) . '),' . $bgimg . ' center/cover no-repeat fixed}';
 		}
@@ -752,12 +754,12 @@ class TF_Mod_Brand_Theme extends TF_Module {
 		$css .= $this->toolbar_rules( $p );
 
 		// Buttons, fields, boxes.
+		$css .= '.wp-core-ui .button,.wp-core-ui .button-secondary{color:' . $p['link'] . ';border-color:' . $p['link'] . ';border-radius:' . max( 4, $r - 2 ) . 'px}.wp-core-ui .button:hover,.wp-core-ui .button-secondary:hover{color:' . self::mix( $p['link'], '#000000', .2 ) . ';border-color:' . self::mix( $p['link'], '#000000', .2 ) . '}';
+		$css .= '.wp-core-ui .button:focus,.wp-core-ui .button-secondary:focus{border-color:' . $p['link'] . ';box-shadow:0 0 0 1px ' . $p['link'] . ';color:' . $p['link'] . '}';
 		$css .= '.wp-core-ui .button-primary{background:' . $p['ac'] . ';border-color:' . $p['ac'] . ';color:' . $p['on'] . ';border-radius:' . max( 4, $r - 2 ) . 'px;text-shadow:none;box-shadow:none}';
 		$css .= '.wp-core-ui .button-primary:hover,.wp-core-ui .button-primary:focus{background:' . self::mix( $p['ac'], '#000000', .1 ) . ';border-color:' . self::mix( $p['ac'], '#000000', .1 ) . ';color:' . $p['on'] . '}';
 		$css .= '.wp-core-ui .button-primary:focus{box-shadow:0 0 0 1px #fff,0 0 0 3px ' . $p['ac'] . '}';
 		$css .= '.wp-core-ui .button-primary.active,.wp-core-ui .button-primary:active{background:' . self::mix( $p['ac'], '#000000', .18 ) . ';border-color:' . self::mix( $p['ac'], '#000000', .18 ) . ';color:' . $p['on'] . '}';
-		$css .= '.wp-core-ui .button,.wp-core-ui .button-secondary{color:' . $p['link'] . ';border-color:' . $p['link'] . ';border-radius:' . max( 4, $r - 2 ) . 'px}.wp-core-ui .button:hover,.wp-core-ui .button-secondary:hover{color:' . self::mix( $p['link'], '#000000', .2 ) . ';border-color:' . self::mix( $p['link'], '#000000', .2 ) . '}';
-		$css .= '.wp-core-ui .button:focus,.wp-core-ui .button-secondary:focus{border-color:' . $p['link'] . ';box-shadow:0 0 0 1px ' . $p['link'] . ';color:' . $p['link'] . '}';
 		$css .= 'input[type=checkbox]:checked::before{filter:none}input[type=radio]:checked::before{background:' . $p['link'] . '}';
 		$css .= 'input[type=text]:focus,input[type=password]:focus,input[type=color]:focus,input[type=date]:focus,input[type=datetime]:focus,input[type=datetime-local]:focus,input[type=email]:focus,input[type=month]:focus,input[type=number]:focus,input[type=search]:focus,input[type=tel]:focus,input[type=time]:focus,input[type=url]:focus,input[type=week]:focus,input[type=checkbox]:focus,input[type=radio]:focus,select:focus,textarea:focus{border-color:' . $p['link'] . ';box-shadow:0 0 0 1px ' . $p['link'] . '}';
 		$css .= '.wp-core-ui select:hover{color:' . $p['link'] . '}';

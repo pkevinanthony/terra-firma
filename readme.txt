@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.12.0
+Stable tag: 0.12.1
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,9 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.12.1 =
+* Login & Admin Theme: primary buttons in the dashboard showed no text; browser-saved passwords now match the login field colours; the logo lines up with the heading on the Split and Photo layouts.
 
 = 0.12.0 =
 * New: Login & Admin Theme (Modules → Admin Interface). Six templates (Aurora, Split, Minimal, Midnight, Photo, Terra) restyle the login screen, the dashboard menu, the toolbar and buttons in one go. Add your logo, accent colour, background picture, heading and typeface, and watch a live preview of the login screen and the dashboard before saving. No web fonts or extra files are loaded.
