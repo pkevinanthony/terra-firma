@@ -118,6 +118,27 @@ class TF_Meta {
 				'woo-cart-abandonment-recovery/woo-cart-abandonment-recovery.php' => 'Cart Abandonment Recovery',
 				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
 			),
+			'store_product_addons' => array(
+				'woocommerce-product-addons/woocommerce-product-addons.php' => 'Product Add-Ons',
+				'product-extras-for-woocommerce/product-extras-for-woocommerce.php' => 'Product Add-Ons Ultimate',
+				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
+			),
+			'store_feeds'          => array(
+				'google-listings-and-ads/google-listings-and-ads.php' => 'Google for WooCommerce',
+				'woo-product-feed-pro/woocommerce-sea.php' => 'Product Feed PRO',
+				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
+			),
+			'store_preorders'      => array(
+				'woocommerce-pre-orders/woocommerce-pre-orders.php' => 'WooCommerce Pre-Orders',
+				'pre-orders-for-woocommerce/pre-orders-for-woocommerce.php' => 'Pre-Orders for WooCommerce',
+				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
+			),
+			'store_access'         => array(
+				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
+			),
+			'store_shipping'       => array(
+				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
+			),
 			'seo_404_monitor'      => array(
 				'redirection/redirection.php'         => 'Redirection',
 				'404-to-301/404-to-301.php'           => '404 to 301',

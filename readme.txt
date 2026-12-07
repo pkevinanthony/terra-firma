@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.22.0
+Stable tag: 0.23.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,14 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.23.0 =
+* New Product Add-ons & Input Fields module: tick boxes, dropdowns and text fields on products, free or with a price — for every product, a category, or one product (Product data → Add-ons). Choices show in the cart, on the order and in emails, with a running options total.
+* New Product Feeds module: a Google Shopping / Facebook / Pinterest / Bing product feed at /tf-feed/products.xml with prices, sale prices and dates, stock, images, brand, GTIN, categories and variations, rebuilt automatically.
+* New Pre-orders module: sell before release with a "Pre-order now" button and release date shown everywhere; paid orders wait in a "Pre-ordered" status and move to Processing on the date.
+* New Product Access & Sale Windows module: products only certain roles can see (hidden from the shop, search, related products and feeds) and products that can only be bought between two dates.
+* New Shipping Rules module: hide shipping methods by cart total, item count, weight, role or categories; descriptions under methods; a simpler shipping calculator.
+* New Store Tools module: orders and customers CSV exports, bulk coupon codes (downloaded as a CSV), and a "Store" admin-bar menu with orders to process.
 
 = 0.22.0 =
 * New PDF Invoices & Packing Slips module: branded invoices (logo, address, tax number, accent colour, A4 or Letter) with their own gap-free numbers, attached to the order emails you choose and downloadable from My Account; packing slips; print one or many from an order or the Orders list. Built in — no PDF library or extra plugin.
