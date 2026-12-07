@@ -319,12 +319,12 @@
 
 /* ---------- Wide drawer + Login & Admin Theme studio ---------- */
 .tf-drawer.is-wide { width: min(1180px, 100vw); }
-.tf-module-form[data-module="brand_theme"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); column-gap: 32px; align-items: start; }
-.tf-module-form[data-module="brand_theme"] > * { grid-column: 1; min-width: 0; }
-.tf-module-form[data-module="brand_theme"] > .tf-field:has(.tfb-preview) { grid-column: 2; grid-row: 1 / span 30; position: sticky; top: 0; }
+.tf-module-form[data-module="brand_theme"], .tf-module-form[data-module="memberpress_emails"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); column-gap: 32px; align-items: start; }
+.tf-module-form[data-module="brand_theme"] > *, .tf-module-form[data-module="memberpress_emails"] > * { grid-column: 1; min-width: 0; }
+.tf-module-form[data-module="brand_theme"] > .tf-field:has(.tfb-preview), .tf-module-form[data-module="memberpress_emails"] > .tf-field:has(.tfb-preview) { grid-column: 2; grid-row: 1 / span 30; position: sticky; top: 0; }
 @media (max-width: 1000px) {
-	.tf-module-form[data-module="brand_theme"] { grid-template-columns: 1fr; }
-	.tf-module-form[data-module="brand_theme"] > .tf-field:has(.tfb-preview) { grid-column: 1; grid-row: auto; position: static; }
+	.tf-module-form[data-module="brand_theme"], .tf-module-form[data-module="memberpress_emails"] { grid-template-columns: 1fr; }
+	.tf-module-form[data-module="brand_theme"] > .tf-field:has(.tfb-preview), .tf-module-form[data-module="memberpress_emails"] > .tf-field:has(.tfb-preview) { grid-column: 1; grid-row: auto; position: static; }
 }
 .tfb-tabs { display: flex; align-items: center; gap: 4px; margin-bottom: 10px; }
 .tfb-tab { border: 1px solid var(--tf-line-soft, #e6e6e6); background: #fff; border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 13px; cursor: pointer; color: #50575e; }

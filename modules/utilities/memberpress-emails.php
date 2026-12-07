@@ -1,0 +1,295 @@
+<?php
+/**
+ * Branded MemberPress emails: replaces MemberPress's plain grey wrapper (used by every email that has
+ * "Use default template" ticked) with a modern, mobile-friendly design in the site's colours and logo.
+ * Member emails and staff notices get slightly different looks so the team can tell them apart.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+class TF_Mod_MemberPress_Emails extends TF_Module {
+
+	public $id       = 'memberpress_emails';
+	public $category = 'utilities';
+	public $wide     = true;
+
+	/** Class of the MemberPress email being sent (Admin… = staff notice). */
+	private static $current = '';
+
+	public function title() {
+		return __( 'Branded MemberPress Emails', 'terra-firma' );
+	}
+
+	public function description() {
+		return __( 'Gives every MemberPress email (welcome, receipts, renewals, staff notices) a modern design with your logo and colours. Works on phones and in Gmail, Outlook and Apple Mail.', 'terra-firma' );
+	}
+
+	public function fields() {
+		return array(
+			array( 'key' => 'preview', 'type' => 'custom', 'label' => '', 'default' => '' ),
+			array( 'key' => 'logo', 'type' => 'image', 'label' => __( 'Logo', 'terra-firma' ), 'default' => '', 'description' => __( 'A wide logo looks best. Blank uses the Login & Admin Theme logo, then your theme’s logo.', 'terra-firma' ) ),
+			array( 'key' => 'logo_width', 'type' => 'number', 'label' => __( 'Logo width (px)', 'terra-firma' ), 'default' => 240, 'min' => 80, 'max' => 400 ),
+			array( 'key' => 'accent', 'type' => 'color', 'label' => __( 'Accent colour (links, buttons, top border)', 'terra-firma' ), 'default' => '#a15547' ),
+			array( 'key' => 'background', 'type' => 'color', 'label' => __( 'Background colour', 'terra-firma' ), 'default' => '#f6f3ee' ),
+			array( 'key' => 'staff_color', 'type' => 'color', 'label' => __( 'Staff notice colour', 'terra-firma' ), 'default' => '#7a6a5c' ),
+			array( 'key' => 'heading_font', 'type' => 'select', 'label' => __( 'Headings', 'terra-firma' ), 'default' => 'serif', 'options' => array( 'serif' => __( 'Elegant serif (Cormorant Garamond, then Georgia)', 'terra-firma' ), 'sans' => __( 'Clean sans-serif', 'terra-firma' ) ) ),
+			array( 'key' => 'staff_label', 'type' => 'text', 'label' => __( 'Label on staff notices', 'terra-firma' ), 'default' => __( 'Team notification', 'terra-firma' ) ),
+			array( 'key' => 'footer', 'type' => 'textarea', 'rows' => 3, 'label' => __( 'Footer for member emails', 'terra-firma' ), 'default' => '{tagline}', 'description' => __( 'You can use {site}, {tagline} and {url}. MemberPress’s own links (privacy policy, unsubscribe) are added underneath.', 'terra-firma' ) ),
+		);
+	}
+
+	public function init() {
+		add_filter( 'mepr_email_send_params', array( __CLASS__, 'remember' ), 10, 2 );
+		add_filter( 'mepr_view_get_string_/emails/template', array( $this, 'wrap' ), 20, 2 );
+		add_action( 'admin_post_tf_mpe_test', array( $this, 'send_test' ) );
+	}
+
+	public static function remember( $values, $email = null ) {
+		self::$current = is_object( $email ) ? get_class( $email ) : '';
+		return $values;
+	}
+
+	public function wrap( $view, $vars ) {
+		if ( ! isset( $vars['body'] ) ) {
+			return $view;
+		}
+		$staff = 0 === strpos( self::$current, 'MeprAdmin' );
+		return $this->render( (string) $vars['body'], $staff );
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Design                                                              */
+	/* ------------------------------------------------------------------ */
+
+	private function logo() {
+		$l = (string) $this->get( 'logo', '' );
+		if ( $l ) {
+			return $l;
+		}
+		$b = (string) TF_Settings::get_value( 'brand_theme', 'logo', '' );
+		if ( $b ) {
+			return $b;
+		}
+		$id = (int) get_theme_mod( 'custom_logo' );
+		return $id ? (string) wp_get_attachment_image_url( $id, 'medium' ) : '';
+	}
+
+	private static function hex( $v, $d ) {
+		$v = sanitize_hex_color( (string) $v );
+		return $v ? $v : $d;
+	}
+
+	/**
+	 * The full email. $body is MemberPress's HTML for one email (its own inline styles are tidied up so
+	 * they sit nicely in the card).
+	 */
+	public function render( $body, $staff = false ) {
+		$ac    = self::hex( $this->get( 'accent', '#a15547' ), '#a15547' );
+		$bg    = self::hex( $this->get( 'background', '#f6f3ee' ), '#f6f3ee' );
+		$sc    = self::hex( $this->get( 'staff_color', '#7a6a5c' ), '#7a6a5c' );
+		$top   = $staff ? $sc : $ac;
+		$site  = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		$tag   = wp_specialchars_decode( get_bloginfo( 'description' ), ENT_QUOTES );
+		$sans  = "'Open Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+		$head  = 'serif' === $this->get( 'heading_font', 'serif' ) ? "'Cormorant Garamond','Cormorant',Georgia,'Times New Roman',serif" : $sans;
+		$ink   = '#2b211b';
+		$text  = '#4a3f37';
+		$muted = '#8a7a6d';
+		$line  = '#efe7dc';
+		$logo  = $this->logo();
+		$lw    = max( 80, min( 400, (int) $this->get( 'logo_width', 240 ) ) );
+		if ( $staff ) {
+			$lw = (int) round( $lw * 0.8 );
+		}
+
+		// MemberPress footer links (privacy, unsubscribe) move into our footer.
+		$mp_footer = '';
+		if ( preg_match( '#<div id="footer"[^>]*>(.*?)</div>#is', $body, $m ) ) {
+			$mp_footer = trim( $m[1] );
+			$body      = str_replace( $m[0], '', $body );
+		}
+		$body = $this->tidy( $body, compact( 'ac', 'head', 'ink', 'muted', 'line', 'sans' ) );
+
+		$pre = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( preg_replace( '#<(h1|h2)[^>]*>.*?</\1>#is', '', $body ) ) ) );
+		$pre = function_exists( 'mb_substr' ) ? mb_substr( $pre, 0, 110 ) : substr( $pre, 0, 110 );
+
+		$foot = $staff
+			/* translators: %s: site */
+			? sprintf( __( 'Sent to the %s team by MemberPress.', 'terra-firma' ), $site )
+			: strtr( (string) $this->get( 'footer', '{tagline}' ), array( '{site}' => $site, '{tagline}' => $tag, '{url}' => home_url( '/' ) ) );
+		$foot = nl2br( esc_html( $foot ) );
+		$url  = home_url( '/' );
+		$host = wp_parse_url( $url, PHP_URL_HOST );
+
+		ob_start();
+		?>
+<!DOCTYPE html>
+<html lang="<?php echo esc_attr( get_bloginfo( 'language' ) ); ?>" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title><?php echo esc_html( $site ); ?></title>
+<style>
+	@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Open+Sans:wght@400;600&display=swap');
+	body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%}
+	table{border-collapse:collapse}img{border:0;line-height:100%;outline:none;text-decoration:none;max-width:100%;height:auto}
+	a{color:<?php echo esc_html( $ac ); ?>}
+	.tfm-card p{margin:0 0 16px}
+	@media (max-width:620px){.tfm-card{padding:30px 22px!important}.tfm-wrap{padding:20px 10px!important}.tfm-h1{font-size:26px!important}}
+</style>
+<!--[if mso]><style>.tfm-card,.tfm-card td,.tfm-card th{font-family:Arial,sans-serif!important}</style><![endif]-->
+</head>
+<body style="margin:0;padding:0;background:<?php echo esc_attr( $bg ); ?>" bgcolor="<?php echo esc_attr( $bg ); ?>">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:<?php echo esc_attr( $bg ); ?>"><?php echo esc_html( $pre ); ?>&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;&#8202;&zwnj;&nbsp;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:<?php echo esc_attr( $bg ); ?>" bgcolor="<?php echo esc_attr( $bg ); ?>">
+<tr><td align="center" class="tfm-wrap" style="padding:36px 16px">
+	<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px">
+		<tr><td align="center" style="padding:0 0 <?php echo $staff ? '14' : '26'; ?>px">
+			<?php if ( $logo ) : ?>
+				<a href="<?php echo esc_url( $url ); ?>" target="_blank" style="text-decoration:none"><img src="<?php echo esc_url( $logo ); ?>" width="<?php echo (int) $lw; ?>" alt="<?php echo esc_attr( $site ); ?>" style="display:block;width:<?php echo (int) $lw; ?>px;max-width:100%;height:auto"></a>
+			<?php else : ?>
+				<a href="<?php echo esc_url( $url ); ?>" style="font-family:<?php echo esc_attr( $head ); ?>;font-size:26px;color:<?php echo esc_attr( $ink ); ?>;text-decoration:none"><?php echo esc_html( $site ); ?></a>
+			<?php endif; ?>
+		</td></tr>
+		<?php if ( $staff ) : ?>
+			<tr><td align="center" style="padding:0 0 16px">
+				<span style="display:inline-block;font-family:<?php echo esc_attr( $sans ); ?>;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#ffffff;background:<?php echo esc_attr( $sc ); ?>;border-radius:999px;padding:6px 14px"><?php echo esc_html( (string) $this->get( 'staff_label', __( 'Team notification', 'terra-firma' ) ) ); ?></span>
+			</td></tr>
+		<?php endif; ?>
+		<tr><td height="5" style="height:5px;line-height:5px;font-size:0;background:<?php echo esc_attr( $top ); ?>;border-radius:16px 16px 0 0" bgcolor="<?php echo esc_attr( $top ); ?>">&nbsp;</td></tr>
+		<tr><td class="tfm-card" style="background:#ffffff;border-radius:0 0 16px 16px;padding:40px 46px 42px;font-family:<?php echo esc_attr( $sans ); ?>;font-size:15px;line-height:1.65;color:<?php echo esc_attr( $text ); ?>;box-shadow:0 1px 2px rgba(60,40,20,.05),0 12px 32px -12px rgba(60,40,20,.15)" bgcolor="#ffffff">
+			<?php echo $body; // phpcs:ignore WordPress.Security.EscapeOutput -- MemberPress already built and escaped this content. ?>
+		</td></tr>
+		<tr><td align="center" style="padding:28px 24px 6px;font-family:<?php echo esc_attr( $sans ); ?>;font-size:12px;line-height:1.7;color:<?php echo esc_attr( $muted ); ?>">
+			<?php if ( ! $staff ) : ?>
+				<div style="font-family:<?php echo esc_attr( $head ); ?>;font-size:17px;color:<?php echo esc_attr( $ink ); ?>;margin:0 0 4px"><?php echo esc_html( $site ); ?></div>
+			<?php endif; ?>
+			<?php echo $foot; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above. ?>
+			<div style="margin-top:8px"><a href="<?php echo esc_url( $url ); ?>" style="color:<?php echo esc_attr( $muted ); ?>;text-decoration:underline"><?php echo esc_html( $host ); ?></a></div>
+			<?php if ( $mp_footer ) : ?>
+				<div style="margin-top:10px;color:<?php echo esc_attr( $muted ); ?>"><?php echo wp_kses_post( preg_replace( '#<a\s#i', '<a style="color:' . esc_attr( $muted ) . ';text-decoration:underline" ', str_replace( '&#124;', ' &nbsp;·&nbsp; ', $mp_footer ) ) ); ?></div>
+			<?php endif; ?>
+		</td></tr>
+	</table>
+</td></tr>
+</table>
+</body>
+</html>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+	/** Restyle the pieces MemberPress puts in every email so they suit the card. */
+	private function tidy( $body, $c ) {
+		$h1   = 'font-family:' . $c['head'] . ';font-size:30px;line-height:1.15;font-weight:600;color:' . $c['ink'] . ';margin:0 0 6px;letter-spacing:-.01em';
+		$h2   = 'font-family:' . $c['sans'] . ';font-size:15px;line-height:1.5;font-weight:400;color:' . $c['muted'] . ';margin:0';
+		$rep  = array(
+			'#<div id="header"[^>]*>#i'                                   => '<div id="header" style="margin:0 0 26px;padding:0 0 22px;border-bottom:1px solid ' . $c['line'] . ';text-align:left">',
+			'#<div id="body"[^>]*>#i'                                     => '<div id="body" style="text-align:left">',
+			'#<h1(\s[^>]*)?>#i'                                           => '<h1 class="tfm-h1" style="' . $h1 . '">',
+			'#<h2(\s[^>]*)?>#i'                                           => '<h2 style="' . $h2 . '">',
+			'#<div class="section" style="[^"]*">#i'                      => '<div class="section" style="display:block;margin:0 0 18px">',
+			'#<table(?:\s+style="[^"]*")?\s+class="transaction"\s*>#i'   => '<table class="transaction" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:separate;border-spacing:0;background:#faf7f2;border:1px solid ' . $c['line'] . ';border-radius:12px;margin:4px 0 22px">',
+			'#<th style="text-align: ?left;?">#i'                         => '<th style="text-align:left;vertical-align:top;padding:11px 16px;font-weight:600;font-size:13px;color:' . $c['muted'] . ';border-bottom:1px solid ' . $c['line'] . ';width:36%">',
+			'#<fieldset style="[^"]*" class="billing">#i'                 => '<fieldset class="billing" style="border:0;border-top:1px solid ' . $c['line'] . ';margin:18px 0 0;padding:14px 0 0">',
+			'#<legend>#i'                                                 => '<legend style="font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:' . $c['muted'] . ';padding:0 8px 0 0">',
+		);
+		$body = preg_replace( array_keys( $rep ), array_values( $rep ), $body );
+		// Bare cells inside the transaction tables.
+		$body = preg_replace_callback(
+			'#<table class="transaction".*?</table>#is',
+			function ( $m ) use ( $c ) {
+				return preg_replace( '#<td>#i', '<td style="padding:11px 16px;border-bottom:1px solid ' . $c['line'] . ';color:#2b211b;font-weight:600">', $m[0] );
+			},
+			$body
+		);
+		// Links without their own style, and bare addresses, in the accent colour.
+		$body = preg_replace( '#<a\s(?![^>]*\bstyle=)#i', '<a style="color:' . $c['ac'] . ';font-weight:600;text-decoration:underline" ', $body );
+		$body = preg_replace_callback(
+			'#(?<![="\'>/])\bhttps?://[^\s<"\']+#i',
+			function ( $m ) use ( $c ) {
+				$u = rtrim( $m[0], '.,;:!?)' );
+				return '<a href="' . esc_url( $u ) . '" style="color:' . $c['ac'] . ';font-weight:600;text-decoration:underline;word-break:break-all">' . esc_html( $u ) . '</a>' . substr( $m[0], strlen( $u ) );
+			},
+			$body
+		);
+		return $body;
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Preview + test send                                                 */
+	/* ------------------------------------------------------------------ */
+
+	private function sample( $staff ) {
+		$site = esc_html( wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
+		$url  = esc_url( wp_login_url() );
+		if ( $staff ) {
+			return '<div id="header" style="width: 680px; padding: 0px; margin: 0 auto; text-align: left;"><h1 style="font-size: 30px; margin-bottom: 0;">New Signup</h1><h2 style="margin-top: 0; color: #999; font-weight: normal;">Jamie Rivera (jrivera)</h2></div>'
+				. '<div id="body" style="width: 600px; background: white; padding: 40px; margin: 0 auto; text-align: left;"><div class="section" style="display: block; margin-bottom: 24px;">A new user just signed up on ' . $site . ':</div>'
+				. '<table style="clear: both;" class="transaction"><tr><th style="text-align: left;">ID:</th><td>1482</td></tr><tr><th style="text-align: left;">Name:</th><td>Jamie Rivera</td></tr><tr><th style="text-align: left;">Email:</th><td>jamie@example.com</td></tr><tr><th style="text-align: left;">Login:</th><td>jrivera</td></tr><tr><th style="text-align: left;">IP:</th><td>203.0.113.24</td></tr></table></div>';
+		}
+		return '<div id="header" style="width: 680px; padding: 0px; margin: 0 auto; text-align: left;"><h1 style="font-size: 30px; margin-bottom:4px;">Welcome Jamie!</h1></div>'
+			. '<div id="body" style="width: 600px; background: white; padding: 40px; margin: 0 auto; text-align: left;"><div id="receipt">'
+			. '<div class="section" style="display: block; margin-bottom: 24px;">You can login here: ' . $url . '</div>'
+			. '<div class="section" style="display: block; margin-bottom: 24px;">Using this username and password:</div>'
+			. '<div class="section" style="display: block; margin-bottom: 24px;"><table style="clear: both;" class="transaction"><tr><th style="text-align: left;">Username:</th><td>jrivera</td></tr><tr><th style="text-align: left;">Password:</th><td>*** Password you set during signup ***</td></tr></table></div>'
+			. '<div class="section" style="display: block; margin-bottom: 24px;">Cheers!</div><div class="section" style="display: block; margin-bottom: 24px;">The ' . $site . ' Team</div></div></div>'
+			. '<div id="footer" style="width: 680px; padding: 0; margin: 0 auto; text-align: center;"><a href="' . esc_url( home_url( '/privacy-policy/' ) ) . '">Privacy Policy</a></div>';
+	}
+
+	public function render_custom( $field, $name, $value ) {
+		if ( 'preview' !== $field['key'] ) {
+			return;
+		}
+		if ( ! class_exists( 'MeprView' ) ) {
+			echo '<div class="tf-alert tf-alert-info">' . esc_html__( 'MemberPress isn’t active on this site, so there’s nothing to restyle yet.', 'terra-firma' ) . '</div>';
+		}
+		$member = $this->render( $this->sample( false ), false );
+		$staff  = $this->render( $this->sample( true ), true );
+		$test   = wp_nonce_url( admin_url( 'admin-post.php?action=tf_mpe_test' ), 'tf_mpe_test' );
+		?>
+		<div class="tfb-preview tfm-preview">
+			<div class="tfb-tabs">
+				<button type="button" class="tfb-tab is-on" data-mpe="member"><?php esc_html_e( 'Member email', 'terra-firma' ); ?></button>
+				<button type="button" class="tfb-tab" data-mpe="staff"><?php esc_html_e( 'Staff notice', 'terra-firma' ); ?></button>
+				<a class="tfb-live" style="text-decoration:none" href="<?php echo esc_url( $test ); ?>"><?php esc_html_e( 'Email me both samples →', 'terra-firma' ); ?></a>
+			</div>
+			<div class="tfb-screen"><div class="tfb-chrome"><span></span><span></span><span></span></div>
+				<iframe class="tfm-frame" title="<?php esc_attr_e( 'Email preview', 'terra-firma' ); ?>" style="width:100%;height:640px;border:0;display:block;background:#fff" srcdoc="<?php echo esc_attr( $member ); ?>" data-member="<?php echo esc_attr( $member ); ?>" data-staff="<?php echo esc_attr( $staff ); ?>"></iframe>
+			</div>
+			<p class="tf-muted tf-small"><?php esc_html_e( 'The preview shows your saved settings. Save to see changes.', 'terra-firma' ); ?></p>
+		</div>
+		<script>
+		document.addEventListener( 'click', function ( e ) {
+			var t = e.target.closest( '.tfm-preview .tfb-tab' ); if ( ! t ) { return; }
+			var box = t.closest( '.tfm-preview' ), f = box.querySelector( '.tfm-frame' );
+			box.querySelectorAll( '.tfb-tab' ).forEach( function ( b ) { b.classList.toggle( 'is-on', b === t ); } );
+			f.srcdoc = f.getAttribute( 'data-' + t.getAttribute( 'data-mpe' ) );
+		} );
+		</script>
+		<?php
+	}
+
+	public function send_test() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'terra-firma' ) );
+		}
+		check_admin_referer( 'tf_mpe_test' );
+		$to      = wp_get_current_user()->user_email;
+		$headers = array( 'Content-Type: text/html; charset=UTF-8' );
+		$site    = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		/* translators: %s: site */
+		$a = wp_mail( $to, sprintf( __( '[Sample] Welcome to %s', 'terra-firma' ), $site ), $this->render( $this->sample( false ), false ), $headers );
+		/* translators: %s: site */
+		$b = wp_mail( $to, sprintf( __( '[Sample] New signup on %s', 'terra-firma' ), $site ), $this->render( $this->sample( true ), true ), $headers );
+		/* translators: %s: email */
+		$msg = $a && $b ? sprintf( __( 'Two sample emails sent to %s.', 'terra-firma' ), $to ) : __( 'The samples couldn’t be sent. Check Email Delivery.', 'terra-firma' );
+		wp_safe_redirect( add_query_arg( 'tf_msg', rawurlencode( $msg ), admin_url( 'admin.php?page=terra-firma-modules#module-memberpress_emails' ) ) );
+		exit;
+	}
+}
+
+return new TF_Mod_MemberPress_Emails();
