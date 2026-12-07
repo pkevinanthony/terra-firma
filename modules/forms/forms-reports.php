@@ -130,6 +130,51 @@ class TF_Mod_Forms_Reports extends TF_Forms_Module {
 			array( 'key' => 'hub_title', 'type' => 'text', 'label' => __( 'Report hub title (until set on the Report hub screen)', 'terra-firma' ), 'default' => __( 'Form Reports', 'terra-firma' ) ),
 			array( 'key' => 'hub_columns', 'type' => 'number', 'label' => __( 'Columns a new hub tab starts with', 'terra-firma' ), 'default' => 13 ),
 
+			array( 'key' => 's_pages', 'type' => 'section', 'label' => __( 'Numbers and charts on pages', 'terra-firma' ), 'description' => __( '[tf_form_math form="3" op="count"] counts entries; op can be sum, avg, min, max or answered with field="5". [tf_form_chart form="3" days="30"] draws entries per day; add field="4" for an answer breakdown. Both take filter="4=Yes; 6>10", days="30", from/to="2027-01-31", and format="money" or decimals="2" for math.', 'terra-firma' ) ),
+			array( 'key' => 'public_forms', 'type' => 'text', 'label' => __( 'Forms whose numbers anyone can see on pages (IDs, comma-separated)', 'terra-firma' ), 'default' => '', 'placeholder' => '3, 7', 'description' => __( 'Other forms only show numbers to people who can view their reports.', 'terra-firma' ) ),
+
+			array( 'key' => 's_sched', 'type' => 'section', 'label' => __( 'Scheduled exports', 'terra-firma' ), 'description' => __( 'Emails a CSV or Excel file of a form’s entries (all fields) on a schedule. Each email covers the day, week or month before it’s sent.', 'terra-firma' ) ),
+			array(
+				'key'     => 'exports',
+				'type'    => 'repeater',
+				'label'   => __( 'Schedules', 'terra-firma' ),
+				'default' => array(),
+				'fields'  => array(
+					array( 'key' => 'form', 'type' => 'select', 'label' => __( 'Form', 'terra-firma' ), 'options' => self::form_options() ),
+					array( 'key' => 'to', 'type' => 'text', 'label' => __( 'Email to (comma-separated)', 'terra-firma' ), 'placeholder' => 'office@example.com' ),
+					array(
+						'key'     => 'every',
+						'type'    => 'select',
+						'label'   => __( 'How often', 'terra-firma' ),
+						'options' => array(
+							'daily'   => __( 'Every day', 'terra-firma' ),
+							'weekly'  => __( 'Every Monday', 'terra-firma' ),
+							'monthly' => __( 'On the 1st of each month', 'terra-firma' ),
+						),
+					),
+					array( 'key' => 'hour', 'type' => 'select', 'label' => __( 'At', 'terra-firma' ), 'options' => self::hours() ),
+					array(
+						'key'     => 'format',
+						'type'    => 'select',
+						'label'   => __( 'File', 'terra-firma' ),
+						'options' => array(
+							'csv'  => 'CSV',
+							'xlsx' => 'Excel',
+						),
+					),
+					array(
+						'key'     => 'range',
+						'type'    => 'select',
+						'label'   => __( 'Entries', 'terra-firma' ),
+						'options' => array(
+							'period' => __( 'From that day, week or month', 'terra-firma' ),
+							'all'    => __( 'All entries', 'terra-firma' ),
+						),
+					),
+					array( 'key' => 'empty', 'type' => 'checkbox', 'label' => __( 'Send even when there are none', 'terra-firma' ) ),
+				),
+			),
+
 			array(
 				'key'         => 's_dev',
 				'type'        => 'section',
@@ -137,6 +182,24 @@ class TF_Mod_Forms_Reports extends TF_Forms_Module {
 				'description' => __( 'Filters: tf_fr_user_can_view, tf_fr_user_can_view_form, tf_fr_user_can_export, tf_fr_user_can_share, tf_fr_columns, tf_fr_field_display_value, tf_fr_export_columns, tf_fr_where_parts, tf_fr_index_row, tf_fr_share_payload, tf_fr_poll_seconds, tf_fr_share_slug. WP-CLI: wp tf reports reindex [--form=ID].', 'terra-firma' ),
 			),
 		);
+	}
+
+	private static function form_options() {
+		$out = array( '' => __( '— choose —', 'terra-firma' ) );
+		if ( class_exists( 'GFAPI' ) ) {
+			foreach ( GFAPI::get_forms( null, false ) as $f ) {
+				$out[ (string) $f['id'] ] = $f['title'] . ' (' . $f['id'] . ')';
+			}
+		}
+		return $out;
+	}
+
+	private static function hours() {
+		$out = array();
+		for ( $h = 0; $h < 24; $h++ ) {
+			$out[ (string) $h ] = sprintf( '%02d:00', $h );
+		}
+		return array( '7' => '07:00' ) + $out;
 	}
 
 	protected function card_note() {
@@ -155,7 +218,7 @@ class TF_Mod_Forms_Reports extends TF_Forms_Module {
 
 	protected function hooks() {
 		$dir = TF_DIR . 'includes/forms/reports/';
-		foreach ( array( 'installer', 'fields', 'indexer', 'query', 'views', 'rest', 'xlsx-writer', 'exporter', 'shares', 'hub', 'admin' ) as $f ) {
+		foreach ( array( 'installer', 'fields', 'indexer', 'query', 'views', 'rest', 'xlsx-writer', 'exporter', 'shares', 'hub', 'admin', 'extras' ) as $f ) {
 			require_once $dir . 'class-tf-fr-' . $f . '.php';
 		}
 		TF_FR_Installer::maybe_upgrade();
@@ -165,6 +228,7 @@ class TF_Mod_Forms_Reports extends TF_Forms_Module {
 		TF_FR_Shares::init();
 		TF_FR_Hub::init();
 		TF_FR_Admin::init();
+		TF_FR_Extras::init();
 	}
 }
 

@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.29.0
+Stable tag: 0.30.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,13 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.30.0 =
+* Form Reports: search every form's entries from one screen (Form Reports → Search all forms).
+* Form Reports: [tf_form_math] shows counts, totals, averages, minimums and maximums from entries on any page, with filters and date ranges.
+* Form Reports: [tf_form_chart] draws entries per day or an answer breakdown on any page, with no JavaScript.
+* Form Reports: scheduled exports email a CSV or Excel file of a form's entries every day, week or month.
+* Numbers and charts on pages only show to people who can view that form's reports, unless the form is listed as public in the module.
 
 = 0.29.0 =
 * New Dynamic Choices & Values module (Gravity Forms): fill drop-downs, radio buttons, checkboxes and text fields from posts or products, categories and tags, users, or another form's entries. Filter them by earlier answers (pick a category, then see its products) and they update live.
