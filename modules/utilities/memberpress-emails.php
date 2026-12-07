@@ -40,10 +40,26 @@ class TF_Mod_MemberPress_Emails extends TF_Module {
 		);
 	}
 
+	public function __construct() {
+		// The sample button must work before the module is switched on (it only emails the admin).
+		add_action( 'admin_post_tf_mpe_test', array( $this, 'send_test' ) );
+		add_action( 'terra_firma_settings_notices', array( $this, 'notice' ) );
+	}
+
+	public function notice() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$r = isset( $_GET['tf_mpe'] ) ? sanitize_key( wp_unslash( $_GET['tf_mpe'] ) ) : '';
+		if ( 'sent' === $r ) {
+			/* translators: %s: email */
+			echo '<div class="notice notice-success is-dismissible tf-keep"><p>' . esc_html( sprintf( __( 'Two sample emails were sent to %s: a member email and a staff notice, in the design you’ve saved.', 'terra-firma' ), wp_get_current_user()->user_email ) ) . '</p></div>';
+		} elseif ( 'failed' === $r ) {
+			echo '<div class="notice notice-error is-dismissible tf-keep"><p>' . esc_html__( 'The sample emails couldn’t be sent. Check Terra Firma → Email.', 'terra-firma' ) . '</p></div>';
+		}
+	}
+
 	public function init() {
 		add_filter( 'mepr_email_send_params', array( __CLASS__, 'remember' ), 10, 2 );
 		add_filter( 'mepr_view_get_string_/emails/template', array( $this, 'wrap' ), 20, 2 );
-		add_action( 'admin_post_tf_mpe_test', array( $this, 'send_test' ) );
 	}
 
 	public static function remember( $values, $email = null ) {
@@ -401,9 +417,7 @@ class TF_Mod_MemberPress_Emails extends TF_Module {
 		$a = wp_mail( $to, sprintf( __( '[Sample] Welcome to %s', 'terra-firma' ), $site ), $this->render( $this->sample( false ), false ), $headers );
 		/* translators: %s: site */
 		$b = wp_mail( $to, sprintf( __( '[Sample] New signup on %s', 'terra-firma' ), $site ), $this->render( $this->sample( true ), true ), $headers );
-		/* translators: %s: email */
-		$msg = $a && $b ? sprintf( __( 'Two sample emails sent to %s.', 'terra-firma' ), $to ) : __( 'The samples couldn’t be sent. Check Email Delivery.', 'terra-firma' );
-		wp_safe_redirect( add_query_arg( 'tf_msg', rawurlencode( $msg ), admin_url( 'admin.php?page=terra-firma-modules#module-memberpress_emails' ) ) );
+		wp_safe_redirect( add_query_arg( 'tf_mpe', $a && $b ? 'sent' : 'failed', admin_url( 'admin.php?page=terra-firma-modules' ) ) . '#module-memberpress_emails' );
 		exit;
 	}
 }
