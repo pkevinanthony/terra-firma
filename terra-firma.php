@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Terra Firma
  * Description:       One modular toolkit for WordPress: content tools, admin clean-up, login security, custom code, SEO with AI agents, page caching and performance, a firewall and malware scanner, backups and migration, and a native MCP server for AI apps. Turn on only what you need.
- * Version:           0.12.3
+ * Version:           0.13.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Terra Firma
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TF_VERSION', '0.12.3' );
+define( 'TF_VERSION', '0.13.0' );
 define( 'TF_FILE', __FILE__ );
 define( 'TF_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TF_URL', plugin_dir_url( __FILE__ ) );
@@ -46,6 +46,7 @@ require_once TF_DIR . 'includes/perf/class-tf-output.php';
 require_once TF_DIR . 'includes/perf/class-tf-css-prune.php';
 require_once TF_DIR . 'includes/security/class-tf-firewall.php';
 require_once TF_DIR . 'includes/security/class-tf-scanner.php';
+require_once TF_DIR . 'includes/security/class-tf-2fa.php';
 require_once TF_DIR . 'includes/backup/class-tf-backup.php';
 require_once TF_DIR . 'includes/backup/class-tf-remote.php';
 require_once TF_DIR . 'includes/analytics/class-tf-ga.php';
@@ -65,6 +66,7 @@ if ( is_admin() ) {
 	require_once TF_DIR . 'includes/class-tf-admin.php';
 	require_once TF_DIR . 'includes/perf/class-tf-perf-admin.php';
 	require_once TF_DIR . 'includes/security/class-tf-sec-admin.php';
+	require_once TF_DIR . 'includes/security/class-tf-2fa-admin.php';
 	require_once TF_DIR . 'includes/backup/class-tf-backup-admin.php';
 	require_once TF_DIR . 'includes/mcp/class-tf-mcp-admin.php';
 	require_once TF_DIR . 'includes/files/class-tf-files-admin.php';
@@ -92,6 +94,7 @@ register_deactivation_hook(
 		TF_License::unschedule();
 		TF_Mail_Log::unschedule();
 		wp_clear_scheduled_hook( 'tf_fm_trash_cleanup' );
+		wp_clear_scheduled_hook( 'tf_2fa_daily' );
 	}
 );
 register_activation_hook(
@@ -114,6 +117,7 @@ TF_Plugin::instance()->boot();
 if ( is_admin() ) {
 	TF_Perf_Admin::boot();
 	new TF_Sec_Admin();
+	new TF_2FA_Admin();
 	new TF_Backup_Admin();
 	new TF_MCP_Admin();
 	new TF_Mail_Admin();

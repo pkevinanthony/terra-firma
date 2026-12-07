@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.12.3
+Stable tag: 0.13.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,13 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.13.0 =
+* New: Two-factor rollout wizard (Terra Firma → Two-factor). Pick which staff roles must use two-step sign-in, which ways to get a code, a start date and how many days people have, and the announcement email. Then follow progress per person, send reminders, reset a lost phone, or give a 24-hour pass to anyone locked out.
+* New: text-message codes through your own Twilio Verify account (5 texts per number per hour, administrators can be kept to the app only), and email codes that each organisation can choose to allow.
+* New: people can set up more than one method from Users → Two-step sign-in and pick which one they're asked for first; the sign-in screen offers "Use … instead" for the others and backup codes. Optional "Don't ask again on this device" for up to 60 days.
+* Member and customer roles never get two-step sign-in.
+* Automatic reminder emails 7, 3 and 1 days before each person's deadline.
 
 = 0.12.3 =
 * Login & Admin Theme: optional second logo for dark backgrounds (dark menus and dark login screens), and wide logos now get the right height on the login screen and in the menu.
