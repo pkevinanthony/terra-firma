@@ -373,3 +373,9 @@
 .tfb-sw-pick input { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
 .tfb-sw-pick input::-webkit-color-swatch-wrapper { padding: 0; }
 .tfb-sw-pick input::-webkit-color-swatch { border: 0; border-radius: 50%; }
+
+/* Section headings inside settings panels */
+.tf-field-section { margin: 22px 0 2px; padding-top: 18px; border-top: 1px solid var(--tf-line-soft, #e6e6e6); }
+.tf-field-section:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.tf-section-title { font-size: 15px; font-weight: 700; margin: 0 0 2px; color: #1d2327; }
+.tf-field-section .tf-small { margin: 0; }

@@ -181,6 +181,9 @@ class TF_Settings {
 		$type = isset( $field['type'] ) ? $field['type'] : 'text';
 
 		switch ( $type ) {
+			case 'section':
+				return '';
+
 			case 'custom':
 				return $module ? $module->sanitize_custom( $field, $value, $old_value ) : $old_value;
 

@@ -861,6 +861,10 @@ class TF_Admin {
 		$ph      = isset( $field['placeholder'] ) ? $field['placeholder'] : '';
 		$opts    = isset( $field['options'] ) ? $field['options'] : array();
 
+		if ( 'section' === $type ) {
+			echo '<div class="tf-field tf-field-section"><h3 class="tf-section-title">' . esc_html( $label ) . '</h3>' . ( $desc ? '<p class="tf-muted tf-small">' . esc_html( $desc ) . '</p>' : '' ) . '</div>';
+			return;
+		}
 		echo '<div class="tf-field tf-field-' . esc_attr( $type ) . '">';
 
 		switch ( $type ) {

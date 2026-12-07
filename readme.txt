@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.15.4
+Stable tag: 0.16.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,12 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.16.0 =
+* Branded MemberPress Emails is now Branded Emails, with a section for each kind of email: MemberPress, WordPress's own emails (password resets, new accounts, email changes, comment and update notices, turned from plain text into designed emails with buttons), WooCommerce (order and account emails, keeping WooCommerce's order tables) and Gravity Forms notifications. Each can be switched on separately.
+* Two new templates: Elegant (framed letter, centred serif headings, fine ornament) and Spotlight (the email's title in a large colour block).
+* Footer extras: postal address and social links.
+* The preview shows every template for every kind of email, for members and for staff. Settings panels can now have section headings.
 
 = 0.15.4 =
 * Branded MemberPress Emails: new “Member login page address” setting. Leave it blank to use MemberPress’s login page, or enter another address to use it for the login link in every MemberPress email.
