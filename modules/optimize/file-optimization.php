@@ -121,8 +121,11 @@ class TF_Mod_File_Optimization extends TF_Module {
 		$timeout = (int) $this->get( 'delay_timeout', 0 ) * 1000;
 		$loader  = '<script id="tf-delay-loader">(function(){var ev=["mouseover","keydown","touchstart","touchmove","wheel","scroll","mousedown"],done=false,T=' . $timeout . ';'
 			. 'function go(){if(done)return;done=true;ev.forEach(function(e){window.removeEventListener(e,go,{passive:true})});'
-			. 'var list=[].slice.call(document.querySelectorAll(\'script[type="tf-delay"]\'));'
-			. '(function next(i){if(i>=list.length){try{document.dispatchEvent(new Event("DOMContentLoaded",{bubbles:true,cancelable:true}));window.dispatchEvent(new Event("load"));if(window.jQuery){jQuery(window).trigger("load");}}catch(e){}return;}'
+			. 'var list=[].slice.call(document.querySelectorAll(\'script[type="tf-delay"]\')),held=false;'
+			// jQuery runs its "ready" code as soon as it loads (the page is long since ready), before the
+			// scripts after it exist. Hold it until the last delayed script has run, as on a normal page load.
+			. 'function hold(){if(!held&&window.jQuery&&jQuery.holdReady){jQuery.holdReady(true);held=true;}}'
+			. '(function next(i){hold();if(i>=list.length){try{if(held){jQuery.holdReady(false);}document.dispatchEvent(new Event("DOMContentLoaded",{bubbles:true,cancelable:true}));window.dispatchEvent(new Event("load"));if(window.jQuery){jQuery(window).trigger("load");}}catch(e){}return;}'
 			. 'var o=list[i],n=document.createElement("script");for(var a=0;a<o.attributes.length;a++){var at=o.attributes[a];if(["type","data-tf-src","data-tf-type"].indexOf(at.name)<0){n.setAttribute(at.name,at.value);}}'
 			. 'if(o.getAttribute("data-tf-type")){n.type=o.getAttribute("data-tf-type");}'
 			. 'var src=o.getAttribute("data-tf-src");if(src){n.async=false;n.onload=n.onerror=function(){next(i+1)};n.src=src;o.parentNode.replaceChild(n,o);}'
