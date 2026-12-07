@@ -20,12 +20,15 @@ class TF_Mod_Two_Factor extends TF_Module {
 
 	private $session_token = '';
 
+	/** Set while a passkey sign-in finishes, so the password step's second factor isn't asked for. */
+	private $passkey_done = false;
+
 	public function title() {
 		return __( 'Two-Factor Authentication (2FA)', 'terra-firma' );
 	}
 
 	public function description() {
-		return __( 'A second sign-in step for the people who work on your site: an authenticator app, a text message (Twilio) or an email code, plus backup codes. A setup wizard rolls it out with a deadline, reminders and a 24-hour pass for anyone locked out. Members never see it.', 'terra-firma' );
+		return __( 'A second sign-in step for the people who work on your site: a passkey, an authenticator app, a text message (Twilio) or an email code, plus backup codes. Passkeys can also sign people in without a password. A setup wizard rolls it out with a deadline, reminders and a 24-hour pass for anyone locked out. Members never see it.', 'terra-firma' );
 	}
 
 	public function fields() {
@@ -33,9 +36,11 @@ class TF_Mod_Two_Factor extends TF_Module {
 		return array(
 			array( 'key' => 'roles_allowed', 'type' => 'multicheck', 'label' => __( 'Staff roles that can use 2FA', 'terra-firma' ), 'options' => $staff, 'default' => array_keys( $staff ), 'description' => __( 'Only roles that can write or manage content are listed. Members and customers never get 2FA.', 'terra-firma' ) ),
 			array( 'key' => 'roles_required', 'type' => 'multicheck', 'label' => __( 'Roles that must set it up', 'terra-firma' ), 'options' => $staff, 'default' => array() ),
+			array( 'key' => 'allow_passkey', 'type' => 'checkbox', 'label' => __( 'Allow passkeys (Face ID, Touch ID, Windows Hello, security keys)', 'terra-firma' ), 'default' => true ),
+			array( 'key' => 'passkey_login', 'type' => 'checkbox', 'label' => __( 'Show “Sign in with a passkey” on the login screen (no password needed)', 'terra-firma' ), 'default' => true ),
 			array( 'key' => 'allow_sms', 'type' => 'checkbox', 'label' => __( 'Allow text-message codes (Twilio Verify)', 'terra-firma' ), 'default' => false ),
 			array( 'key' => 'allow_email', 'type' => 'checkbox', 'label' => __( 'Allow email codes', 'terra-firma' ), 'default' => false ),
-			array( 'key' => 'admins_app_only', 'type' => 'checkbox', 'label' => __( 'Administrators must use an authenticator app (no text or email codes)', 'terra-firma' ), 'default' => true ),
+			array( 'key' => 'admins_app_only', 'type' => 'checkbox', 'label' => __( 'Administrators must use a passkey or the authenticator app (no text or email codes)', 'terra-firma' ), 'default' => true ),
 			array( 'key' => 'twilio_sid', 'type' => 'text', 'label' => __( 'Twilio Account SID', 'terra-firma' ), 'default' => '', 'placeholder' => 'AC…', 'secret' => true ),
 			array( 'key' => 'twilio_token', 'type' => 'password', 'label' => __( 'Twilio Auth Token', 'terra-firma' ), 'default' => '' ),
 			array( 'key' => 'twilio_service', 'type' => 'text', 'label' => __( 'Twilio Verify Service SID', 'terra-firma' ), 'default' => '', 'placeholder' => 'VA…', 'secret' => true ),
@@ -69,6 +74,14 @@ class TF_Mod_Two_Factor extends TF_Module {
 		add_action( 'admin_notices', array( $this, 'banner' ) );
 		add_filter( 'manage_users_columns', array( $this, 'column' ) );
 		add_filter( 'manage_users_custom_column', array( $this, 'cell' ), 10, 3 );
+		add_action( 'wp_ajax_tf_pk_reg_options', array( $this, 'ajax_reg_options' ) );
+		if ( $this->get( 'allow_passkey', true ) && $this->get( 'passkey_login', true ) && TF_Passkey::available() ) {
+			add_action( 'login_form', array( $this, 'passkey_button' ) );
+			add_action( 'wp_ajax_nopriv_tf_pk_login_options', array( $this, 'ajax_login_options' ) );
+			add_action( 'wp_ajax_tf_pk_login_options', array( $this, 'ajax_login_options' ) );
+			add_action( 'login_form_tf_passkey', array( $this, 'passkey_login' ) );
+			add_filter( 'wp_login_errors', array( $this, 'passkey_failed_notice' ) );
+		}
 		add_action( 'tf_2fa_daily', array( 'TF_2FA', 'cron' ) );
 		if ( ! wp_next_scheduled( 'tf_2fa_daily' ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', 'tf_2fa_daily' );
@@ -205,7 +218,7 @@ class TF_Mod_Two_Factor extends TF_Module {
 	}
 
 	public function intercept( $login, $user ) {
-		if ( ! ( $user instanceof WP_User ) || ! $this->is_enabled_for( $user->ID ) || TF_2FA::is_trusted( $user->ID ) ) {
+		if ( $this->passkey_done || ! ( $user instanceof WP_User ) || ! $this->is_enabled_for( $user->ID ) || TF_2FA::is_trusted( $user->ID ) ) {
 			return;
 		}
 		if ( $this->session_token ) {
@@ -261,6 +274,9 @@ class TF_Mod_Two_Factor extends TF_Module {
 			$code = sanitize_text_field( wp_unslash( $_POST['tf_code'] ) );
 			$ok   = false;
 			switch ( $m ) {
+				case 'passkey':
+					$ok = is_int( TF_Passkey::verify( (array) json_decode( (string) wp_unslash( $_POST['tf_code'] ), true ), $uid, 'l' . $uid, false ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- JSON checked cryptographically.
+					break;
 				case 'app':
 					$ok = $this->check_app( $uid, $code );
 					break;
@@ -327,7 +343,11 @@ class TF_Mod_Two_Factor extends TF_Module {
 		if ( $notice ) {
 			$err->add( 'tf_2fa_sent', $notice, 'message' );
 		}
+		$pk_opts = 'passkey' === $m ? TF_Passkey::get_options( $user, 'l' . $uid ) : null;
 		switch ( $m ) {
+			case 'passkey':
+				$help = __( 'Use the passkey on this device, your phone or your security key.', 'terra-firma' );
+				break;
 			case 'sms':
 				/* translators: %s: masked phone */
 				$help = sprintf( __( 'We texted a code to %s. Enter it below.', 'terra-firma' ), TF_2FA::mask_phone( get_user_meta( $uid, TF_2FA::PHONE, true ) ) );
@@ -349,10 +369,29 @@ class TF_Mod_Two_Factor extends TF_Module {
 			<input type="hidden" name="tf_t" value="<?php echo esc_attr( $token ); ?>" />
 			<input type="hidden" name="m" value="<?php echo esc_attr( $m ); ?>" />
 			<p style="margin-bottom:14px"><?php echo esc_html( $help ); ?></p>
+			<?php if ( 'passkey' === $m ) : ?>
+				<input type="hidden" name="tf_code" id="tf_code" value="" />
+				<p><button type="button" class="button button-primary button-large tf-pk-go" style="width:100%;float:none;min-height:46px"><?php esc_html_e( 'Use my passkey', 'terra-firma' ); ?></button></p>
+				<p class="tf-pk-msg" style="color:#b32d2e;margin-top:10px" aria-live="polite"></p>
+				<script><?php echo TF_Passkey::js(); // phpcs:ignore WordPress.Security.EscapeOutput -- static script. ?>
+				( function () {
+					var opts = <?php echo wp_json_encode( $pk_opts ); ?>, f = document.getElementById( 'loginform' ), btn = f.querySelector( '.tf-pk-go' ), msg = f.querySelector( '.tf-pk-msg' );
+					f.querySelector( '.submit' ).style.display = 'none';
+					function go() {
+						if ( ! tfPasskey.ok() ) { msg.textContent = <?php echo wp_json_encode( __( 'This browser can’t use passkeys. Choose another way below.', 'terra-firma' ) ); ?>; return; }
+						msg.textContent = '';
+						tfPasskey.get( JSON.parse( JSON.stringify( opts ) ) ).then( function ( r ) { f.querySelector( '#tf_code' ).value = JSON.stringify( r ); f.submit(); } )
+							.catch( function () { msg.textContent = <?php echo wp_json_encode( __( 'The passkey wasn’t used. Try again, or choose another way below.', 'terra-firma' ) ); ?>; } );
+					}
+					btn.addEventListener( 'click', go );
+				} )();
+				</script>
+			<?php else : ?>
 			<p>
 				<label for="tf_code"><?php echo esc_html( $labels[ $m ] ?? __( 'Code', 'terra-firma' ) ); ?></label>
 				<input type="text" name="tf_code" id="tf_code" class="input" inputmode="numeric" autocomplete="one-time-code" autofocus required size="20" />
 			</p>
+			<?php endif; ?>
 			<?php if ( (int) $this->get( 'remember_days', 30 ) > 0 ) : ?>
 				<p class="forgetmenot"><label><input type="checkbox" name="tf_trust" value="1" />
 				<?php
@@ -379,8 +418,115 @@ class TF_Mod_Two_Factor extends TF_Module {
 			?>
 		</p>
 		<?php
-		login_footer( 'tf_code' );
+		login_footer( 'passkey' === $m ? '' : 'tf_code' );
 		exit;
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Passkeys: sign in without a password, and the setup ceremony         */
+	/* ------------------------------------------------------------------ */
+
+	public function ajax_reg_options() {
+		check_ajax_referer( 'tf_2fa_user' );
+		$user = wp_get_current_user();
+		if ( ! $user->ID || ! in_array( 'passkey', TF_2FA::allowed_methods( $user ), true ) ) {
+			wp_send_json_error( array( 'message' => __( 'Passkeys aren’t available for your account.', 'terra-firma' ) ) );
+		}
+		wp_send_json_success( TF_Passkey::create_options( $user ) );
+	}
+
+	public function ajax_login_options() {
+		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$k  = 'tf_pk_ip_' . md5( $ip );
+		if ( (int) get_transient( $k ) > 40 ) {
+			wp_send_json_error( array(), 429 );
+		}
+		set_transient( $k, (int) get_transient( $k ) + 1, 10 * MINUTE_IN_SECONDS );
+		$tok = wp_generate_password( 24, false );
+		wp_send_json_success( array( 'token' => $tok, 'options' => TF_Passkey::get_options( null, 'p' . $tok ) ) );
+	}
+
+	public function passkey_button() {
+		$url = esc_url( site_url( 'wp-login.php?action=tf_passkey', 'login_post' ) );
+		?>
+		<div class="tf-pk-login" hidden>
+			<button type="button" class="button button-large tf-pk-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.85 12.15 19 4"/><path d="m18 5 2 2"/><path d="m15 8 2 2"/></svg> <?php esc_html_e( 'Sign in with a passkey', 'terra-firma' ); ?></button>
+			<p class="tf-pk-or"><span><?php esc_html_e( 'or use your password', 'terra-firma' ); ?></span></p>
+			<p class="tf-pk-err" aria-live="polite"></p>
+		</div>
+		<style>
+			.tf-pk-login .tf-pk-btn{width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;margin:0}
+			.tf-pk-or{display:flex;align-items:center;gap:10px;margin:16px 0 14px!important;font-size:12px;opacity:.7;text-transform:uppercase;letter-spacing:.06em}.tf-pk-or::before,.tf-pk-or::after{content:"";flex:1;height:1px;background:currentColor;opacity:.25}
+			.tf-pk-err{color:#d63638;font-size:13px;margin:-6px 0 10px!important}.tf-pk-err:empty{display:none}
+		</style>
+		<script><?php echo TF_Passkey::js(); // phpcs:ignore WordPress.Security.EscapeOutput -- static script. ?>
+		( function () {
+			var box = document.querySelector( '.tf-pk-login' ), form = document.getElementById( 'loginform' );
+			if ( ! box || ! form || ! tfPasskey.ok() ) { return; }
+			form.insertBefore( box, form.firstChild ); box.hidden = false;
+			var err = box.querySelector( '.tf-pk-err' ), ajax = <?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>, ctl = null;
+			function opts() {
+				var fd = new FormData(); fd.append( 'action', 'tf_pk_login_options' );
+				return fetch( ajax, { method: 'POST', body: fd, credentials: 'same-origin' } ).then( function ( r ) { return r.json(); } ).then( function ( r ) { if ( ! r.success ) { throw new Error(); } return r.data; } );
+			}
+			function finish( tok, res ) {
+				var f = document.createElement( 'form' ); f.method = 'post'; f.action = <?php echo wp_json_encode( $url ); ?>;
+				var red = form.querySelector( '[name="redirect_to"]' ), rem = form.querySelector( '[name="rememberme"]' );
+				[ [ 'tf_pk_tok', tok ], [ 'tf_pk', JSON.stringify( res ) ], [ 'redirect_to', red ? red.value : '' ], [ 'rememberme', rem && rem.checked ? '1' : '' ] ].forEach( function ( p ) { var i = document.createElement( 'input' ); i.type = 'hidden'; i.name = p[0]; i.value = p[1]; f.appendChild( i ); } );
+				document.body.appendChild( f ); f.submit();
+			}
+			// Offer saved passkeys in the username box's autofill list, where the browser supports it.
+			if ( PublicKeyCredential.isConditionalMediationAvailable ) {
+				PublicKeyCredential.isConditionalMediationAvailable().then( function ( yes ) {
+					if ( ! yes ) { return; }
+					var u = document.getElementById( 'user_login' ); if ( u ) { u.setAttribute( 'autocomplete', 'username webauthn' ); }
+					opts().then( function ( d ) { ctl = new AbortController(); return tfPasskey.get( d.options, { mediation: 'conditional', signal: ctl.signal } ).then( function ( r ) { finish( d.token, r ); } ); } ).catch( function () {} );
+				} );
+			}
+			box.querySelector( '.tf-pk-btn' ).addEventListener( 'click', function () {
+				err.textContent = '';
+				if ( ctl ) { ctl.abort(); ctl = null; }
+				opts().then( function ( d ) { return tfPasskey.get( d.options ).then( function ( r ) { finish( d.token, r ); } ); } )
+					.catch( function () { err.textContent = <?php echo wp_json_encode( __( 'No passkey was used. Try again, or sign in with your password.', 'terra-firma' ) ); ?>; } );
+			} );
+		} )();
+		</script>
+		<?php
+	}
+
+	public function passkey_login() {
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- the signed one-time challenge is the CSRF protection.
+		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || empty( $_POST['tf_pk_tok'] ) || empty( $_POST['tf_pk'] ) ) {
+			wp_safe_redirect( wp_login_url() );
+			exit;
+		}
+		$tok = preg_replace( '/[^A-Za-z0-9]/', '', (string) wp_unslash( $_POST['tf_pk_tok'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$in  = (array) json_decode( (string) wp_unslash( $_POST['tf_pk'] ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- checked cryptographically.
+		$uid = TF_Passkey::verify( $in, 0, 'p' . $tok, true );
+		$user = is_int( $uid ) ? get_userdata( $uid ) : null;
+		if ( ! $user || ( ! TF_2FA::can_use( $user ) && ! user_can( $user, 'edit_posts' ) ) ) {
+			wp_safe_redirect( add_query_arg( 'tf_pk_failed', 1, wp_login_url() ) );
+			exit;
+		}
+		$remember = ! empty( $_POST['rememberme'] );
+		$redirect = isset( $_POST['redirect_to'] ) ? esc_url_raw( wp_unslash( $_POST['redirect_to'] ) ) : '';
+		// phpcs:enable
+		$this->passkey_done = true;
+		wp_set_auth_cookie( $user->ID, $remember, is_ssl() );
+		wp_set_current_user( $user->ID );
+		do_action( 'wp_login', $user->user_login, $user );
+		$to = $redirect ? $redirect : admin_url();
+		$to = apply_filters( 'login_redirect', $to, $redirect, $user );
+		wp_safe_redirect( $to ? $to : admin_url() );
+		exit;
+	}
+
+	public function passkey_failed_notice( $errors ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET['tf_pk_failed'] ) && $errors instanceof WP_Error ) {
+			$errors->add( 'tf_pk_failed', __( 'That passkey couldn’t sign you in. Use your password, or set up a passkey from your account first.', 'terra-firma' ) );
+		}
+		return $errors;
 	}
 
 	public function failed_notice( $errors ) {
@@ -450,6 +596,35 @@ class TF_Mod_Two_Factor extends TF_Module {
 				delete_user_meta( $uid, self::PENDING );
 				$this->after_enroll( $uid, 'app' );
 				$this->back( __( 'Authenticator app is on.', 'terra-firma' ) );
+				break;
+
+			case 'add_passkey':
+				if ( ! in_array( 'passkey', $allowed, true ) ) {
+					$this->back( __( 'Passkeys aren’t available for your account.', 'terra-firma' ), true );
+				}
+				$res = TF_Passkey::register( $user, (array) json_decode( (string) wp_unslash( $_POST['credential'] ?? '' ), true ), isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- checked cryptographically.
+				if ( is_wp_error( $res ) ) {
+					$this->back( $res->get_error_message(), true );
+				}
+				$this->after_enroll( $uid, 'passkey' );
+				$this->back( __( 'Passkey added. Next time, just use it to sign in.', 'terra-firma' ) );
+				break;
+
+			case 'remove_passkey':
+				$pass = isset( $_POST['password'] ) ? (string) wp_unslash( $_POST['password'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared, not stored.
+				$kid  = isset( $_POST['key'] ) ? sanitize_text_field( wp_unslash( $_POST['key'] ) ) : '';
+				if ( ! wp_check_password( $pass, $user->user_pass, $uid ) ) {
+					$this->back( __( 'Enter your account password to remove a sign-in method.', 'terra-firma' ), true );
+				}
+				$keys = TF_Passkey::keys( $uid );
+				if ( 1 === count( $keys ) && isset( $keys[ $kid ] ) && TF_2FA::required( $user ) && ! array_diff( TF_2FA::usable( $user ), array( 'passkey' ) ) ) {
+					$this->back( __( 'Two-step sign-in is required for your account, so add another method before removing your last passkey.', 'terra-firma' ), true );
+				}
+				TF_Passkey::remove( $uid, $kid );
+				if ( ! TF_2FA::enrolled( $uid ) ) {
+					TF_2FA::reset( $uid );
+				}
+				$this->back( __( 'Passkey removed. Also delete it from your device’s password manager.', 'terra-firma' ) );
 				break;
 
 			case 'send_sms':
@@ -632,9 +807,50 @@ class TF_Mod_Two_Factor extends TF_Module {
 				</div>
 			<?php endif; ?>
 
+			<?php // Passkeys. ?>
+			<?php if ( in_array( 'passkey', $allowed, true ) || TF_Passkey::keys( $uid ) ) : ?>
+				<div class="tf2-card tf2-pk">
+					<h2><?php echo esc_html( $labels['passkey'] ); ?> <?php echo in_array( 'passkey', $usable, true ) ? '<span class="tf2-on">' . esc_html__( 'On', 'terra-firma' ) . '</span>' : '<span class="tf2-off">' . esc_html__( 'Easiest', 'terra-firma' ) . '</span>'; ?></h2>
+					<p><?php esc_html_e( 'Sign in with Face ID, Touch ID, Windows Hello, your phone or a security key. Nothing to type, and it can’t be phished.', 'terra-firma' ); ?></p>
+					<?php
+					foreach ( TF_Passkey::keys( $uid ) as $kid => $k ) :
+						?>
+						<div class="tf2-row" style="justify-content:space-between;border-top:1px solid #f0f0f1;padding-top:10px">
+							<div><strong><?php echo esc_html( $k['name'] ); ?></strong><br><span class="description">
+							<?php
+							/* translators: 1: date 2: date or "never" */
+							echo esc_html( sprintf( __( 'Added %1$s · last used %2$s', 'terra-firma' ), wp_date( get_option( 'date_format' ), (int) $k['created'] ), $k['used'] ? wp_date( get_option( 'date_format' ), (int) $k['used'] ) : __( 'never', 'terra-firma' ) ) );
+							echo ! empty( $k['synced'] ) ? ' · ' . esc_html__( 'synced across your devices', 'terra-firma' ) : '';
+							?>
+							</span></div>
+							<details><summary><?php esc_html_e( 'Remove', 'terra-firma' ); ?></summary><?php echo $form( 'remove_passkey', '<div class="tf2-row"><input type="hidden" name="key" value="' . esc_attr( $kid ) . '" />' . $pw . '<button class="button">' . esc_html__( 'Remove passkey', 'terra-firma' ) . '</button></div>' ); // phpcs:ignore ?></details>
+						</div>
+					<?php endforeach; ?>
+					<?php if ( in_array( 'passkey', $allowed, true ) ) : ?>
+						<?php echo $form( 'add_passkey', '<input type="hidden" name="credential" value="" /><div class="tf2-row"><input name="name" class="tf2-in" placeholder="' . esc_attr__( 'Name (optional), e.g. Work laptop', 'terra-firma' ) . '" maxlength="60" /><button type="button" class="button button-primary tf2-pk-add">' . esc_html( TF_Passkey::keys( $uid ) ? __( 'Add another passkey', 'terra-firma' ) : __( 'Create a passkey', 'terra-firma' ) ) . '</button></div><p class="tf2-pk-msg" style="color:#b32d2e" aria-live="polite"></p>', 'class="tf2-pk-form"' ); // phpcs:ignore ?>
+						<script><?php echo TF_Passkey::js(); // phpcs:ignore WordPress.Security.EscapeOutput -- static script. ?>
+						( function () {
+							var f = document.querySelector( '.tf2-pk-form' ); if ( ! f ) { return; }
+							var msg = f.querySelector( '.tf2-pk-msg' );
+							if ( ! tfPasskey.ok() ) { msg.textContent = <?php echo wp_json_encode( __( 'This browser can’t create passkeys. Try Safari, Chrome, Edge or Firefox on an up-to-date device.', 'terra-firma' ) ); ?>; f.querySelector( 'button' ).disabled = true; return; }
+							f.querySelector( '.tf2-pk-add' ).addEventListener( 'click', function () {
+								msg.textContent = '';
+								var fd = new FormData(); fd.append( 'action', 'tf_pk_reg_options' ); fd.append( '_wpnonce', f.querySelector( '[name="_wpnonce"]' ).value );
+								fetch( ajaxurl, { method: 'POST', body: fd, credentials: 'same-origin' } ).then( function ( r ) { return r.json(); } ).then( function ( r ) {
+									if ( ! r.success ) { throw new Error( r.data && r.data.message ); }
+									return tfPasskey.create( r.data );
+								} ).then( function ( cred ) { f.querySelector( '[name="credential"]' ).value = JSON.stringify( cred ); f.submit(); } )
+									.catch( function ( e ) { msg.textContent = ( e && e.name === 'InvalidStateError' ) ? <?php echo wp_json_encode( __( 'This device already has a passkey for your account.', 'terra-firma' ) ); ?> : ( e && e.message && e.name === 'Error' ? e.message : <?php echo wp_json_encode( __( 'No passkey was created. Try again when you’re ready.', 'terra-firma' ) ); ?> ); } );
+							} );
+						} )();
+						</script>
+					<?php endif; ?>
+				</div>
+			<?php endif; ?>
+
 			<?php // Authenticator app. ?>
 			<div class="tf2-card">
-				<h2><?php echo esc_html( $labels['app'] ); ?> <?php echo in_array( 'app', $usable, true ) ? '<span class="tf2-on">' . esc_html__( 'On', 'terra-firma' ) . '</span>' : '<span class="tf2-off">' . esc_html__( 'Recommended', 'terra-firma' ) . '</span>'; ?></h2>
+				<h2><?php echo esc_html( $labels['app'] ); ?> <?php echo in_array( 'app', $usable, true ) ? '<span class="tf2-on">' . esc_html__( 'On', 'terra-firma' ) . '</span>' : ''; ?></h2>
 				<?php if ( in_array( 'app', TF_2FA::enrolled( $uid ), true ) ) : ?>
 					<p><?php esc_html_e( 'Codes come from the app on your phone, even without signal.', 'terra-firma' ); ?></p>
 					<details><summary><?php esc_html_e( 'Remove', 'terra-firma' ); ?></summary><?php echo $form( 'remove', '<div class="tf2-row"><input type="hidden" name="method" value="app" />' . $pw . '<button class="button">' . esc_html__( 'Remove the app', 'terra-firma' ) . '</button></div>' ); // phpcs:ignore ?></details>

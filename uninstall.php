@@ -19,7 +19,7 @@ delete_option( 'tf_backup_dir' ); // Backup files themselves are left in uploads
 wp_clear_scheduled_hook( 'tf_scheduled_backup' );
 wp_clear_scheduled_hook( 'tf_2fa_daily' );
 delete_option( 'tf_2fa_rollout' );
-foreach ( array( 'tf_2fa_secret', 'tf_2fa_pending', 'tf_2fa_backup', 'tf_2fa_last_step', 'tf_2fa_login', 'tf_2fa_phone', 'tf_2fa_phone_pending', 'tf_2fa_email_on', 'tf_2fa_email_pending', 'tf_2fa_primary', 'tf_2fa_trusted', 'tf_2fa_pass', 'tf_2fa_pass_requested', 'tf_2fa_reminded', 'tf_view_as_role', 'tf_avatar_id' ) as $tf_meta ) {
+foreach ( array( 'tf_2fa_secret', 'tf_2fa_pending', 'tf_2fa_backup', 'tf_2fa_last_step', 'tf_2fa_login', 'tf_2fa_phone', 'tf_2fa_phone_pending', 'tf_2fa_email_on', 'tf_2fa_email_pending', 'tf_2fa_primary', 'tf_2fa_trusted', 'tf_2fa_pass', 'tf_2fa_pass_requested', 'tf_2fa_reminded', 'tf_2fa_passkeys', 'tf_2fa_pk_id', 'tf_2fa_pk_handle', 'tf_view_as_role', 'tf_avatar_id' ) as $tf_meta ) {
 	delete_metadata( 'user', 0, $tf_meta, '', true );
 }
 delete_option( 'tf_snippet_errors' );

@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.13.1
+Stable tag: 0.14.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,11 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.14.0 =
+* New: passkeys. People can add Face ID, Touch ID, Windows Hello, a phone or a security key from Users → Two-step sign-in, and use it as their second step.
+* New: "Sign in with a passkey" on the login screen, and saved passkeys offered in the username box, so staff can sign in without a password. Passkeys must be unlocked with the device's face, fingerprint or PIN for this.
+* Two-factor wizard: passkeys are on by default; administrators can be limited to passkeys or the authenticator app.
 
 = 0.13.1 =
 * Two-factor wizard: Back and Launch buttons only show on the steps where they belong.

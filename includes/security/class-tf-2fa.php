@@ -92,7 +92,11 @@ class TF_2FA {
 
 	/** Methods this user is allowed to sign in with, in display order. */
 	public static function allowed_methods( $user ) {
-		$m      = array( 'app' );
+		$m      = array();
+		if ( self::opt( 'allow_passkey', true ) && TF_Passkey::available() ) {
+			$m[] = 'passkey';
+		}
+		$m[]    = 'app';
 		$strict = self::opt( 'admins_app_only', true ) && self::has_role( $user, array( 'administrator' ) );
 		if ( ! $strict && self::opt( 'allow_sms', false ) && self::twilio_ready() ) {
 			$m[] = 'sms';
@@ -105,6 +109,7 @@ class TF_2FA {
 
 	public static function labels() {
 		return array(
+			'passkey' => __( 'Passkey', 'terra-firma' ),
 			'app'    => __( 'Authenticator app', 'terra-firma' ),
 			'sms'    => __( 'Text message', 'terra-firma' ),
 			'email'  => __( 'Email', 'terra-firma' ),
@@ -115,6 +120,9 @@ class TF_2FA {
 	/** Methods the user has set up, whatever today's policy says. */
 	public static function enrolled( $user_id ) {
 		$out = array();
+		if ( TF_Passkey::keys( $user_id ) ) {
+			$out[] = 'passkey';
+		}
 		if ( '' !== (string) get_user_meta( $user_id, TF_Mod_Two_Factor::SECRET, true ) ) {
 			$out[] = 'app';
 		}
@@ -147,6 +155,7 @@ class TF_2FA {
 		foreach ( array( TF_Mod_Two_Factor::SECRET, TF_Mod_Two_Factor::BACKUP, TF_Mod_Two_Factor::LAST, TF_Mod_Two_Factor::PENDING, TF_Mod_Two_Factor::LOGIN, self::PHONE, self::PHONE_P, self::EMAIL_ON, self::EMAIL_P, self::PRIMARY, self::TRUSTED ) as $k ) {
 			delete_user_meta( $user_id, $k );
 		}
+		TF_Passkey::remove_all( $user_id );
 	}
 
 	public static function mask_phone( $p ) {

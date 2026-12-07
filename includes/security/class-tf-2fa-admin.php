@@ -76,6 +76,8 @@ class TF_2FA_Admin {
 		$raw   = array(
 			'roles_allowed'   => $staff,
 			'roles_required'  => array_values( array_intersect( (array) ( $in['roles_required'] ?? array() ), $staff ) ),
+			'allow_passkey'   => ! empty( $in['allow_passkey'] ),
+			'passkey_login'   => ! empty( $in['passkey_login'] ),
 			'allow_sms'       => ! empty( $in['allow_sms'] ),
 			'allow_email'     => ! empty( $in['allow_email'] ),
 			'admins_app_only' => ! empty( $in['admins_app_only'] ),
@@ -277,11 +279,13 @@ class TF_2FA_Admin {
 					<h3><?php esc_html_e( 'How can people get their code?', 'terra-firma' ); ?></h3>
 					<p class="tfw-sub"><?php esc_html_e( 'People can set up more than one; at sign-in they’re asked for their main one, with “use another way” links for the rest. Everyone also gets 10 one-time backup codes.', 'terra-firma' ); ?></p>
 					<div class="tfw-grid">
+						<label class="tfw-opt"><input type="checkbox" name="allow_passkey" value="1" <?php checked( TF_2FA::opt( 'allow_passkey', true ) ); ?> <?php disabled( ! TF_Passkey::available() ); ?> /><div><strong><?php esc_html_e( 'Passkey', 'terra-firma' ); ?></strong><span><?php echo TF_Passkey::available() ? esc_html__( 'Face ID, Touch ID, Windows Hello, a phone or a security key. Strongest and easiest: nothing to type, can’t be phished. Free.', 'terra-firma' ) : esc_html__( 'Needs the site to run on HTTPS.', 'terra-firma' ); ?></span></div></label>
 						<label class="tfw-opt is-locked"><input type="checkbox" checked disabled /><div><strong><?php esc_html_e( 'Authenticator app', 'terra-firma' ); ?></strong><span><?php esc_html_e( 'Google or Microsoft Authenticator, 1Password, Authy. Free, works offline, most secure. Always on.', 'terra-firma' ); ?></span></div></label>
 						<label class="tfw-opt"><input type="checkbox" name="allow_sms" value="1" class="tfw-sms" <?php checked( TF_2FA::opt( 'allow_sms', false ) ); ?> /><div><strong><?php esc_html_e( 'Text message', 'terra-firma' ); ?></strong><span><?php esc_html_e( 'Codes by SMS through your Twilio account. Easiest for non-technical staff; each text costs a little.', 'terra-firma' ); ?></span></div></label>
 						<label class="tfw-opt"><input type="checkbox" name="allow_email" value="1" <?php checked( TF_2FA::opt( 'allow_email', false ) ); ?> /><div><strong><?php esc_html_e( 'Email', 'terra-firma' ); ?></strong><span><?php esc_html_e( 'Codes by email. Free, but only as safe as each person’s inbox. Allow only if your organisation is comfortable with that.', 'terra-firma' ); ?></span></div></label>
 					</div>
-					<label class="tfw-opt" style="margin-top:12px"><input type="checkbox" name="admins_app_only" value="1" <?php checked( TF_2FA::opt( 'admins_app_only', true ) ); ?> /><div><strong><?php esc_html_e( 'Administrators must use the authenticator app', 'terra-firma' ); ?></strong><span><?php esc_html_e( 'Recommended. Phone numbers can be hijacked (SIM swap) and inboxes can be broken into; administrator accounts can change everything.', 'terra-firma' ); ?></span></div></label>
+					<label class="tfw-opt" style="margin-top:12px"><input type="checkbox" name="passkey_login" value="1" <?php checked( TF_2FA::opt( 'passkey_login', true ) ); ?> /><div><strong><?php esc_html_e( 'Let people sign in with just their passkey', 'terra-firma' ); ?></strong><span><?php esc_html_e( 'Adds “Sign in with a passkey” to the login screen and offers saved passkeys in the username box. A passkey already counts as two steps (the device plus Face ID, fingerprint or PIN), so no password is needed.', 'terra-firma' ); ?></span></div></label>
+					<label class="tfw-opt" style="margin-top:12px"><input type="checkbox" name="admins_app_only" value="1" <?php checked( TF_2FA::opt( 'admins_app_only', true ) ); ?> /><div><strong><?php esc_html_e( 'Administrators must use a passkey or the authenticator app', 'terra-firma' ); ?></strong><span><?php esc_html_e( 'Recommended. Phone numbers can be hijacked (SIM swap) and inboxes can be broken into; administrator accounts can change everything.', 'terra-firma' ); ?></span></div></label>
 					<div class="tfw-twilio" <?php echo TF_2FA::opt( 'allow_sms', false ) ? '' : 'hidden'; ?>>
 						<strong><?php esc_html_e( 'Connect Twilio Verify', 'terra-firma' ); ?></strong>
 						<p class="description" style="margin:4px 0 0"><?php esc_html_e( 'In the Twilio Console: copy the Account SID and Auth Token from the dashboard, then go to Verify → Services, create a service named after your organisation, and copy its Service SID (starts with VA). Twilio sends from its own registered numbers, so there’s no carrier registration to do.', 'terra-firma' ); ?> <a href="https://console.twilio.com/us1/develop/verify/services" target="_blank" rel="noopener"><?php esc_html_e( 'Open Twilio Verify ↗', 'terra-firma' ); ?></a></p>
@@ -368,12 +372,14 @@ class TF_2FA_Admin {
 			}
 			function review() {
 				var roles = [].map.call( form.querySelectorAll( '[name="roles_required[]"]:checked' ), function ( c ) { return c.dataset.label; } );
-				var m = [ <?php echo wp_json_encode( __( 'Authenticator app', 'terra-firma' ) ); ?> ];
+				var m = [];
+				if ( q( 'allow_passkey' ).checked ) { m.push( <?php echo wp_json_encode( __( 'Passkey', 'terra-firma' ) ); ?> + ( q( 'passkey_login' ).checked ? ' (' + <?php echo wp_json_encode( __( 'can sign in without a password', 'terra-firma' ) ); ?> + ')' : '' ) ); }
+				m.push( <?php echo wp_json_encode( __( 'Authenticator app', 'terra-firma' ) ); ?> );
 				if ( q( 'allow_sms' ).checked ) { m.push( <?php echo wp_json_encode( __( 'Text message', 'terra-firma' ) ); ?> ); }
 				if ( q( 'allow_email' ).checked ) { m.push( <?php echo wp_json_encode( __( 'Email', 'terra-firma' ) ); ?> ); }
 				var rows = [
 					[ <?php echo wp_json_encode( __( 'Required for', 'terra-firma' ) ); ?>, roles.length ? roles.join( ', ' ) : <?php echo wp_json_encode( __( 'Nobody (optional for everyone)', 'terra-firma' ) ); ?> ],
-					[ <?php echo wp_json_encode( __( 'Ways to get a code', 'terra-firma' ) ); ?>, m.join( ', ' ) + ( q( 'admins_app_only' ).checked ? ' — ' + <?php echo wp_json_encode( __( 'administrators: app only', 'terra-firma' ) ); ?> : '' ) ],
+					[ <?php echo wp_json_encode( __( 'Ways to get a code', 'terra-firma' ) ); ?>, m.join( ', ' ) + ( q( 'admins_app_only' ).checked ? ' — ' + <?php echo wp_json_encode( __( 'administrators: passkey or app only', 'terra-firma' ) ); ?> : '' ) ],
 					[ <?php echo wp_json_encode( __( 'Deadline', 'terra-firma' ) ); ?>, deadline() || '—' ],
 					[ <?php echo wp_json_encode( __( 'After the deadline', 'terra-firma' ) ); ?>, <?php echo wp_json_encode( __( 'Locked out of the dashboard until it’s on; administrators can give a 24-hour pass.', 'terra-firma' ) ); ?> ],
 					[ <?php echo wp_json_encode( __( 'Trusted devices', 'terra-firma' ) ); ?>, q( 'remember_days' ).selectedOptions[0].textContent ],
@@ -424,7 +430,7 @@ class TF_2FA_Admin {
 		);
 		$total   = count( $users );
 		$pct     = $total ? (int) round( 100 * $by['done'] / $total ) : 0;
-		$methods = array( $labels['app'] );
+		$methods = TF_2FA::opt( 'allow_passkey', true ) ? array( $labels['passkey'], $labels['app'] ) : array( $labels['app'] );
 		if ( TF_2FA::opt( 'allow_sms', false ) ) {
 			$methods[] = $labels['sms'] . ( TF_2FA::twilio_ready() ? '' : ' (' . __( 'Twilio not connected', 'terra-firma' ) . ')' );
 		}

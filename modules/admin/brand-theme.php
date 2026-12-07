@@ -563,6 +563,7 @@ class TF_Mod_Brand_Theme extends TF_Module {
 		$css .= '.tfb .message,.tfb .notice,.tfb .success,.tfb #login_error{background:var(--b-card);color:var(--b-text);border:1px solid var(--b-card-line);border-left:4px solid var(--b-ac);border-radius:var(--b-r);box-shadow:none;' . ( $l['blur'] ? 'backdrop-filter:blur(10px);' : '' ) . '}.tfb #login_error{border-left-color:#e5484d}.tfb .message a,.tfb #login_error a{color:var(--b-link)}';
 		$css .= '.tfb .privacy-policy-page-link{position:relative;z-index:2}.tfb .language-switcher{position:relative;z-index:2}';
 		$css .= '.tfb a:focus{box-shadow:0 0 0 2px var(--b-ac);outline:0;border-radius:4px}';
+		$css .= '.tfb .tf-pk-btn{background:' . ( $l['dark'] ? 'rgba(255,255,255,.06)' : '#fff' ) . ';border:1px solid var(--b-input-line);color:var(--b-text);border-radius:var(--b-r);box-shadow:none}.tfb .tf-pk-btn:hover,.tfb .tf-pk-btn:focus{background:' . ( $l['dark'] ? 'rgba(255,255,255,.1)' : '#fff' ) . ';border-color:var(--b-ac);color:var(--b-text);box-shadow:0 0 0 3px color-mix(in srgb,var(--b-ac) 22%,transparent)}.tfb .tf-pk-or{color:var(--b-muted)}';
 
 		// Template extras.
 		switch ( $c['template'] ) {
