@@ -153,6 +153,34 @@ class TF_Meta {
 			'store_fbt'            => array(
 				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
 			),
+			'forms_limits'         => array(
+				'gp-limit-submissions/gp-limit-submissions.php' => 'GP Limit Submissions',
+				'gp-email-validator/gp-email-validator.php' => 'GP Email Validator',
+				'gp-blocklist/gp-blocklist.php'       => 'GP Blocklist',
+				'gp-disable-entry-creation/gp-disable-entry-creation.php' => 'GP Disable Entry Creation',
+			),
+			'forms_fields'         => array(
+				'gp-unique-id/gp-unique-id.php'       => 'GP Unique ID',
+				'gp-word-count/gp-word-count.php'     => 'GP Word Count',
+				'gp-limit-checkboxes/gp-limit-checkboxes.php' => 'GP Limit Checkboxes',
+				'gp-limit-dates/gp-limit-dates.php'   => 'GP Limit Dates',
+				'gp-read-only/gp-read-only.php'       => 'GP Read Only',
+				'gp-copy-cat/gp-copy-cat.php'         => 'GP Copy Cat',
+				'gp-terms-of-service/gp-terms-of-service.php' => 'GP Terms of Service',
+			),
+			'forms_flow'           => array(
+				'gp-reload-form/gp-reload-form.php'   => 'GP Reload Form',
+				'gp-multi-page-navigation/gp-multi-page-navigation.php' => 'GP Multi-Page Navigation',
+				'gp-preview-submission/gp-preview-submission.php' => 'GP Preview Submission',
+				'gp-submit-to-access/gp-submit-to-access.php' => 'GP Submit to Access',
+				'gp-easy-passthrough/gp-easy-passthrough.php' => 'GP Easy Passthrough',
+				'gp-post-content-merge-tags/gp-post-content-merge-tags.php' => 'GP Post Content Merge Tags',
+				'gp-auto-login/gp-auto-login.php'     => 'GP Auto Login',
+			),
+			'forms_files'          => array(
+				'gp-file-renamer/gp-file-renamer.php' => 'GP File Renamer',
+				'gp-media-library/gp-media-library.php' => 'GP Media Library',
+			),
 			'seo_404_monitor'      => array(
 				'redirection/redirection.php'         => 'Redirection',
 				'404-to-301/404-to-301.php'           => '404 to 301',

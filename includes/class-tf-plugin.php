@@ -27,6 +27,7 @@ class TF_Plugin {
 			'backup'    => __( 'Backup & Migration', 'terra-firma' ),
 			'ai'        => __( 'AI & Agents', 'terra-firma' ),
 			'store'     => __( 'WooCommerce', 'terra-firma' ),
+			'forms'     => __( 'Gravity Forms', 'terra-firma' ),
 		);
 	}
 

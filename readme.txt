@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.25.0
+Stable tag: 0.26.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,14 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.26.0 =
+* New Gravity Forms category with four modules that bring popular form add-ons into Terra Firma.
+* Form Limits & Spam Protection: cap submissions in total or per user, IP or email over a day, week, month, year or all time; reject email domains that can't receive mail, throwaway addresses and common typos; block words, emails and IPs; optionally don't keep entries at all.
+* Form Field Extras: unique reference numbers, minimum/maximum words, limits on ticked boxes, earliest/latest and blocked dates, read-only fields, copy values between fields, scroll-to-accept terms, shuffled choices and auto-growing paragraph boxes.
+* Form Flow & Content: reset forms after sending, clickable page steps, review pages with merge tags, content locked until a form is sent ([tf_gated]), answers carried into later forms, entry details on thank-you pages ([tf_entry]) and auto-login after registration.
+* Form File Uploads: rename uploaded files from the visitor's answers and copy uploads into the Media Library.
+* Page cache: visitors with unlocked or carried-over form content, or a chosen currency, now always get fresh pages (also in the Apache and Nginx rules).
 
 = 0.25.0 =
 * Multi-currency: price a product in its own currency (e.g. affiliate products in euros) or give simple products fixed prices per currency; set the symbol position and decimals for each currency.

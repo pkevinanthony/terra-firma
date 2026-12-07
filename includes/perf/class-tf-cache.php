@@ -608,7 +608,7 @@ class TF_Cache {
 
 	public static function nginx_rules() {
 		$path    = self::cache_url_path();
-		$cookies = 'wordpress_logged_in|wp-postpass_|comment_author_|woocommerce_items_in_cart|wp_woocommerce_session_|woocommerce_cart_hash|tf_site_pass';
+		$cookies = 'wordpress_logged_in|wp-postpass_|comment_author_|woocommerce_items_in_cart|wp_woocommerce_session_|woocommerce_cart_hash|tf_site_pass|tf_currency|tf_gate_|tf_ep_';
 		return "# Terra Firma page cache — serve cached pages straight from Nginx.\n"
 			. "# Put this inside your server { } block, before the existing location / { }.\n"
 			. "set \$tf_cache_file \"\";\n"
@@ -647,7 +647,7 @@ class TF_Cache {
 			'RewriteCond %{REQUEST_METHOD} GET',
 			'RewriteCond %{QUERY_STRING} ^$',
 			'RewriteCond %{HTTP:X-TF-Preload} ^$',
-			'RewriteCond %{HTTP:Cookie} !(wordpress_logged_in|wp-postpass_|comment_author_|woocommerce_items_in_cart|wp_woocommerce_session_|woocommerce_cart_hash|tf_site_pass) [NC]',
+			'RewriteCond %{HTTP:Cookie} !(wordpress_logged_in|wp-postpass_|comment_author_|woocommerce_items_in_cart|wp_woocommerce_session_|woocommerce_cart_hash|tf_site_pass|tf_currency|tf_gate_|tf_ep_) [NC]',
 			'RewriteCond %{HTTP_USER_AGENT} ' . ( TF_Settings::get_value( self::MOD, 'mobile', false ) ? '!(Mobile|Android|Silk/|Kindle|BlackBerry|Opera\ Mini|Opera\ Mobi|iPhone|iPod) [NC]' : '.*' ),
 			'RewriteCond %{DOCUMENT_ROOT}' . $path . '/%{HTTP_HOST}%{REQUEST_URI}/index%{ENV:TF_HTTPS}.html -f',
 			'RewriteRule ^(.*)$ ' . $path . '/%{HTTP_HOST}%{REQUEST_URI}/index%{ENV:TF_HTTPS}.html [L]',

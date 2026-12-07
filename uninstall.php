@@ -34,6 +34,9 @@ $GLOBALS['wpdb']->query( "DROP TABLE IF EXISTS {$GLOBALS['wpdb']->prefix}tf_cart
 wp_clear_scheduled_hook( 'tf_404_prune' );
 $GLOBALS['wpdb']->query( "DROP TABLE IF EXISTS {$GLOBALS['wpdb']->prefix}tf_404_log" ); // phpcs:ignore WordPress.DB
 // SEO titles and descriptions stored on posts (_tf_seo_*) are kept so they aren't lost by accident.
+$GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->options} WHERE option_name LIKE 'tf\\_gf\\_limit\\_log\\_%' OR option_name LIKE '\\_transient\\_tf\\_mx\\_%' OR option_name LIKE '\\_transient\\_timeout\\_tf\\_mx\\_%'" ); // phpcs:ignore WordPress.DB
+$GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->usermeta} WHERE meta_key LIKE 'tf\\_gate\\_%'" ); // phpcs:ignore WordPress.DB
+// Gravity Forms unique-ID counters (tf_gf_uid_*) are kept so reference numbers never repeat if the plugin comes back.
 delete_option( 'tf_custom_presets' );
 delete_option( 'tf_flush_rewrites' );
 delete_option( 'tf_backup_dir' ); // Backup files themselves are left in uploads so nothing is lost.
