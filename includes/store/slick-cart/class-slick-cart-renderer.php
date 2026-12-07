@@ -61,12 +61,13 @@ class Slick_Cart_Renderer {
 	/** Threshold: setting value, or the lowest free-shipping minimum in your zones. */
 	public static function free_shipping_threshold() {
 		$setting = Slick_Cart_Settings::get( 'free_shipping_amount' );
+		// Amounts are stored in the store currency; tf_currency_convert shows them in the shopper's.
 		if ( '' !== $setting && null !== $setting ) {
-			return (float) $setting;
+			return (float) apply_filters( 'tf_currency_convert', (float) $setting );
 		}
 		$cached = get_transient( 'slick_cart_fs_threshold' );
 		if ( is_array( $cached ) ) {
-			return (float) $cached['min'];
+			return (float) apply_filters( 'tf_currency_convert', (float) $cached['min'] );
 		}
 		$min    = 0;
 		$ignore = false;
@@ -81,7 +82,10 @@ class Slick_Cart_Renderer {
 					continue;
 				}
 				$req = $method->get_option( 'requires' );
-				$amt = (float) $method->get_option( 'min_amount' );
+				if ( empty( $method->instance_settings ) && is_callable( array( $method, 'init_instance_settings' ) ) ) {
+					$method->init_instance_settings();
+				}
+				$amt = (float) ( $method->instance_settings['min_amount'] ?? $method->get_option( 'min_amount' ) ); // Raw store-currency value.
 				if ( in_array( $req, array( 'min_amount', 'either', 'both' ), true ) && $amt > 0 && ( ! $min || $amt < $min ) ) {
 					$min    = $amt;
 					$ignore = 'yes' === $method->get_option( 'ignore_discounts' );
@@ -89,7 +93,7 @@ class Slick_Cart_Renderer {
 			}
 		}
 		set_transient( 'slick_cart_fs_threshold', array( 'min' => $min, 'ignore_discounts' => $ignore ), HOUR_IN_SECONDS );
-		return (float) $min;
+		return (float) apply_filters( 'tf_currency_convert', (float) $min );
 	}
 
 	private static function shipping_bar() {

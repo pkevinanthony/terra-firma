@@ -89,6 +89,7 @@ class TF_Mod_Store_Checkout extends TF_Store_Module {
 			array( 'key' => 'qty_min', 'type' => 'number', 'label' => __( 'Minimum per product (0 = none)', 'terra-firma' ), 'default' => 0, 'min' => 0, 'max' => 100000 ),
 			array( 'key' => 'qty_max', 'type' => 'number', 'label' => __( 'Maximum per product (0 = none)', 'terra-firma' ), 'default' => 0, 'min' => 0, 'max' => 100000 ),
 			array( 'key' => 'qty_step', 'type' => 'number', 'label' => __( 'Sold in multiples of (1 = any amount)', 'terra-firma' ), 'default' => 1, 'min' => 1, 'max' => 10000 ),
+			array( 'key' => 'qty_lifetime', 'type' => 'number', 'label' => __( 'Most one customer can ever buy of a product (0 = no limit)', 'terra-firma' ), 'default' => 0, 'min' => 0, 'max' => 100000, 'description' => __( 'Counts their earlier paid orders. Applies to logged-in customers and to the email used at checkout.', 'terra-firma' ) ),
 			array( 'key' => 'qty_per_product', 'type' => 'checkbox', 'label' => __( 'Show min / max / multiple boxes on each product', 'terra-firma' ), 'default' => true ),
 
 			array( 'key' => 's_coupon_roles', 'type' => 'section', 'label' => __( 'Coupons by role', 'terra-firma' ) ),
@@ -184,6 +185,7 @@ class TF_Mod_Store_Checkout extends TF_Store_Module {
 		add_filter( 'woocommerce_quantity_input_args', array( $this, 'qty_args' ), 20, 2 );
 		add_filter( 'woocommerce_available_variation', array( $this, 'qty_variation' ), 20, 3 );
 		add_action( 'woocommerce_check_cart_items', array( $this, 'qty_check' ) );
+		add_action( 'woocommerce_after_checkout_validation', array( $this, 'lifetime_checkout' ), 20, 2 );
 		add_filter( 'woocommerce_add_to_cart_validation', array( $this, 'qty_add_check' ), 20, 3 );
 		add_filter( 'woocommerce_store_api_product_quantity_minimum', array( $this, 'qty_store_min' ), 20, 2 );
 		add_filter( 'woocommerce_store_api_product_quantity_maximum', array( $this, 'qty_store_max' ), 20, 2 );
@@ -365,7 +367,7 @@ class TF_Mod_Store_Checkout extends TF_Store_Module {
 		if ( null !== $below && (float) $cart->get_subtotal() >= $below ) {
 			return;
 		}
-		$amount = $fee[1] ? round( $base * $fee[0] / 100, wc_get_price_decimals() ) : $fee[0];
+		$amount = $fee[1] ? round( $base * $fee[0] / 100, wc_get_price_decimals() ) : (float) apply_filters( 'tf_currency_convert', $fee[0] );
 		if ( $amount > 0 ) {
 			$cart->add_fee( (string) $this->get( 'fee_name', '' ), $amount, (bool) $this->get( 'fee_taxable', false ) );
 		}
@@ -417,7 +419,7 @@ class TF_Mod_Store_Checkout extends TF_Store_Module {
 		$fees = array();
 		foreach ( $cart->get_cart() as $item ) {
 			$id     = (int) $item['product_id'];
-			$amount = (float) get_post_meta( $id, '_tf_product_fee', true );
+			$amount = (float) apply_filters( 'tf_currency_convert', (float) get_post_meta( $id, '_tf_product_fee', true ) );
 			if ( $amount <= 0 ) {
 				continue;
 			}
@@ -441,6 +443,7 @@ class TF_Mod_Store_Checkout extends TF_Store_Module {
 			'_tf_qty_min'  => __( 'Minimum quantity', 'terra-firma' ),
 			'_tf_qty_max'  => __( 'Maximum quantity', 'terra-firma' ),
 			'_tf_qty_step' => __( 'Sold in multiples of', 'terra-firma' ),
+			'_tf_qty_life' => __( 'Most per customer, ever', 'terra-firma' ),
 		) as $key => $label ) {
 			woocommerce_wp_text_input(
 				array(
@@ -457,7 +460,7 @@ class TF_Mod_Store_Checkout extends TF_Store_Module {
 
 	public function qty_save( $product ) {
 		// phpcs:disable WordPress.Security.NonceVerification -- WooCommerce checks the product form nonce.
-		foreach ( array( '_tf_qty_min', '_tf_qty_max', '_tf_qty_step' ) as $key ) {
+		foreach ( array( '_tf_qty_min', '_tf_qty_max', '_tf_qty_step', '_tf_qty_life' ) as $key ) {
 			if ( isset( $_POST[ $key ] ) ) {
 				$v = sanitize_text_field( wp_unslash( $_POST[ $key ] ) );
 				$product->update_meta_data( $key, '' === $v ? '' : (string) absint( $v ) );
@@ -537,9 +540,85 @@ class TF_Mod_Store_Checkout extends TF_Store_Module {
 		return '';
 	}
 
+	private function lifetime_limit( $product ) {
+		$id = $product->get_parent_id() ? $product->get_parent_id() : $product->get_id();
+		$v  = get_post_meta( $id, '_tf_qty_life', true );
+		return '' !== (string) $v ? (int) $v : (int) $this->get( 'qty_lifetime', 0 );
+	}
+
+	/** Units of a product (by parent ID) already bought by a customer or email. */
+	private function bought( $product_id, $customer_id, $email = '' ) {
+		static $cache = array();
+		$key = $product_id . '|' . $customer_id . '|' . $email;
+		if ( isset( $cache[ $key ] ) ) {
+			return $cache[ $key ];
+		}
+		$args = array(
+			'status' => wc_get_is_paid_statuses(),
+			'limit'  => 500,
+			'type'   => 'shop_order',
+		);
+		if ( $customer_id ) {
+			$args['customer_id'] = $customer_id;
+		} elseif ( $email ) {
+			$args['billing_email'] = $email;
+		} else {
+			return 0;
+		}
+		$n = 0;
+		foreach ( wc_get_orders( $args ) as $o ) {
+			foreach ( $o->get_items() as $item ) {
+				if ( (int) $item->get_product_id() === (int) $product_id ) {
+					$n += (int) $item->get_quantity() - abs( (int) $o->get_qty_refunded_for_item( $item->get_id() ) );
+				}
+			}
+		}
+		$cache[ $key ] = $n;
+		return $n;
+	}
+
+	/** Lifetime-limit message for cart items, or ''. */
+	private function lifetime_problem( $customer_id, $email = '' ) {
+		$per = array();
+		foreach ( WC()->cart->get_cart() as $item ) {
+			$per[ (int) $item['product_id'] ] = ( $per[ (int) $item['product_id'] ] ?? 0 ) + (int) $item['quantity'];
+		}
+		foreach ( $per as $pid => $qty ) {
+			$p     = wc_get_product( $pid );
+			$limit = $p ? $this->lifetime_limit( $p ) : 0;
+			if ( $limit > 0 ) {
+				$left = max( 0, $limit - $this->bought( $pid, $customer_id, $email ) );
+				if ( $qty > $left ) {
+					return $left
+						/* translators: 1: product, 2: number */
+						? sprintf( __( 'You can buy %2$d more of %1$s.', 'terra-firma' ), $p->get_name(), $left )
+						/* translators: %s: product */
+						: sprintf( __( 'You’ve already bought the most of %s that one customer can.', 'terra-firma' ), $p->get_name() );
+				}
+			}
+		}
+		return '';
+	}
+
+	public function lifetime_checkout( $data, $errors ) {
+		if ( is_user_logged_in() || empty( $data['billing_email'] ) ) {
+			return;
+		}
+		$msg = $this->lifetime_problem( 0, sanitize_email( $data['billing_email'] ) );
+		if ( $msg ) {
+			$errors->add( 'tf_lifetime', esc_html( $msg ) );
+		}
+	}
+
 	public function qty_check() {
 		if ( ! WC()->cart ) {
 			return;
+		}
+		if ( is_user_logged_in() ) {
+			$msg = $this->lifetime_problem( get_current_user_id() );
+			if ( $msg ) {
+				wc_add_notice( esc_html( $msg ), 'error' );
+			}
 		}
 		foreach ( WC()->cart->get_cart() as $item ) {
 			if ( ! $item['data'] instanceof WC_Product ) {

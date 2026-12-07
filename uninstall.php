@@ -24,6 +24,9 @@ delete_option( 'tf_carts_db' );
 delete_option( 'tf_cart_unsub' );
 delete_option( 'tf_restricted_products' );
 wp_clear_scheduled_hook( 'tf_preorders_release' );
+delete_option( 'tf_currency_rates' );
+wp_clear_scheduled_hook( 'tf_currency_rates_update' );
+wp_clear_scheduled_hook( 'tf_fbt_rebuild' );
 wp_clear_scheduled_hook( 'tf_abandoned_cart_cron' );
 $GLOBALS['wpdb']->query( "DROP TABLE IF EXISTS {$GLOBALS['wpdb']->prefix}tf_carts" ); // phpcs:ignore WordPress.DB
 wp_clear_scheduled_hook( 'tf_404_prune' );

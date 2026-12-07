@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.23.0
+Stable tag: 0.24.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,14 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.24.0 =
+* New Multi-currency module: shoppers see and pay in their own currency, chosen automatically by country or with a switcher ([tf_currency_switcher] or a floating one). Prices, shipping, free-shipping minimums, coupons, fees and Terra Firma thresholds convert using daily European Central Bank rates (plus an optional margin) or your own fixed rates, with rounding to whole numbers, .99 or .95. Page Cache skips visitors who picked a currency.
+* New EU VAT Number module: a VAT number field in the classic and block checkouts, checked live with the EU's VIES service; valid cross-border B2B orders have VAT removed (reverse charge), with the number and a reverse-charge line on the order, emails and Terra Firma invoices.
+* New Frequently Bought Together module: product plus suggestions (cross-sells and products customers bought together, rebuilt nightly) with a combined price and one "Add selected to cart" button.
+* New Email Verification for New Accounts module (Login): new customers confirm their email before they can log in, with resend links and a "Mark email confirmed" action in the Users list.
+* Cart & Checkout: the most one customer can ever buy of a product (store-wide or per product), counting their earlier paid orders.
+* Slick Cart's free-shipping bar follows the shopper's currency.
 
 = 0.23.0 =
 * New Product Add-ons & Input Fields module: tick boxes, dropdowns and text fields on products, free or with a price — for every product, a category, or one product (Product data → Add-ons). Choices show in the cart, on the order and in emails, with a running options total.

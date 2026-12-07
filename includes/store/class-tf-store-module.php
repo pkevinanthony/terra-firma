@@ -54,6 +54,7 @@ abstract class TF_Store_Module extends TF_Module {
 			return null;
 		}
 		$v = function_exists( 'wc_format_decimal' ) ? wc_format_decimal( $v ) : $v;
-		return is_numeric( $v ) ? (float) $v : null;
+		// Thresholds are entered in the store currency; compare them in the shopper's.
+		return is_numeric( $v ) ? (float) apply_filters( 'tf_currency_convert', (float) $v ) : null;
 	}
 }

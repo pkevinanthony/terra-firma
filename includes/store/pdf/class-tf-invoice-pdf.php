@@ -163,8 +163,10 @@ class TF_Invoice_PDF {
 		$colw    = ( $pdf->width() - 2 * $m - 20 ) / 2;
 		$billing = self::plain( str_replace( array( '<br/>', '<br>', '<br />' ), "\n", (string) $order->get_formatted_billing_address() ) );
 		$ship    = $order->has_shipping_address() ? self::plain( str_replace( array( '<br/>', '<br>', '<br />' ), "\n", (string) $order->get_formatted_shipping_address() ) ) : '';
+		$vat     = (string) $order->get_meta( '_billing_vat_number' );
+		$vat     = '' !== $vat ? $vat : (string) $order->get_meta( '_wc_other/terra-firma/vat-number' );
 		$blocks  = 'invoice' === $type
-			? array( __( 'Bill to', 'terra-firma' ) => $billing . ( $order->get_billing_email() ? "\n" . $order->get_billing_email() : '' ) . ( $order->get_billing_phone() ? "\n" . $order->get_billing_phone() : '' ) )
+			? array( __( 'Bill to', 'terra-firma' ) => $billing . ( $order->get_billing_email() ? "\n" . $order->get_billing_email() : '' ) . ( $order->get_billing_phone() ? "\n" . $order->get_billing_phone() : '' ) . ( '' !== $vat ? "\n" . __( 'VAT number', 'terra-firma' ) . ': ' . $vat : '' ) )
 			: array();
 		if ( '' !== $ship ) {
 			$blocks[ __( 'Ship to', 'terra-firma' ) ] = $ship;

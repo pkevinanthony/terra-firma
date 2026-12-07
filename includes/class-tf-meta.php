@@ -139,6 +139,20 @@ class TF_Meta {
 			'store_shipping'       => array(
 				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
 			),
+			'store_currency'       => array(
+				'woocommerce-multilingual/wpml-woocommerce.php' => 'WooCommerce Multilingual & Multicurrency',
+				'woo-multi-currency/woo-multi-currency.php' => 'CURCY Multi Currency',
+				'currency-switcher-woocommerce/currency-switcher-woocommerce.php' => 'Currency Switcher',
+				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
+			),
+			'store_eu_vat'         => array(
+				'woocommerce-eu-vat-number/woocommerce-eu-vat-number.php' => 'EU VAT Number',
+				'eu-vat-for-woocommerce/eu-vat-for-woocommerce.php' => 'EU/UK VAT for WooCommerce',
+				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
+			),
+			'store_fbt'            => array(
+				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
+			),
 			'seo_404_monitor'      => array(
 				'redirection/redirection.php'         => 'Redirection',
 				'404-to-301/404-to-301.php'           => '404 to 301',

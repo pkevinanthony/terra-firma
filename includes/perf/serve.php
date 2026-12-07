@@ -78,7 +78,7 @@ if ( ! function_exists( 'tf_cache_dir' ) ) {
 
 		// Cookies that mean "this visitor sees something personal".
 		$cookie_prefixes = array_merge(
-			array( 'wordpress_logged_in', 'wp-postpass_', 'comment_author_', 'woocommerce_items_in_cart', 'wp_woocommerce_session_', 'woocommerce_cart_hash', 'edd_items_in_cart', 'tf_site_pass', 'wordpress_no_cache' ),
+			array( 'wordpress_logged_in', 'wp-postpass_', 'comment_author_', 'woocommerce_items_in_cart', 'wp_woocommerce_session_', 'woocommerce_cart_hash', 'edd_items_in_cart', 'tf_site_pass', 'tf_currency', 'wordpress_no_cache' ),
 			isset( $cfg['cookies'] ) ? (array) $cfg['cookies'] : array()
 		);
 		foreach ( array_keys( $_COOKIE ) as $name ) {
