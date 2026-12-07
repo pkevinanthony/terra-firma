@@ -110,6 +110,14 @@ class TF_Meta {
 			'store_my_account'     => array(
 				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
 			),
+			'store_invoices'       => array(
+				'woocommerce-pdf-invoices-packing-slips/woocommerce-pdf-invoices-packingslips.php' => 'PDF Invoices & Packing Slips',
+				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
+			),
+			'store_abandoned_cart' => array(
+				'woo-cart-abandonment-recovery/woo-cart-abandonment-recovery.php' => 'Cart Abandonment Recovery',
+				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
+			),
 			'seo_404_monitor'      => array(
 				'redirection/redirection.php'         => 'Redirection',
 				'404-to-301/404-to-301.php'           => '404 to 301',

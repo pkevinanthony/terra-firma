@@ -19,6 +19,11 @@ delete_option( 'tf_indexnow_log' );
 delete_option( 'tf_404_db' );
 delete_transient( 'slick_cart_fs_threshold' );
 delete_option( 'tf_order_seq' );
+delete_option( 'tf_invoice_seq' );
+delete_option( 'tf_carts_db' );
+delete_option( 'tf_cart_unsub' );
+wp_clear_scheduled_hook( 'tf_abandoned_cart_cron' );
+$GLOBALS['wpdb']->query( "DROP TABLE IF EXISTS {$GLOBALS['wpdb']->prefix}tf_carts" ); // phpcs:ignore WordPress.DB
 wp_clear_scheduled_hook( 'tf_404_prune' );
 $GLOBALS['wpdb']->query( "DROP TABLE IF EXISTS {$GLOBALS['wpdb']->prefix}tf_404_log" ); // phpcs:ignore WordPress.DB
 // SEO titles and descriptions stored on posts (_tf_seo_*) are kept so they aren't lost by accident.
