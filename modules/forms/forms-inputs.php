@@ -53,6 +53,7 @@ class TF_Mod_Forms_Inputs extends TF_Forms_Module {
 		TF_GF::field_setting( 'tfSearchable', array( 'label' => __( 'Searchable list (Terra Firma)', 'terra-firma' ), 'type' => 'checkbox', 'types' => array( 'select', 'multiselect' ) ) );
 		TF_GF::field_setting( 'tfSlider', array( 'label' => __( 'Show as a slider (uses the field’s range) (Terra Firma)', 'terra-firma' ), 'type' => 'checkbox', 'types' => array( 'number', 'quantity' ) ) );
 		TF_GF::field_setting( 'tfStep', array( 'label' => __( 'Slider step', 'terra-firma' ), 'type' => 'number', 'types' => array( 'number', 'quantity' ), 'placeholder' => '1' ) );
+		TF_GF::field_setting( 'tfQrScan', array( 'label' => __( 'Add a “Scan” button for QR codes and barcodes (Terra Firma)', 'terra-firma' ), 'type' => 'checkbox', 'types' => array( 'text', 'number', 'textarea' ), 'help' => __( 'Uses the phone or laptop camera. Works in Chrome, Edge and Android browsers; the button stays hidden where the browser can’t read codes.', 'terra-firma' ) ) );
 		TF_GF::field_setting( 'tfListRowsFrom', array( 'label' => __( 'Number of rows follows field ID (Terra Firma)', 'terra-firma' ), 'type' => 'number', 'types' => array( 'list' ) ) );
 		TF_GF::field_setting(
 			'tfShowWhen',
@@ -170,6 +171,9 @@ class TF_Mod_Forms_Inputs extends TF_Forms_Module {
 		if ( in_array( $field->type, array( 'select', 'multiselect' ), true ) && TF_GF::prop( $field, 'tfSearchable' ) ) {
 			$content = preg_replace( '/<select\b/i', '<select data-tf-search="1"', $content, 1 );
 		}
+		if ( in_array( $field->type, array( 'text', 'number', 'textarea' ), true ) && TF_GF::prop( $field, 'tfQrScan' ) ) {
+			$content = preg_replace( '/<(input|textarea)\b(?![^>]*type=[\'"]hidden)/i', '<$1 data-tf-qr="1"', $content, 1 );
+		}
 		if ( in_array( $field->type, array( 'number', 'quantity' ), true ) && TF_GF::prop( $field, 'tfSlider' ) ) {
 			$min  = is_numeric( $field->rangeMin ) ? (float) $field->rangeMin : 0;
 			$max  = is_numeric( $field->rangeMax ) ? (float) $field->rangeMax : 100;
@@ -225,6 +229,9 @@ class TF_Mod_Forms_Inputs extends TF_Forms_Module {
 			if ( TF_GF::prop( $f, 'tfSlider' ) ) {
 				$need['slider'] = true;
 			}
+			if ( TF_GF::prop( $f, 'tfQrScan' ) ) {
+				$need['qr'] = true;
+			}
 		}
 		if ( $cfg['rules'] || $cfg['lists'] ) {
 			TF_GF::expr_asset();
@@ -254,6 +261,10 @@ class TF_Mod_Forms_Inputs extends TF_Forms_Module {
 		}
 		if ( ! empty( $need['slider'] ) ) {
 			TF_GF::asset( 'tf-gf-slider', "(function(){function upd(r){var o=r.nextElementSibling;if(o&&o.classList.contains('tf-slider-out')){o.textContent=r.value;}}function scan(){document.querySelectorAll('[data-tf-slider]').forEach(upd);}document.addEventListener('input',function(e){if(e.target.hasAttribute&&e.target.hasAttribute('data-tf-slider')){upd(e.target);}});scan();if(window.jQuery){jQuery(document).on('gform_post_render',scan);}})();" );
+		}
+		if ( ! empty( $need['qr'] ) ) {
+			TF_GF::asset( 'tf-gf-qr-cfg', 'window.tfGfQr=' . wp_json_encode( array( 'scan' => __( 'Scan', 'terra-firma' ), 'close' => __( 'Close', 'terra-firma' ), 'aim' => __( 'Point the camera at the code', 'terra-firma' ), 'denied' => __( 'The camera couldn’t be opened. Check the browser’s camera permission.', 'terra-firma' ) ) ) . ';' );
+			TF_GF::asset( 'tf-gf-qr', self::qr_js() );
 		}
 		if ( $need ) {
 			TF_GF::asset( 'tf-gf-inputs-css', self::css(), 'css' );
@@ -379,12 +390,29 @@ function scan(){document.querySelectorAll('select[data-tf-search]').forEach(setu
 JS;
 	}
 
+	private static function qr_js() {
+		return <<<'JS'
+(function(){var T=window.tfGfQr||{};if(!('BarcodeDetector' in window)||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){return;}
+var det=null;try{det=new BarcodeDetector();}catch(e){return;}
+function scan(inp){var d=document.createElement('dialog');d.className='tf-qr';d.innerHTML='<p class="tf-qr__aim"></p><video playsinline muted></video><p class="tf-qr__err" hidden></p><button type="button" class="tf-qr__close"></button>';
+d.querySelector('.tf-qr__aim').textContent=T.aim;d.querySelector('.tf-qr__close').textContent=T.close;document.body.appendChild(d);d.showModal();var v=d.querySelector('video'),stream=null,done=false,timer;
+function stop(){done=true;clearTimeout(timer);if(stream){stream.getTracks().forEach(function(t){t.stop();});}if(d.open){d.close();}d.remove();}
+d.querySelector('.tf-qr__close').addEventListener('click',stop);d.addEventListener('cancel',stop);
+navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(s){stream=s;v.srcObject=s;return v.play();}).then(function(){(function tick(){if(done){return;}
+det.detect(v).then(function(codes){if(codes&&codes.length&&codes[0].rawValue){inp.value=codes[0].rawValue;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));stop();inp.focus();}else{timer=setTimeout(tick,250);}}).catch(function(){timer=setTimeout(tick,400);});})();})
+.catch(function(){var e=d.querySelector('.tf-qr__err');e.textContent=T.denied;e.hidden=false;});}
+function setup(inp){if(inp.tfQr){return;}inp.tfQr=1;var b=document.createElement('button');b.type='button';b.className='tf-qr-btn';b.textContent=T.scan;b.addEventListener('click',function(){scan(inp);});inp.insertAdjacentElement('afterend',b);}
+function scanAll(){document.querySelectorAll('[data-tf-qr]').forEach(setup);}scanAll();if(window.jQuery){jQuery(document).on('gform_post_render',scanAll);}})();
+JS;
+	}
+
 	private static function css() {
 		return '.tf-phone{display:flex;gap:6px}.tf-phone .tf-phone-cc{max-width:42%;flex:0 0 auto}.tf-phone input{flex:1 1 auto;min-width:0}'
 			. '.tf-addr-list,.tf-search-list{position:absolute;z-index:50;top:100%;left:0;right:0;margin:2px 0 0;padding:4px 0;list-style:none;background:#fff;border:1px solid #c3c4c7;border-radius:4px;box-shadow:0 4px 12px rgba(0,0,0,.12);max-height:260px;overflow:auto}'
 			. '.tf-addr-list li,.tf-search-list li{padding:6px 10px;cursor:pointer;margin:0}.tf-addr-list li.is-active,.tf-search-list li.is-active,.tf-addr-list li:hover,.tf-search-list li:hover{background:#f0f4ff}.tf-search-list li.is-selected{font-weight:600}.tf-search-none{opacity:.6;cursor:default}'
 			. '.tf-search{position:relative;display:flex;flex-wrap:wrap;gap:4px;align-items:center;border:1px solid #c3c4c7;border-radius:4px;padding:3px 6px;background:#fff}.tf-search .tf-search-input{flex:1 1 120px;border:0!important;box-shadow:none!important;outline:0;padding:4px!important;min-width:80px;background:transparent}'
 			. '.tf-search-chips{display:contents}.tf-chip{border:0;background:#eef2f7;border-radius:12px;padding:2px 8px;font-size:.9em;cursor:pointer}.tf-search-native{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important}'
+			. '.tf-qr-btn{margin-top:6px;padding:6px 12px;border:1px solid #c3c4c7;border-radius:4px;background:#fff;cursor:pointer}.tf-qr{border:0;border-radius:10px;padding:16px;max-width:min(520px,94vw)}.tf-qr video{width:100%;border-radius:6px;background:#000}.tf-qr__close{margin-top:10px;padding:6px 14px;cursor:pointer}.tf-qr__err{color:#b32d2e}'
 			. 'input[data-tf-slider]{width:100%}.tf-slider-out{display:inline-block;margin-top:4px;font-weight:600}';
 	}
 

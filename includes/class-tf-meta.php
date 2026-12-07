@@ -197,6 +197,7 @@ class TF_Meta {
 				'gp-advanced-select/gp-advanced-select.php' => 'GP Advanced Select',
 				'gp-auto-list-field/gp-auto-list-field.php' => 'GP Auto List Field',
 				'gp-advanced-conditional-logic/gp-advanced-conditional-logic.php' => 'GP Advanced Conditional Logic',
+				'gp-qr-code/gp-qr-code.php'           => 'GP QR Code',
 			),
 			'forms_notify'         => array(
 				'gp-notification-scheduler/gp-notification-scheduler.php' => 'GP Notification Scheduler',
@@ -207,6 +208,9 @@ class TF_Meta {
 				'delta-form-reports/delta-form-reports.php' => 'Delta Form Reports',
 				'gf-live-reports/gf-live-reports.php' => 'GF Live Reports',
 				'gravityview/gravityview.php'         => 'GravityView',
+			),
+			'forms_populate'       => array(
+				'gp-populate-anything/gp-populate-anything.php' => 'GP Populate Anything',
 			),
 			'seo_404_monitor'      => array(
 				'redirection/redirection.php'         => 'Redirection',
