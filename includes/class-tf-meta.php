@@ -75,6 +75,24 @@ class TF_Meta {
 				'slick-cart/slick-cart.php'           => 'Slick Cart (stand-alone)',
 				'side-cart-woocommerce/xoo-wsc-main.php' => 'Side Cart WooCommerce',
 			),
+			'store_labels'         => array(
+				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
+			),
+			'store_product_display' => array(
+				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
+			),
+			'store_catalog'        => array(
+				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
+			),
+			'store_checkout'       => array(
+				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
+				'woo-checkout-field-editor-pro/checkout-form-designer.php' => 'Checkout Field Editor',
+			),
+			'store_orders'         => array(
+				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
+				'woocommerce-sequential-order-numbers/woocommerce-sequential-order-numbers.php' => 'Sequential Order Numbers',
+				'custom-order-numbers-for-woocommerce/custom-order-numbers-for-woocommerce.php' => 'Custom Order Numbers',
+			),
 			'seo_404_monitor'      => array(
 				'redirection/redirection.php'         => 'Redirection',
 				'404-to-301/404-to-301.php'           => '404 to 301',

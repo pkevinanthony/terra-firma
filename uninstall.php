@@ -18,6 +18,7 @@ delete_option( 'tf_indexnow_key' );
 delete_option( 'tf_indexnow_log' );
 delete_option( 'tf_404_db' );
 delete_transient( 'slick_cart_fs_threshold' );
+delete_option( 'tf_order_seq' );
 wp_clear_scheduled_hook( 'tf_404_prune' );
 $GLOBALS['wpdb']->query( "DROP TABLE IF EXISTS {$GLOBALS['wpdb']->prefix}tf_404_log" ); // phpcs:ignore WordPress.DB
 // SEO titles and descriptions stored on posts (_tf_seo_*) are kept so they aren't lost by accident.

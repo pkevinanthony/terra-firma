@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.19.0
+Stable tag: 0.20.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,14 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.20.0 =
+* Five new WooCommerce modules, covering the most-used parts of Booster for WooCommerce:
+* Price & Button Labels: add-to-cart text by product type and page (and when the product is already in the cart), "Call for price" for products without a price, a label for free products, text before or after prices, "From $X" for variable products, and the "Proceed to checkout" and "Place order" buttons.
+* Product Display: sale badges that show the % or amount off, an RRP / "Was" price with the saving, your own stock wording, "X sold" counts, extra product tabs for every product, a category or a single product, renamed or hidden tabs, and how many related products and upsells show.
+* Shop Catalog: products per page with a picker for shoppers, columns, extra sorting options (Name, SKU, In stock first) or none at all, catalogue mode, members-only buying and prices, where shoppers go after adding to the cart, and hiding the quantity box.
+* Cart & Checkout: an "Empty cart" button, coupons that apply from a link (even before anything is in the cart), a minimum order amount, a fixed or percentage fee (or a small-order fee), free shipping that hides the paid rates, notes on the cart, checkout and thank-you pages, and checkout fields you can hide, relabel or make optional or required.
+* Orders: order-number prefixes and suffixes (with the date), optional gap-free sequential numbers that order search and order tracking understand, automatic completion of paid virtual orders, and your own order statuses with colours and bulk actions.
 
 = 0.19.0 =
 * New WooCommerce category with the Slick Cart module (formerly a separate plugin): a Shopify-style slide-out cart with free-shipping progress, recommendations, discount codes and a big checkout button; product pages with a swipe gallery, colour swatches, "Buy it now", delivery estimate, details accordion, "Pairs well with" and a sticky add-to-cart bar; and five "Slick Shop" Elementor widgets.
