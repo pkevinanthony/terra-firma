@@ -199,7 +199,7 @@ class TF_2FA_Admin {
 			.tfw-note{background:#f6f7f7;border-radius:10px;padding:12px 14px;font-size:13px;color:#3c434a;margin-top:16px}.tfw-note.is-warn{background:#fcf9e8}
 			.tfw-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px 18px;margin-top:14px}.tfw-fields label{display:block;font-weight:600;font-size:13px;margin-bottom:4px}.tfw-fields input,.tfw-fields select,.tfw-panel textarea{width:100%;min-height:38px;border-radius:8px}
 			.tfw-twilio{border:1px dashed #c3c4c7;border-radius:12px;padding:16px;margin-top:14px}.tfw-twilio[hidden]{display:none}
-			.tfw-foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px}.tfw-review dt{font-weight:600;margin-top:12px}.tfw-review dd{margin:2px 0 0;color:#3c434a}
+			.tfw-foot{display:flex;align-items:center;gap:10px;margin-top:18px}.tfw-foot [hidden]{display:none!important}.tfw-foot .tfw-next,.tfw-foot .tfw-launch{margin-left:auto}.tfw-review dt{font-weight:600;margin-top:12px}.tfw-review dd{margin:2px 0 0;color:#3c434a}
 			.tfw-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.tfw-stat{background:#fff;border:1px solid #e2e4e7;border-radius:12px;padding:16px}.tfw-stat b{display:block;font-size:28px;line-height:1.1}.tfw-stat span{color:#646970;font-size:13px}
 			.tfw-bar{height:8px;border-radius:999px;background:#f0f0f1;overflow:hidden;margin:4px 0 18px}.tfw-bar i{display:block;height:100%;background:#2e7d4f}
 			.tfw-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e2e4e7;border-radius:12px;overflow:hidden}.tfw-table th,.tfw-table td{text-align:left;padding:11px 14px;border-bottom:1px solid #f0f0f1;font-size:13.5px;vertical-align:middle}.tfw-table th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#646970}
@@ -337,7 +337,6 @@ class TF_2FA_Admin {
 
 				<div class="tfw-foot">
 					<button type="button" class="tf-btn tfw-prev" hidden><?php esc_html_e( '← Back', 'terra-firma' ); ?></button>
-					<span></span>
 					<button type="button" class="tf-btn tf-btn-primary tfw-next"><?php esc_html_e( 'Next →', 'terra-firma' ); ?></button>
 					<button type="submit" class="tf-btn tf-btn-primary tfw-launch" hidden><?php echo $launched ? esc_html__( 'Save changes', 'terra-firma' ) : esc_html__( 'Launch', 'terra-firma' ); ?></button>
 				</div>

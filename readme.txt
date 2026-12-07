@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.13.0
+Stable tag: 0.13.1
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,9 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.13.1 =
+* Two-factor wizard: Back and Launch buttons only show on the steps where they belong.
 
 = 0.13.0 =
 * New: Two-factor rollout wizard (Terra Firma → Two-factor). Pick which staff roles must use two-step sign-in, which ways to get a code, a start date and how many days people have, and the announcement email. Then follow progress per person, send reminders, reset a lost phone, or give a 24-hour pass to anyone locked out.
