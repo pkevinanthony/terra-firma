@@ -396,7 +396,7 @@ class TF_SEO_Admin {
 			} );
 		} );
 		</script>
-		<style>.tf-seo-pill.is-good{background:#E6F0EA;color:#1F4C37}.tf-seo-pill.is-ok{background:#FCF3E3;color:#7A4708}.tf-seo-pill.is-bad{background:#FBEAE8;color:#8C1D18}</style>
+		<style>.tf-seo-pill.is-good{background:#E3EEEC;color:#245C59}.tf-seo-pill.is-ok{background:#FCF3E3;color:#7A4708}.tf-seo-pill.is-bad{background:#FBEAE8;color:#8C1D18}</style>
 		<?php
 	}
 

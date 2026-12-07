@@ -391,7 +391,7 @@ class TF_Mod_Google_Analytics extends TF_Module {
 		?>
 		<style>
 		.tf-ga-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}.tf-ga-stats div{background:#f6f7f7;border-radius:8px;padding:8px 10px}.tf-ga-stats b{display:block;font-size:20px;line-height:1.3}.tf-ga-stats small{color:#646970}.tf-ga-up{color:#1F7A4D}.tf-ga-down{color:#b32d2e}
-		.tf-ga-spark{display:flex;align-items:flex-end;gap:2px;height:44px;margin:0 0 12px}.tf-ga-spark i{flex:1;background:#2E6B4E;opacity:.75;border-radius:2px 2px 0 0;min-height:2px}
+		.tf-ga-spark{display:flex;align-items:flex-end;gap:2px;height:44px;margin:0 0 12px}.tf-ga-spark i{flex:1;background:#2F7470;opacity:.75;border-radius:2px 2px 0 0;min-height:2px}
 		.tf-ga-list{width:100%;border-collapse:collapse}.tf-ga-list td{padding:4px 0;border-top:1px solid #f0f0f1}.tf-ga-list td:last-child{text-align:right;color:#646970}
 		</style>
 		<div class="tf-ga-stats">

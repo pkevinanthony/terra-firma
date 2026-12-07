@@ -684,7 +684,7 @@ class TF_Mod_SEO_Core extends TF_Module {
 	}
 
 	public function column_css() {
-		echo '<style>.column-tf_seo{width:84px}.tf-seo-pill{display:inline-block;min-width:30px;padding:2px 8px;border-radius:10px;font-weight:600;text-align:center;font-size:12px}.tf-seo-pill.is-good{background:#E6F0EA;color:#1F4C37}.tf-seo-pill.is-ok{background:#FCF3E3;color:#7A4708}.tf-seo-pill.is-bad{background:#FBEAE8;color:#8C1D18}.tf-seo-noindex{display:block;font-size:11px;color:#8C1D18}</style>';
+		echo '<style>.column-tf_seo{width:84px}.tf-seo-pill{display:inline-block;min-width:30px;padding:2px 8px;border-radius:10px;font-weight:600;text-align:center;font-size:12px}.tf-seo-pill.is-good{background:#E3EEEC;color:#245C59}.tf-seo-pill.is-ok{background:#FCF3E3;color:#7A4708}.tf-seo-pill.is-bad{background:#FBEAE8;color:#8C1D18}.tf-seo-noindex{display:block;font-size:11px;color:#8C1D18}</style>';
 	}
 
 	/* ------------------------------------------------------------------ */

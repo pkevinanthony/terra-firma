@@ -540,7 +540,7 @@ class TF_Mail_Admin {
 		/* translators: 1: provider 2: date */
 		$line = sprintf( __( 'This test was sent through %1$s on %2$s. If you can read it, email from your site works.', 'terra-firma' ), $name, wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) );
 		$body = $html
-			? '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e5e7e5;border-radius:12px"><h2 style="margin:0 0 12px;color:#2E6B4E">' . esc_html__( 'It works!', 'terra-firma' ) . '</h2><p style="margin:0 0 12px;color:#1C1F1D;line-height:1.5">' . esc_html( $line ) . '</p><p style="margin:0;color:#7A807B;font-size:13px">— Terra Firma · ' . esc_html( home_url() ) . '</p></div>'
+			? '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e5e7e5;border-radius:12px"><h2 style="margin:0 0 12px;color:#02364B">' . esc_html__( 'It works!', 'terra-firma' ) . '</h2><p style="margin:0 0 12px;color:#1C1F1D;line-height:1.5">' . esc_html( $line ) . '</p><p style="margin:0;color:#7A807B;font-size:13px">— Terra Firma · ' . esc_html( home_url() ) . '</p></div>'
 			: $line . "\n\n— Terra Firma · " . home_url();
 		$headers = $html ? array( 'Content-Type: text/html; charset=UTF-8' ) : array( 'Content-Type: text/plain; charset=UTF-8' );
 		$before  = self::last_log_id();

@@ -49,8 +49,13 @@ class TF_Admin {
 		);
 	}
 
+	/** Monochrome mountain-and-horizon mark; WordPress recolours it to match the admin colour scheme. */
+	public static function menu_icon() {
+		return 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMCAyMCI+PHBhdGggZmlsbD0iYmxhY2siIGQ9Ik0xIDEuMDBIMTlWMS41MEgxWiBNMSAyLjA1SDE5VjIuNzVIMVogTTEgMy4zMEg5LjA1VjQuNDBMOS4xOSA0LjIwSDFaIE0xMC45NSAzLjMwVjQuNDBIMTlWNC4yMEgxMC44MVogTTEgNC44MEg4Ljc2TDcuOTMgNS45NUgxWiBNMTEuMjQgNC44MEgxOVY1Ljk1SDEyLjA3WiBNMSA2LjU1SDcuNTBMNi40OCA3Ljk1SDFaIE0xMi41MCA2LjU1SDE5VjcuOTVIMTMuNTJaIE0xIDguNjBINi4wMUw0LjgyIDEwLjI1SDFaIE0xMy45OSA4LjYwSDE5VjEwLjI1SDE1LjE4WiBNMSAxMC45MEg0LjM1TDIuOTggMTIuODBIMVogTTE1LjY1IDEwLjkwSDE5VjEyLjgwSDE3LjAyWiBNMTAuMDAgNC40MCBMNi43MSAxMS4wOCBMMTAuOTMgOC4xMSBMNS42NiAxNS4xMiBMMTEuOTQgOS43OCBMMTcuMzggMTQuNjAgTDE5LjQwIDE3LjQwIEgxOSBWMTkgSDEgVjE3LjQgSDAuNiBaIi8+PC9zdmc+';
+	}
+
 	public function menu() {
-		$this->pages[] = add_menu_page( __( 'Terra Firma', 'terra-firma' ), __( 'Terra Firma', 'terra-firma' ), 'manage_options', self::SLUG, array( $this, 'render' ), 'dashicons-admin-site-alt3', 81 );
+		$this->pages[] = add_menu_page( __( 'Terra Firma', 'terra-firma' ), __( 'Terra Firma', 'terra-firma' ), 'manage_options', self::SLUG, array( $this, 'render' ), self::menu_icon(), 81 );
 		foreach ( $this->tabs() as $slug => $label ) {
 			$this->pages[] = add_submenu_page( self::SLUG, $label . ' ‹ ' . __( 'Terra Firma', 'terra-firma' ), $label, 'manage_options', $slug, array( $this, 'render' ) );
 		}
@@ -151,7 +156,7 @@ class TF_Admin {
 		<div class="wrap tf-app">
 			<header class="tf-top">
 				<div class="tf-brand">
-					<span class="tf-logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 20l5-9 3 5 2-3 4 7"/></svg></span>
+					<span class="tf-logo" aria-hidden="true"><img src="<?php echo esc_url( TF_URL . 'assets/brand/mark.svg' ); ?>" alt="" width="44" height="44" /></span>
 					<div>
 						<h1 class="tf-h1"><?php esc_html_e( 'Terra Firma', 'terra-firma' ); ?></h1>
 						<div class="tf-muted tf-small">
@@ -347,7 +352,7 @@ class TF_Admin {
 			<section class="tf-panel tf-span-2 tf-health">
 				<svg width="104" height="104" viewBox="0 0 104 104" role="img" aria-label="<?php echo esc_attr( sprintf( /* translators: %d: score */ __( 'Site health %d out of 100', 'terra-firma' ), $score ) ); ?>">
 					<circle cx="52" cy="52" r="44" fill="none" stroke="#E6EBE6" stroke-width="10"/>
-					<circle cx="52" cy="52" r="44" fill="none" stroke="#2E6B4E" stroke-width="10" stroke-linecap="round" stroke-dasharray="<?php echo esc_attr( $dash . ' ' . round( $circ, 1 ) ); ?>" transform="rotate(-90 52 52)"/>
+					<circle cx="52" cy="52" r="44" fill="none" stroke="#EC6B29" stroke-width="10" stroke-linecap="round" stroke-dasharray="<?php echo esc_attr( $dash . ' ' . round( $circ, 1 ) ); ?>" transform="rotate(-90 52 52)"/>
 					<text x="52" y="60" text-anchor="middle" font-size="26" font-weight="700" fill="#1C1F1D"><?php echo (int) $score; ?></text>
 				</svg>
 				<div>
@@ -396,7 +401,7 @@ class TF_Admin {
 				<h2 class="tf-h3"><?php esc_html_e( 'Security checklist', 'terra-firma' ); ?></h2>
 				<?php foreach ( $checks as $c ) : ?>
 					<div class="tf-check">
-						<span class="tf-dot <?php echo $c['ok'] ? 'is-ok' : 'is-todo'; ?>"><?php echo $this->icon( $c['ok'] ? 'check' : 'alert', $c['ok'] ? '#2E6B4E' : '#9A5B0B' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+						<span class="tf-dot <?php echo $c['ok'] ? 'is-ok' : 'is-todo'; ?>"><?php echo $this->icon( $c['ok'] ? 'check' : 'alert', $c['ok'] ? '#2F7470' : '#9A5B0B' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 						<div class="tf-grow">
 							<div class="tf-strong"><?php echo esc_html( $c['label'] ); ?></div>
 							<div class="tf-muted tf-small"><?php echo esc_html( $c['detail'] ); ?></div>
@@ -671,7 +676,7 @@ class TF_Admin {
 		<div class="tf-presets">
 			<?php foreach ( $all as $key => $p ) : ?>
 				<a class="tf-preset<?php echo $key === $sel ? ' is-selected' : ''; ?>" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SLUG . '-presets&preset=' . $key ) ); ?>" <?php echo $key === $sel ? 'aria-current="true"' : ''; ?>>
-					<?php echo $this->icon( $p['icon'] ?? 'star', $key === $sel ? '#1F4C37' : '#2E6B4E', 28 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+					<?php echo $this->icon( $p['icon'] ?? 'star', $key === $sel ? '#EC6B29' : '#02364B', 28 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 					<span class="tf-preset-title"><?php echo esc_html( $p['title'] ); ?></span>
 					<span class="tf-muted tf-small"><?php echo esc_html( $p['description'] ); ?></span>
 					<span class="tf-preset-n">

@@ -1,5 +1,5 @@
 /* Terra Firma — Performance screen */
-.tf-app .tf-perf-good { color: #1F7A4D; }
+.tf-app .tf-perf-good { color: #2F7470; }
 .tf-app .tf-perf-ni { color: #9A5B0B; }
 .tf-app .tf-perf-poor { color: #B3261E; }
 .tf-app .tf-big.tf-perf-good, .tf-app .tf-big.tf-perf-ni, .tf-app .tf-big.tf-perf-poor { font-size: 22px; }
@@ -15,16 +15,16 @@
 
 .tf-psi-head { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
 .tf-psi-head h2 a { color: var(--tf-ink); text-decoration: none; word-break: break-all; }
-.tf-gauge { --c: #5B615D; width: 84px; height: 84px; border-radius: 50%; flex: none; display: grid; place-items: center;
+.tf-gauge { --c: #586A70; width: 84px; height: 84px; border-radius: 50%; flex: none; display: grid; place-items: center;
 	background: radial-gradient(closest-side, #fff 78%, transparent 80% 100%), conic-gradient(var(--c) calc(var(--v) * 1%), var(--tf-line-soft) 0); }
 .tf-gauge span { font-size: 28px; font-weight: 700; color: var(--c); }
-.tf-gauge.tf-perf-good { --c: #1F7A4D; }
+.tf-gauge.tf-perf-good { --c: #2F7470; }
 .tf-gauge.tf-perf-ni { --c: #C27A0E; }
 .tf-gauge.tf-perf-poor { --c: #B3261E; }
 
 .tf-vitals { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin-top: 18px; }
 .tf-vital { border: 1px solid var(--tf-line); border-radius: 8px; padding: 10px 12px; border-left-width: 4px; }
-.tf-vital.tf-perf-good { border-left-color: #1F7A4D; }
+.tf-vital.tf-perf-good { border-left-color: #2F7470; }
 .tf-vital.tf-perf-ni { border-left-color: #C27A0E; }
 .tf-vital.tf-perf-poor { border-left-color: #B3261E; }
 .tf-vital .tf-muted { color: var(--tf-muted); }
@@ -39,7 +39,7 @@
 .tf-ai-steps li { margin: 8px 0; }
 .tf-pill.is-high { background: #FBEAE8; color: #5E1612; }
 .tf-pill.is-medium { background: #FCF3E3; color: #7A4708; }
-.tf-pill.is-low { background: #F0F0F1; color: #5B615D; }
+.tf-pill.is-low { background: #F0F0F1; color: #586A70; }
 .tf-check form { margin: 0; }
 .tf-check code { font-size: 12px; white-space: nowrap; }
 .tf-proposal th { width: 300px; }

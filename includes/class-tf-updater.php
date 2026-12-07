@@ -95,6 +95,8 @@ class TF_Updater {
 			'package'      => $rel['package'],
 			'requires'     => '6.2',
 			'requires_php' => '7.4',
+			'icons'        => array( 'svg' => TF_URL . 'assets/brand/mark.svg' ),
+			'banners'      => array( 'low' => TF_URL . 'assets/brand/banner-772x250.jpg', 'high' => TF_URL . 'assets/brand/banner-1544x500.jpg' ),
 		);
 		// The version on disk, as WordPress just read it. TF_VERSION can be stale:
 		// during an update this request still runs the old code, and comparing with
@@ -158,6 +160,8 @@ class TF_Updater {
 			'requires_php'  => '7.4',
 			'last_updated'  => $rel['published'],
 			'download_link' => $rel['package'],
+			'banners'       => array( 'low' => TF_URL . 'assets/brand/banner-772x250.jpg', 'high' => TF_URL . 'assets/brand/banner-1544x500.jpg' ),
+			'icons'         => array( 'svg' => TF_URL . 'assets/brand/mark.svg' ),
 			'sections'      => array(
 				'description' => esc_html__( 'One modular toolkit for WordPress: speed, security, SEO, backups, email and an AI agent connection.', 'terra-firma' ),
 				'changelog'   => wp_kses_post( self::notes_html( $rel['notes'] ) . ( $rel['url'] ? '<p><a href="' . esc_url( $rel['url'] ) . '" target="_blank" rel="noopener">' . esc_html__( 'Release on GitHub', 'terra-firma' ) . '</a></p>' : '' ) ),
