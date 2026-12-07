@@ -58,6 +58,7 @@ class TF_Mail {
 					array( 'key' => 'stream', 'label' => __( 'Message stream', 'terra-firma' ), 'type' => 'text', 'placeholder' => 'outbound', 'default' => 'outbound' ),
 				),
 			),
+			'sendlayer_api' => array( 'name' => 'SendLayer', 'short' => 'SL', 'color' => '#3B37C9', 'via' => 'api', 'docs' => 'https://app.sendlayer.com/settings/api/', 'fields' => array( $key() ), 'note' => __( 'In SendLayer, open Settings → API Keys, copy the key and paste it here. Your From address must use a domain you’ve verified in SendLayer.', 'terra-firma' ) ),
 			'resend'       => array( 'name' => 'Resend', 'short' => 'R', 'color' => '#111111', 'via' => 'api', 'docs' => 'https://resend.com/api-keys', 'fields' => array( $key() ) ),
 			'amazonses'    => array(
 				'name'   => 'Amazon SES',
@@ -135,7 +136,7 @@ class TF_Mail {
 				),
 			),
 			'sendlayer'    => array(
-				'name'   => 'SendLayer',
+				'name'   => 'SendLayer (SMTP)',
 				'short'  => 'SL',
 				'color'  => '#3B37C9',
 				'via'    => 'smtp',
@@ -194,6 +195,9 @@ class TF_Mail {
 						break 2;
 					}
 				}
+			}
+			if ( '' === $url && false !== strpos( $id, '_' ) ) {
+				$url = self::logo( strtok( $id, '_' ) ); // e.g. sendlayer_api shares the SendLayer logo.
 			}
 			$cache[ $id ] = (string) apply_filters( 'terra_firma_mail_logo', $url, $id );
 		}
@@ -689,6 +693,42 @@ class TF_Mail {
 		return ! is_wp_error( $r ) && $r[0] >= 200 && $r[0] < 300 ? true : self::fail( 'resend', $r, array( 'message' ) );
 	}
 
+	private static function api_sendlayer_api( $msg ) {
+		$list = function ( $as ) {
+			return array_map( function ( $a ) { return array_filter( array( 'name' => (string) $a['name'], 'email' => $a['email'] ) ); }, $as );
+		};
+		// SendLayer accepts custom X- headers only.
+		$headers = array();
+		foreach ( $msg['headers'] as $k => $v ) {
+			if ( 0 === stripos( (string) $k, 'X-' ) ) {
+				$headers[ $k ] = (string) $v;
+			}
+		}
+		$cid  = 0;
+		$body = array_filter(
+			array(
+				'From'         => array_filter( array( 'name' => (string) $msg['from_name'], 'email' => $msg['from_email'] ) ),
+				'To'           => $list( $msg['to'] ),
+				'CC'           => $list( $msg['cc'] ),
+				'BCC'          => $list( $msg['bcc'] ),
+				'ReplyTo'      => $list( $msg['reply_to'] ),
+				'Subject'      => $msg['subject'],
+				'ContentType'  => $msg['html'] ? 'HTML' : 'Text',
+				'HTMLContent'  => $msg['html'] ? $msg['body'] : null,
+				'PlainContent' => (string) $msg['text'],
+				'Headers'      => $headers ? $headers : null,
+				'Attachments'  => array_map(
+					function ( $a ) use ( &$cid ) {
+						return array( 'Content' => self::b64( $a ), 'Type' => $a['mime'], 'Filename' => $a['name'], 'Disposition' => 'attachment', 'ContentId' => ++$cid );
+					},
+					$msg['attachments']
+				),
+			)
+		);
+		$r = self::http( 'https://console.sendlayer.com/api/v1/email', array( 'Authorization' => 'Bearer ' . self::cred( 'sendlayer_api', 'api_key' ), 'Accept' => 'application/json' ), $body );
+		return ! is_wp_error( $r ) && $r[0] >= 200 && $r[0] < 300 ? true : self::fail( 'sendlayer_api', $r, array( 'Errors.0.Message', 'errors.0.message', 'Message', 'message', 'Error', 'error' ) );
+	}
+
 	private static function api_sparkpost( $msg ) {
 		$header_to  = implode( ',', array_map( array( __CLASS__, 'fmt' ), $msg['to'] ) );
 		$recipients = array();
@@ -904,6 +944,9 @@ class TF_Mail {
 			case 'resend':
 				$r = $get( 'https://api.resend.com/domains', array( 'Authorization' => 'Bearer ' . $key ) );
 				break;
+			case 'sendlayer_api':
+				$r = $get( 'https://console.sendlayer.com/api/v1/events?StartFrom=0&RetrieveCount=1', array( 'Authorization' => 'Bearer ' . $key ) );
+				break;
 			case 'sparkpost':
 				$base = 'eu' === self::cred( 'sparkpost', 'region' ) ? 'https://api.eu.sparkpost.com' : 'https://api.sparkpost.com';
 				$r    = $get( $base . '/api/v1/account', array( 'Authorization' => $key ) );
@@ -955,6 +998,12 @@ class TF_Mail {
 				$detail = (string) $body[ $k ];
 				break;
 			}
+		}
+		if ( '' === $detail && isset( $body['Errors'][0]['Message'] ) && is_scalar( $body['Errors'][0]['Message'] ) ) {
+			$detail = (string) $body['Errors'][0]['Message']; // SendLayer
+		}
+		if ( 'sendlayer_api' === $provider && 13 === (int) ( $body['Errors'][0]['Code'] ?? 0 ) ) {
+			$code = 401;
 		}
 		if ( 'resend' === $provider && 401 === $code && false !== stripos( $detail, 'restricted' ) ) {
 			return $out( 'ok', __( 'Connected to Resend with a sending-only key. The credentials work.', 'terra-firma' ) );
