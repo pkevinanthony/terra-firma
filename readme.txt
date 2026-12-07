@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.11.1
+Stable tag: 0.11.2
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,9 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.11.2 =
+* New: "Skip stylesheets a page doesn't use" (Performance → File optimization). Page by page, Terra Firma leaves out icon packs nothing on the page uses, earlier duplicate copies of the same icon font (for example Font Awesome loaded by three plugins), and form, select-box and media-player styles on pages without those elements. A keep-list lets you force any stylesheet back.
 
 = 0.11.1 =
 * Fix: with "Delay JavaScript" on, theme code that runs when the page is ready (fade-in sections, sliders, carousels) could start before the scripts it needs had loaded, leaving sections invisible for logged-out visitors. Terra Firma now holds jQuery's ready event until every delayed script has run.

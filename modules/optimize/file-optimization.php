@@ -18,6 +18,8 @@ class TF_Mod_File_Optimization extends TF_Module {
 		return array(
 			array( 'key' => 'minify_html', 'type' => 'checkbox', 'label' => __( 'Minify HTML', 'terra-firma' ), 'default' => true ),
 			array( 'key' => 'minify_css', 'type' => 'checkbox', 'label' => __( 'Minify CSS files', 'terra-firma' ), 'default' => true ),
+			array( 'key' => 'prune_css', 'type' => 'checkbox', 'label' => __( 'Skip stylesheets a page doesn’t use (unused icon packs, duplicate Font Awesome copies, form and media-player styles)', 'terra-firma' ), 'default' => false, 'description' => __( 'Checked page by page: a stylesheet is only left out when nothing on that page uses its classes or fonts.', 'terra-firma' ) ),
+			array( 'key' => 'css_keep', 'type' => 'textarea', 'rows' => 2, 'label' => __( 'Always keep stylesheets whose URL contains', 'terra-firma' ), 'default' => '', 'placeholder' => "dashicons\nfontawesome", 'description' => __( 'Add one here if an icon or form loses its styling after a click or popup.', 'terra-firma' ) ),
 			array( 'key' => 'defer_js', 'type' => 'checkbox', 'label' => __( 'Load JavaScript deferred (don’t block rendering)', 'terra-firma' ), 'default' => true ),
 			array( 'key' => 'defer_exclude', 'type' => 'textarea', 'rows' => 3, 'label' => __( 'Don’t defer scripts whose URL contains', 'terra-firma' ), 'default' => "/jquery.min.js\n/jquery-migrate" , 'description' => __( 'jQuery is excluded by default because many inline scripts expect it immediately.', 'terra-firma' ) ),
 			array( 'key' => 'delay_js', 'type' => 'checkbox', 'label' => __( 'Delay JavaScript until the visitor interacts (scroll, tap, key, mouse)', 'terra-firma' ), 'default' => false ),
@@ -45,6 +47,9 @@ class TF_Mod_File_Optimization extends TF_Module {
 	}
 
 	public function optimize( $html ) {
+		if ( $this->get( 'prune_css', false ) && class_exists( 'TF_CSS_Prune' ) ) {
+			$html = TF_CSS_Prune::run( $html, $this->lines( 'css_keep' ) );
+		}
 		if ( $this->get( 'minify_css', true ) ) {
 			$html = $this->minify_css_links( $html );
 		}
