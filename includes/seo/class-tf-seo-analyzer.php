@@ -78,6 +78,28 @@ class TF_SEO_Analyzer {
 				/* translators: %s: percentage */
 				$add( 'kw_density', 'keyword', 5, 'pass', sprintf( __( 'Keyword density is %s%%.', 'terra-firma' ), $density ) );
 			}
+
+			$more = array_slice( array_values( array_filter( array_map( 'trim', explode( ',', mb_strtolower( (string) $d['keyword'] ) ) ), 'strlen' ) ), 1, 4 );
+			if ( $more ) {
+				$missing = array_values(
+					array_filter(
+						$more,
+						function ( $k ) use ( $lower, $title, $desc ) {
+							return false === mb_strpos( $lower, $k ) && false === mb_stripos( $title . ' ' . $desc, $k );
+						}
+					)
+				);
+				$add(
+					'kw_related',
+					'keyword',
+					3,
+					$missing ? 'warn' : 'pass',
+					$missing
+						/* translators: %s: keywords */
+						? sprintf( __( 'Related keywords not used yet: %s.', 'terra-firma' ), implode( ', ', $missing ) )
+						: __( 'All related keywords are used.', 'terra-firma' )
+				);
+			}
 		}
 
 		// --- Meta ---

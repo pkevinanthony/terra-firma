@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.17.0
+Stable tag: 0.18.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,17 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.18.0 =
+* SEO import: bring titles, descriptions, focus keywords, canonicals, noindex/nofollow, social fields, category and tag SEO and redirects over from Yoast SEO, Rank Math, All in One SEO, SEOPress and Redirection (Terra Firma → SEO → Import). The other plugin's data is only read.
+* New 404 Monitor module: logs missing pages with hit counts, last seen and where visitors came from, suggests a matching page, and redirects it in one click through the Redirect Manager.
+* Search performance: Google Search Console clicks, impressions, click rate and position, top searches, top pages, page-2 "quick wins" and a "Is this page on Google?" check — using the Google Analytics module's service-account key.
+* IndexNow: Bing, Yandex and other IndexNow engines hear about pages the moment they are published, updated or removed. Submit every page with one click.
+* Schema: complete WooCommerce product data (price, stock, SKU, GTIN, brand, reviews) plus product social tags; local business details (type, address, phone, hours, map position) with a [tf_business_info] shortcode; FAQ editor with [tf_faq] or automatic display; and Service, Product, Software, Event, Course and Video types.
+* Up to five keywords per page — the first gets the full checks, the rest are checked for use.
+* Missing image alt text is filled in automatically from the image or page title (alt text you write is never changed).
+* Link counter: internal and external links per page in the SEO column and editor, plus new audit checks for orphan pages and pages that link nowhere.
+* New AI agent tools: 404 log, Search Console data, IndexNow submissions and SEO import.
 
 = 0.17.0 =
 * New look: Terra Firma's own screens use the new brand — deep navy, horizon teal and sunset orange on warm sand — with the mountain-and-horizon mark in the header.

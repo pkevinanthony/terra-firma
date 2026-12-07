@@ -76,3 +76,11 @@
 .tf-pill.is-rejected, .tf-pill.is-reverted { background: #F0F0F1; color: #586A70; }
 .tf-code-block { background: #0E2A36; color: #E6EBE6; border-radius: 8px; padding: 14px 16px; font-family: Menlo, Consolas, monospace; font-size: 12px; white-space: pre-wrap; word-break: break-all; overflow-x: auto; }
 @media (max-width: 782px) { .tf-seo-top { flex-direction: column-reverse; } }
+
+/* Schema & FAQ tab */
+.tf-seo .tf-seo-sub { margin: 18px 0 4px; font-size: 13px; }
+.tf-seo .tf-seo-details { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 16px; }
+.tf-seo .tf-seo-detail[hidden] { display: none; }
+.tf-seo .tf-seo-faq { display: flex; flex-direction: column; gap: 10px; margin: 8px 0; }
+.tf-seo .tf-seo-faq-item { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid #dcdcde; border-radius: 6px; background: #fff; }
+.tf-seo .tf-seo-faq-del { align-self: flex-end; color: #b32d2e; }

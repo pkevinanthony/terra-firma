@@ -1401,7 +1401,7 @@ class TF_MCP_Tools {
 			array( 'needs' => $seo )
 		);
 
-		$P['tf_seo_propose'] = self::t( 'Propose SEO changes', 'Queues SEO field changes for a page (title, description, focus_keyword, canonical, noindex, nofollow, og_title, og_description, og_image, schema_type). Returns the score before → after. Low-risk fields may auto-apply if the owner allowed it; otherwise they wait for approval.', 'seo', 'write', 'edit_posts',
+		$P['tf_seo_propose'] = self::t( 'Propose SEO changes', 'Queues SEO field changes for a page (title, description, focus_keyword — up to 5 comma-separated, the first is the focus —, canonical, noindex, nofollow, og_title, og_description, og_image, schema_type: Article|BlogPosting|NewsArticle|WebPage|AboutPage|ContactPage|FAQPage|Service|Product|SoftwareApplication|Event|Course|VideoObject|none, schema_data: object with price, currency, area, category, os, start, end, location, provider, brand, sku, video_url, video_date, faq_show, faq: array of {q, a}). Returns the score before → after. Low-risk fields may auto-apply if the owner allowed it; otherwise they wait for approval.', 'seo', 'write', 'edit_posts',
 			array( 'post_id' => $I + array( 'required' => true ), 'changes' => $OBJ + array( 'required' => true ), 'reason' => $S + array( 'required' => true ) ),
 			function ( $a ) {
 				return TF_Plugin::instance()->module( 'seo_ai' )->ab_propose( $a );
@@ -1430,6 +1430,96 @@ class TF_MCP_Tools {
 					},
 					array_slice( TF_SEO_Proposals::list_by_status( (string) ( $a['status'] ?? '' ), array( 'post', 'redirect' ) ), 0, 30 )
 				);
+			},
+			array( 'needs' => $seo )
+		);
+
+		$P['tf_seo_404_log'] = self::t( '404 log', 'Missing pages visitors and crawlers hit: address, hit count, first/last seen, referrer and a suggested redirect target. Fix them with tf_seo_redirect.', 'seo', 'read', 'edit_others_posts',
+			array( 'orderby' => $S + array( 'enum' => array( 'hits', 'last_seen' ) ), 'search' => $S, 'limit' => $I ),
+			function ( $a ) {
+				TF_SEO_404::maybe_install();
+				$d = TF_SEO_404::rows( array( 'orderby' => (string) ( $a['orderby'] ?? 'hits' ), 'search' => (string) ( $a['search'] ?? '' ), 'limit' => self::int( $a, 'limit', 50, 1, 200 ) ) );
+				$d['rows'] = array_map(
+					function ( $r ) {
+						$r['suggested_target'] = TF_SEO_404::suggest( $r['url'] );
+						unset( $r['agent'] );
+						return $r;
+					},
+					$d['rows']
+				);
+				$d['stats'] = TF_SEO_404::stats();
+				return $d;
+			},
+			array(
+				'needs' => function () {
+					return TF_Settings::is_enabled( 'seo_404_monitor' ) && class_exists( 'TF_SEO_404' );
+				},
+			)
+		);
+
+		$P['tf_search_console'] = self::t( 'Google Search Console data', 'Clicks, impressions, click rate and average position from Google Search Console. Without url: site totals vs the previous period, top searches, top pages and page-2 "quick win" searches. With url: that page\'s totals and the searches it ranks for. With inspect=true and url: Google\'s index status for the page (indexed?, last crawl, Google\'s canonical, rich results).', 'seo', 'read', 'edit_others_posts',
+			array( 'days' => $I + array( 'description' => '7–90, default 28' ), 'url' => $S, 'inspect' => $B ),
+			function ( $a ) {
+				try {
+					if ( ! empty( $a['url'] ) && ! empty( $a['inspect'] ) ) {
+						return TF_GSC::inspect( (string) $a['url'] );
+					}
+					if ( ! empty( $a['url'] ) ) {
+						return TF_GSC::page( (string) $a['url'], (int) ( $a['days'] ?? 28 ) );
+					}
+					return TF_GSC::report( (int) ( $a['days'] ?? 28 ) );
+				} catch ( Exception $e ) {
+					return new WP_Error( 'tf_gsc', $e->getMessage() );
+				}
+			},
+			array(
+				'needs' => function () use ( $seo ) {
+					return $seo() && class_exists( 'TF_GSC' ) && TF_GSC::ready();
+				},
+			)
+		);
+
+		$P['tf_indexnow_submit'] = self::t( 'Submit pages to IndexNow', 'Tells Bing, Yandex and other IndexNow engines that these URLs changed (new, updated or deleted pages). Published pages are already submitted automatically.', 'seo', 'write', 'manage_options',
+			array( 'urls' => $ARR + array( 'required' => true ) ),
+			function ( $a ) {
+				$home = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+				$urls = array_values(
+					array_filter(
+						(array) $a['urls'],
+						function ( $u ) use ( $home ) {
+							return strtolower( (string) wp_parse_url( $u, PHP_URL_HOST ) ) === strtolower( $home );
+						}
+					)
+				);
+				return TF_IndexNow::submit( $urls, true );
+			},
+			array(
+				'needs' => function () use ( $seo ) {
+					return $seo() && class_exists( 'TF_IndexNow' ) && TF_SEO::setting( 'indexnow', true );
+				},
+			)
+		);
+
+		$P['tf_seo_import'] = self::t( 'Import SEO data from another plugin', 'Without source: what Yoast SEO, Rank Math, All in One SEO, SEOPress and Redirection have stored on this site. With source: copies titles, descriptions, keywords, canonicals, robots settings, social fields, term SEO and redirects into Terra Firma (the source data is only read).', 'seo', 'write', 'manage_options',
+			array( 'source' => $S + array( 'enum' => array( 'yoast', 'rankmath', 'aioseo', 'seopress', 'redirection' ) ), 'overwrite' => $B ),
+			function ( $a ) {
+				require_once TF_DIR . 'includes/seo/class-tf-seo-import.php';
+				if ( empty( $a['source'] ) ) {
+					return TF_SEO_Import::detect();
+				}
+				$sum    = array( 'posts' => 0, 'terms' => 0, 'redirects' => 0, 'skipped' => 0 );
+				$offset = 0;
+				for ( $i = 0; $i < 200; $i++ ) {
+					$r = TF_SEO_Import::run( (string) $a['source'], $offset, ! empty( $a['overwrite'] ) );
+					foreach ( $sum as $k => $v ) {
+						$sum[ $k ] += (int) ( $r[ $k ] ?? 0 );
+					}
+					$offset = $r['offset'];
+					if ( $r['done'] ) {
+						break;
+					}
+				}
+				return $sum + array( 'done' => true );
 			},
 			array( 'needs' => $seo )
 		);

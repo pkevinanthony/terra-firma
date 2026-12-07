@@ -24,7 +24,46 @@ class TF_SEO {
 			'og_description' => '_tf_seo_og_desc',
 			'og_image'       => '_tf_seo_og_image',
 			'schema_type'    => '_tf_seo_schema',
+			'schema_data'    => '_tf_seo_schema_data',
+			'faq'            => '_tf_seo_faq',
 		);
+	}
+
+	/** Extra details some schema types need. key => array( label, input type, types it applies to ). */
+	public static function schema_details() {
+		return array(
+			'price'      => array( __( 'Price', 'terra-firma' ), 'text', array( 'Service', 'SoftwareApplication', 'Event', 'Course', 'Product' ) ),
+			'currency'   => array( __( 'Currency (e.g. USD)', 'terra-firma' ), 'text', array( 'Service', 'SoftwareApplication', 'Event', 'Course', 'Product' ) ),
+			'area'       => array( __( 'Area served', 'terra-firma' ), 'text', array( 'Service' ) ),
+			'category'   => array( __( 'App category (e.g. BusinessApplication)', 'terra-firma' ), 'text', array( 'SoftwareApplication' ) ),
+			'os'         => array( __( 'Operating system', 'terra-firma' ), 'text', array( 'SoftwareApplication' ) ),
+			'start'      => array( __( 'Starts', 'terra-firma' ), 'datetime-local', array( 'Event' ) ),
+			'end'        => array( __( 'Ends', 'terra-firma' ), 'datetime-local', array( 'Event' ) ),
+			'location'   => array( __( 'Venue name and address, or “Online”', 'terra-firma' ), 'text', array( 'Event' ) ),
+			'provider'   => array( __( 'Provider (school or company)', 'terra-firma' ), 'text', array( 'Course' ) ),
+			'brand'      => array( __( 'Brand', 'terra-firma' ), 'text', array( 'Product' ) ),
+			'sku'        => array( __( 'SKU', 'terra-firma' ), 'text', array( 'Product' ) ),
+			'video_url'  => array( __( 'Video URL (YouTube or file)', 'terra-firma' ), 'url', array( 'VideoObject' ) ),
+			'video_date' => array( __( 'Upload date', 'terra-firma' ), 'date', array( 'VideoObject' ) ),
+		);
+	}
+
+	/** Keywords as a list: the focus keyword first, then up to four more. */
+	public static function keywords( $post_id ) {
+		$all = array_values( array_filter( array_map( 'trim', explode( ',', self::get( $post_id, 'focus_keyword' ) ) ), 'strlen' ) );
+		return array_slice( $all, 0, 5 );
+	}
+
+	/** Decoded FAQ items: list of array( q, a ). */
+	public static function faq( $post_id ) {
+		$v = json_decode( self::get( $post_id, 'faq' ), true );
+		return is_array( $v ) ? $v : array();
+	}
+
+	/** Decoded schema details. */
+	public static function schema_data_for( $post_id ) {
+		$v = json_decode( self::get( $post_id, 'schema_data' ), true );
+		return is_array( $v ) ? $v : array();
 	}
 
 	public static function schema_types() {
@@ -36,6 +75,13 @@ class TF_SEO {
 			'WebPage'     => __( 'Web page', 'terra-firma' ),
 			'AboutPage'   => __( 'About page', 'terra-firma' ),
 			'ContactPage' => __( 'Contact page', 'terra-firma' ),
+			'FAQPage'     => __( 'FAQ page', 'terra-firma' ),
+			'Service'     => __( 'Service', 'terra-firma' ),
+			'Product'     => __( 'Product', 'terra-firma' ),
+			'SoftwareApplication' => __( 'Software or app', 'terra-firma' ),
+			'Event'       => __( 'Event', 'terra-firma' ),
+			'Course'      => __( 'Course', 'terra-firma' ),
+			'VideoObject' => __( 'Video', 'terra-firma' ),
 			'none'        => __( 'No schema', 'terra-firma' ),
 		);
 	}
@@ -76,6 +122,32 @@ class TF_SEO {
 			case 'description':
 			case 'og_description':
 				return sanitize_textarea_field( (string) $value );
+			case 'focus_keyword':
+				$kws = array_slice( array_values( array_filter( array_map( 'trim', explode( ',', sanitize_text_field( (string) $value ) ) ), 'strlen' ) ), 0, 5 );
+				return implode( ', ', $kws );
+			case 'faq':
+				$items = is_string( $value ) ? json_decode( $value, true ) : $value;
+				$out   = array();
+				foreach ( (array) $items as $it ) {
+					$q = sanitize_text_field( (string) ( $it['q'] ?? '' ) );
+					$a = wp_kses_post( (string) ( $it['a'] ?? '' ) );
+					if ( '' !== $q && '' !== trim( wp_strip_all_tags( $a ) ) ) {
+						$out[] = array( 'q' => $q, 'a' => $a );
+					}
+				}
+				return $out ? wp_json_encode( array_slice( $out, 0, 30 ) ) : '';
+			case 'schema_data':
+				$d   = is_string( $value ) ? json_decode( $value, true ) : $value;
+				$out = array();
+				if ( ! empty( $d['faq_show'] ) ) {
+					$out['faq_show'] = '1';
+				}
+				foreach ( array_keys( self::schema_details() ) as $k ) {
+					if ( isset( $d[ $k ] ) && '' !== trim( (string) $d[ $k ] ) ) {
+						$out[ $k ] = in_array( $k, array( 'video_url' ), true ) ? esc_url_raw( trim( (string) $d[ $k ] ) ) : sanitize_text_field( (string) $d[ $k ] );
+					}
+				}
+				return $out ? wp_json_encode( $out ) : '';
 			default:
 				return sanitize_text_field( (string) $value );
 		}

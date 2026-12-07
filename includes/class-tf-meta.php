@@ -71,6 +71,10 @@ class TF_Meta {
 				'seo-by-rank-math/rank-math.php'      => 'Rank Math',
 				'wordpress-seo-premium/wp-seo-premium.php' => 'Yoast SEO Premium',
 			),
+			'seo_404_monitor'      => array(
+				'redirection/redirection.php'         => 'Redirection',
+				'404-to-301/404-to-301.php'           => '404 to 301',
+			),
 			'code_snippets'        => array(
 				'code-snippets/code-snippets.php'     => 'Code Snippets',
 				'insert-headers-and-footers/ihaf.php' => 'WPCode',

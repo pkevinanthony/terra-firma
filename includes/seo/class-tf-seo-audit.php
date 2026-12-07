@@ -23,6 +23,8 @@ class TF_SEO_Audit {
 			'low_score'             => array( __( 'Low content score (under 50)', 'terra-firma' ), 'bad', __( 'Open the page to see which checks fail.', 'terra-firma' ) ),
 			'thin_content'          => array( __( 'Thin content (under 300 words)', 'terra-firma' ), 'ok', __( 'Short pages rarely rank unless they’re meant to.', 'terra-firma' ) ),
 			'missing_alt'           => array( __( 'Images missing alt text', 'terra-firma' ), 'ok', __( 'Alt text helps image search and accessibility.', 'terra-firma' ) ),
+			'orphan'                => array( __( 'Orphan pages (no internal links point here)', 'terra-firma' ), 'ok', __( 'No link in another page’s content points here (menus don’t count). Link to them from related pages.', 'terra-firma' ) ),
+			'no_internal_links'     => array( __( 'Pages that link to no other page', 'terra-firma' ), 'ok', __( 'Point readers to related pages on your site.', 'terra-firma' ) ),
 			'noindex'               => array( __( 'Hidden from search (noindex)', 'terra-firma' ), 'info', __( 'Check these are meant to be hidden.', 'terra-firma' ) ),
 		);
 	}
@@ -62,6 +64,7 @@ class TF_SEO_Audit {
 		$titles = array();
 		$descs  = array();
 		$sum    = 0;
+		$indexed = array();
 
 		foreach ( $ids as $id ) {
 			$post = get_post( $id );
@@ -69,6 +72,7 @@ class TF_SEO_Audit {
 				continue;
 			}
 			$res   = TF_SEO_Analyzer::for_post( $post );
+			$lnk   = class_exists( 'TF_SEO_Links' ) ? TF_SEO_Links::update( $post ) : null;
 			$sum  += $res['score'];
 			$title = TF_SEO::title_for_post( $post );
 			$desc  = TF_SEO::get( $id, 'description' );
@@ -99,9 +103,22 @@ class TF_SEO_Audit {
 			if ( ( $res['stats']['images_missing_alt'] ?? 0 ) > 0 ) {
 				$issues['missing_alt'][] = $id;
 			}
+			if ( $lnk && empty( $lnk['to'] ) ) {
+				$issues['no_internal_links'][] = $id;
+			}
+			$indexed[] = $id;
 			$titles[ mb_strtolower( $title ) ][] = $id;
 			if ( '' !== $desc ) {
 				$descs[ mb_strtolower( $desc ) ][] = $id;
+			}
+		}
+		if ( class_exists( 'TF_SEO_Links' ) ) {
+			$in    = TF_SEO_Links::rebuild_incoming( $ids );
+			$front = (int) get_option( 'page_on_front' );
+			foreach ( $indexed as $id ) {
+				if ( empty( $in[ $id ] ) && $id !== $front ) {
+					$issues['orphan'][] = $id;
+				}
 			}
 		}
 		foreach ( $titles as $group ) {

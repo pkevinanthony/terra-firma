@@ -12,6 +12,13 @@ delete_option( 'tf_columns_seen' );
 delete_option( 'tf_history' );
 delete_option( 'tf_seo_audit' );
 delete_option( 'tf_seo_proposals' );
+delete_option( 'tf_seo_inlinks' );
+delete_option( 'tf_seo_import_state' );
+delete_option( 'tf_indexnow_key' );
+delete_option( 'tf_indexnow_log' );
+delete_option( 'tf_404_db' );
+wp_clear_scheduled_hook( 'tf_404_prune' );
+$GLOBALS['wpdb']->query( "DROP TABLE IF EXISTS {$GLOBALS['wpdb']->prefix}tf_404_log" ); // phpcs:ignore WordPress.DB
 // SEO titles and descriptions stored on posts (_tf_seo_*) are kept so they aren't lost by accident.
 delete_option( 'tf_custom_presets' );
 delete_option( 'tf_flush_rewrites' );

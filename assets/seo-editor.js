@@ -106,6 +106,11 @@
 			} else {
 				add( 'kw_density', 5, 'pass', 'Keyword density is ' + density + '%.' );
 			}
+			var more = d.keyword.toLowerCase().split( ',' ).map( function ( k ) { return k.trim(); } ).filter( Boolean ).slice( 1, 5 );
+			if ( more.length ) {
+				var missing = more.filter( function ( k ) { return lower.indexOf( k ) === -1 && ( title + ' ' + desc ).toLowerCase().indexOf( k ) === -1; } );
+				add( 'kw_related', 3, missing.length ? 'warn' : 'pass', missing.length ? 'Related keywords not used yet: ' + missing.join( ', ' ) + '.' : 'All related keywords are used.' );
+			}
 		}
 
 		if ( tl < 30 ) {

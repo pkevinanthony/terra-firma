@@ -20,6 +20,16 @@ class TF_GA {
 		);
 	}
 
+	/** A valid service-account key is saved (Search Console only needs this). */
+	public static function has_account() {
+		return is_array( self::account( self::settings()['key'] ) );
+	}
+
+	public static function client_email() {
+		$a = self::account( self::settings()['key'] );
+		return $a ? (string) $a['client_email'] : '';
+	}
+
 	/** Reports are set up: a property ID and a valid service-account key. */
 	public static function reports_ready() {
 		$s = self::settings();
@@ -41,13 +51,13 @@ class TF_GA {
 	}
 
 	/** An access token, cached until shortly before it expires. */
-	private static function token() {
+	public static function token( $scope = self::SCOPE ) {
 		$s   = self::settings();
 		$acc = self::account( $s['key'] );
 		if ( ! $acc ) {
 			throw new RuntimeException( __( 'The service-account key isn’t valid JSON from Google Cloud.', 'terra-firma' ) );
 		}
-		$cache = 'tf_ga_token_' . md5( $acc['client_email'] );
+		$cache = 'tf_ga_token_' . md5( $acc['client_email'] . '|' . $scope );
 		$tok   = get_transient( $cache );
 		if ( $tok ) {
 			return $tok;
@@ -58,7 +68,7 @@ class TF_GA {
 		$now    = time();
 		$aud    = (string) ( $acc['token_uri'] ?? 'https://oauth2.googleapis.com/token' );
 		$header = self::b64( wp_json_encode( array( 'alg' => 'RS256', 'typ' => 'JWT' ) ) );
-		$claims = self::b64( wp_json_encode( array( 'iss' => $acc['client_email'], 'scope' => self::SCOPE, 'aud' => $aud, 'iat' => $now, 'exp' => $now + 3600 ) ) );
+		$claims = self::b64( wp_json_encode( array( 'iss' => $acc['client_email'], 'scope' => $scope, 'aud' => $aud, 'iat' => $now, 'exp' => $now + 3600 ) ) );
 		$sig    = '';
 		$pkey   = openssl_pkey_get_private( $acc['private_key'] );
 		if ( ! $pkey || ! openssl_sign( $header . '.' . $claims, $sig, $pkey, OPENSSL_ALGO_SHA256 ) ) {
