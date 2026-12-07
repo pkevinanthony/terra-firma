@@ -35,6 +35,7 @@ class TF_Mod_MemberPress_Emails extends TF_Module {
 			array( 'key' => 'background', 'type' => 'color', 'label' => __( 'Background colour (Warm design)', 'terra-firma' ), 'default' => '#f6f3ee' ),
 			array( 'key' => 'staff_color', 'type' => 'color', 'label' => __( 'Staff notice colour', 'terra-firma' ), 'default' => '#7a6a5c' ),
 			array( 'key' => 'heading_font', 'type' => 'select', 'label' => __( 'Headings', 'terra-firma' ), 'default' => 'serif', 'options' => array( 'serif' => __( 'Elegant serif (Cormorant Garamond, then Georgia)', 'terra-firma' ), 'sans' => __( 'Clean sans-serif', 'terra-firma' ) ) ),
+			array( 'key' => 'login_url', 'type' => 'url', 'label' => __( 'Member login page address', 'terra-firma' ), 'default' => '', 'placeholder' => self::mp_login_url(), 'description' => __( 'Blank uses the login page set in MemberPress → Settings → Pages. Fill this in to send members somewhere else; it replaces the login link in every MemberPress email.', 'terra-firma' ) ),
 			array( 'key' => 'staff_label', 'type' => 'text', 'label' => __( 'Label on staff notices', 'terra-firma' ), 'default' => __( 'Team notification', 'terra-firma' ) ),
 			array( 'key' => 'footer', 'type' => 'textarea', 'rows' => 3, 'label' => __( 'Footer for member emails', 'terra-firma' ), 'default' => '{tagline}', 'description' => __( 'You can use {site}, {tagline} and {url}. MemberPress’s own links (privacy policy, unsubscribe) are added underneath.', 'terra-firma' ) ),
 		);
@@ -64,6 +65,10 @@ class TF_Mod_MemberPress_Emails extends TF_Module {
 
 	public static function remember( $values, $email = null ) {
 		self::$current = is_object( $email ) ? get_class( $email ) : '';
+		$own           = trim( (string) TF_Settings::get_value( 'memberpress_emails', 'login_url', '' ) );
+		if ( '' !== $own && is_array( $values ) && array_key_exists( 'login_page', $values ) ) {
+			$values['login_page'] = esc_url_raw( $own );
+		}
 		return $values;
 	}
 
@@ -331,8 +336,14 @@ class TF_Mod_MemberPress_Emails extends TF_Module {
 	/* Preview + test send                                                 */
 	/* ------------------------------------------------------------------ */
 
-	/** The member login page set in MemberPress (Settings → Pages), else WordPress's own. */
+	/** The member login page: the address set here, else MemberPress's (Settings → Pages), else WordPress's. */
 	public static function login_url() {
+		$own = trim( (string) TF_Settings::get_value( 'memberpress_emails', 'login_url', '' ) );
+		return '' !== $own ? $own : self::mp_login_url();
+	}
+
+	/** The login page MemberPress itself uses. */
+	public static function mp_login_url() {
 		if ( class_exists( 'MeprOptions' ) ) {
 			$o = MeprOptions::fetch();
 			if ( ! empty( $o->login_page_id ) && method_exists( $o, 'login_page_url' ) ) {
