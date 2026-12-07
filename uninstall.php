@@ -40,6 +40,13 @@ delete_option( 'tf_gf_bulk_job' );
 delete_option( 'tf_gf_unsub' );
 wp_clear_scheduled_hook( 'tf_gf_bulk_email' );
 wp_unschedule_hook( 'tf_gf_scheduled_notification' ); // Scheduled notifications are dropped with the plugin.
+foreach ( array( 'rows', 'values', 'views', 'shares' ) as $tf_fr_t ) {
+	$GLOBALS['wpdb']->query( "DROP TABLE IF EXISTS {$GLOBALS['wpdb']->prefix}tf_fr_{$tf_fr_t}" ); // phpcs:ignore WordPress.DB
+}
+foreach ( array( 'tf_fr_db_version', 'tf_fr_indexed_forms', 'tf_fr_rewrite_version', 'tf_fr_branding', 'tf_fr_hub', 'tf_fr_hub_rewrite' ) as $tf_fr_o ) {
+	delete_option( $tf_fr_o );
+}
+delete_metadata( 'user', 0, 'tf_fr_last_view', '', true );
 // Gravity Forms unique-ID counters (tf_gf_uid_*) are kept so reference numbers never repeat if the plugin comes back.
 delete_option( 'tf_custom_presets' );
 delete_option( 'tf_flush_rewrites' );

@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.27.0
+Stable tag: 0.28.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,11 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.28.0 =
+* New Form Reports module (Gravity Forms): live reports with columns you pick and reorder, sorting, filters, saved views, charts and CSV/Excel export; read-only share links that update themselves, with optional Google Sheets sync; and a password-protected report hub at an easy address.
+* Everything site-specific is a setting: menu name and place, which roles can view, logo and colours, refresh intervals, row limits and the share/hub addresses. Developers get tf_fr_* filters and "wp tf reports reindex".
+* Stays off while the separate Delta Form Reports / GF Live Reports plugin is active, since they use the same addresses.
 
 = 0.27.0 =
 * Gravity Forms, phase 2: three new modules and more in Form Flow & Content.

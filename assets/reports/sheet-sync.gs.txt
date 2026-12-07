@@ -1,0 +1,222 @@
+/**
+ * Live report sync for "__NAME__"
+ *
+ * Adds new entries from the shared report to this spreadsheet as new rows,
+ * the way Zapier does. Rows already here are never changed, so you can edit,
+ * sort, highlight, add notes or add your own columns freely.
+ *
+ * - New entries go below the last row that has data in the report's columns.
+ * - Columns are matched by their header name, so you can move or insert
+ *   columns. If you rename a header, that column is added again at the end.
+ * - Deleted rows are not added back.
+ * - Changes made to an entry after it was added are not copied over.
+ *
+ * Menu: Live report > Sync now / Sync every 5 minutes / Stop automatic sync.
+ */
+var REPORT_URL = '__REPORT_URL__';
+var SHEET_NAME = 'Live report';   // Used only when the tab is first created; renaming it later is fine.
+var COPY_EXISTING = true;         // First run on an empty tab: also add entries that already exist.
+var ID_HEADER = 'Entry ID';       // How each row is tied to its entry. Keep this column.
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Live report')
+    .addItem('Sync now', 'syncLiveReport')
+    .addItem('Sync every 5 minutes', 'startAutoSync')
+    .addItem('Stop automatic sync', 'stopAutoSync')
+    .addSeparator()
+    .addItem('Sync status', 'showSyncStatus')
+    .addToUi();
+}
+
+function syncLiveReport() {
+  // One sync at a time, so overlapping runs can't add the same entry twice.
+  var lock = LockService.getDocumentLock();
+  if (!lock.tryLock(5000)) return;
+  try {
+    var props = PropertiesService.getDocumentProperties();
+    var sheet = reportSheet_(props);
+    var after = props.getProperty('tffrLastEntryId');
+    after = after === null ? firstRunStart_(sheet) : Number(after);
+
+    var started = Date.now();
+    var added = 0;
+    while (true) {
+      var data = fetchReport_(after, 500);
+      if (!data) return;
+      if (data.rows.length) {
+        appendEntries_(sheet, data.columns, data.rows);
+        after = data.rows[data.rows.length - 1].id;
+        props.setProperty('tffrLastEntryId', String(after));
+        added += data.rows.length;
+      }
+      if (!data.has_more || Date.now() - started > 240000) break;
+    }
+    props.setProperty('tffrLastEntryId', String(after));
+    props.setProperty('tffrLastSync', new Date().toISOString());
+    props.setProperty('tffrLastAdded', String(added));
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* Find the report tab by its ID, so renaming it doesn't break anything. */
+function reportSheet_(props) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var id = props.getProperty('tffrSheetId');
+  if (id !== null) {
+    var sheets = ss.getSheets();
+    for (var i = 0; i < sheets.length; i++) {
+      if (String(sheets[i].getSheetId()) === id) return sheets[i];
+    }
+  }
+  var sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+  props.setProperty('tffrSheetId', String(sheet.getSheetId()));
+  return sheet;
+}
+
+/*
+ * Where to start on the first run:
+ * - a tab that already has an Entry ID column: after the highest ID in it (no duplicates)
+ * - a tab with other data but no IDs (e.g. from the first version of this script): from now on
+ * - an empty tab: everything, if COPY_EXISTING is true
+ */
+function firstRunStart_(sheet) {
+  var lastRow = sheet.getLastRow(), lastCol = sheet.getLastColumn();
+  if (lastRow >= 1 && lastCol >= 1) {
+    var header = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    var idCol = findHeader_(header, ID_HEADER);
+    if (idCol > -1 && lastRow > 1) {
+      var ids = sheet.getRange(2, idCol + 1, lastRow - 1, 1).getValues();
+      var max = 0;
+      ids.forEach(function (r) { var n = Number(r[0]); if (n > max) max = n; });
+      if (max > 0) return max;
+    }
+    if (lastRow > 1) {
+      var latest = fetchReport_(0, 0);
+      return latest ? latest.latest_id : 0;
+    }
+  }
+  if (COPY_EXISTING) return 0;
+  var now = fetchReport_(0, 0);
+  return now ? now.latest_id : 0;
+}
+
+function fetchReport_(after, limit) {
+  var url = REPORT_URL + (REPORT_URL.indexOf('?') > -1 ? '&' : '?') + 'after=' + after + '&limit=' + limit;
+  var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+  var code = res.getResponseCode();
+  if (code === 404) {
+    stopAutoSync();
+    PropertiesService.getDocumentProperties().setProperty('tffrStopped', 'The shared link was turned off or expired on ' + new Date().toLocaleString() + '. Rows already added are kept.');
+    return null;
+  }
+  if (code !== 200) throw new Error('The report returned an error (' + code + '). The next sync will try again.');
+  return JSON.parse(res.getContentText());
+}
+
+function findHeader_(header, label) {
+  var want = String(label).trim().toLowerCase();
+  for (var i = 0; i < header.length; i++) {
+    if (String(header[i]).trim().toLowerCase() === want) return i;
+  }
+  return -1;
+}
+
+/* Add entries as new rows, putting each value under the header with the same name. */
+function appendEntries_(sheet, columns, rows) {
+  var lastCol = sheet.getLastColumn();
+  var header = lastCol ? sheet.getRange(1, 1, 1, lastCol).getValues()[0] : [];
+  var empty = header.every(function (h) { return String(h).trim() === ''; });
+  if (empty) header = [];
+
+  // Report columns, with Entry ID first unless the report already includes it.
+  var wanted = columns.map(function (c) { return { label: c.label, kind: c.kind, key: c.key }; });
+  var hasId = wanted.some(function (c) { return c.key === 'entry_id'; });
+  if (!hasId) wanted.unshift({ label: ID_HEADER, kind: 'id', key: '__id' });
+
+  var newHeaders = [];
+  wanted.forEach(function (c) {
+    c.col = findHeader_(header, c.key === 'entry_id' ? ID_HEADER : c.label);
+    if (c.col === -1 && c.key === 'entry_id') c.col = findHeader_(header, c.label);
+    if (c.col === -1) {
+      c.col = header.length;
+      header.push(c.label);
+      newHeaders.push(c);
+    }
+  });
+  if (header.length > sheet.getMaxColumns()) sheet.insertColumnsAfter(sheet.getMaxColumns(), header.length - sheet.getMaxColumns());
+  if (newHeaders.length) {
+    var first = newHeaders[0].col;
+    sheet.getRange(1, first + 1, 1, header.length - first).setValues([header.slice(first)]).setFontWeight('bold');
+    if (empty) sheet.setFrozenRows(1);
+  }
+
+  // Next free row: below the last row with anything in the report's columns,
+  // so formulas filled down in your own columns don't push entries lower.
+  var lastRow = sheet.getLastRow();
+  var start = 2;
+  if (lastRow >= 2) {
+    var width = header.length;
+    var block = sheet.getRange(1, 1, lastRow, width).getValues();
+    for (var r = lastRow - 1; r >= 1; r--) {
+      var used = wanted.some(function (c) { var v = block[r][c.col]; return v !== '' && v !== null; });
+      if (used) { start = r + 2; break; }
+    }
+  }
+
+  var needed = start + rows.length - 1;
+  if (needed > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), needed - sheet.getMaxRows());
+
+  // Write each report column as its own block, so cells in your own columns are never touched.
+  wanted.forEach(function (c, i) {
+    var values = rows.map(function (row) {
+      if (c.key === '__id') return [row.id];
+      var at = hasId ? i : i - 1;
+      return [toCell_(row.values[at], c.kind)];
+    });
+    var range = sheet.getRange(start, c.col + 1, rows.length, 1);
+    range.setValues(values);
+    if (c.kind === 'datetime') range.setNumberFormat('yyyy-mm-dd h:mm am/pm');
+  });
+}
+
+/* Dates become real dates; text that looks like a formula stays text. */
+function toCell_(v, kind) {
+  if (v === null || v === undefined) return '';
+  if (kind === 'datetime' && typeof v === 'string') {
+    var m = v.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+  }
+  if (typeof v === 'number') return v;
+  if (kind === 'number' && v !== '' && !isNaN(Number(v))) return Number(v);
+  v = String(v);
+  if (/^[=+\-@]/.test(v)) return "'" + v;
+  return v;
+}
+
+function startAutoSync() {
+  stopAutoSync();
+  PropertiesService.getDocumentProperties().deleteProperty('tffrStopped');
+  ScriptApp.newTrigger('syncLiveReport').timeBased().everyMinutes(5).create();
+  syncLiveReport();
+  SpreadsheetApp.getActiveSpreadsheet().toast('New entries will be added every 5 minutes.', 'Live report');
+}
+
+function stopAutoSync() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'syncLiveReport') ScriptApp.deleteTrigger(t);
+  });
+}
+
+function showSyncStatus() {
+  var p = PropertiesService.getDocumentProperties();
+  var on = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'syncLiveReport'; });
+  var last = p.getProperty('tffrLastSync');
+  var lines = [
+    on ? 'Automatic sync is on (every 5 minutes).' : 'Automatic sync is off. Use Live report > Sync every 5 minutes to turn it on.',
+    last ? 'Last sync: ' + new Date(last).toLocaleString() + ', ' + (p.getProperty('tffrLastAdded') || '0') + ' new entries added.' : 'Not synced yet.',
+    'Newest entry added: #' + (p.getProperty('tffrLastEntryId') || 'none')
+  ];
+  if (p.getProperty('tffrStopped')) lines.push(p.getProperty('tffrStopped'));
+  SpreadsheetApp.getUi().alert('Live report', lines.join('\n\n'), SpreadsheetApp.getUi().ButtonSet.OK);
+}

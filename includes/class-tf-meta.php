@@ -203,6 +203,11 @@ class TF_Meta {
 				'gp-email-users/gp-email-users.php'   => 'GP Email Users',
 				'gp-better-user-activation/gp-better-user-activation.php' => 'GP Better User Activation',
 			),
+			'forms_reports'        => array(
+				'delta-form-reports/delta-form-reports.php' => 'Delta Form Reports',
+				'gf-live-reports/gf-live-reports.php' => 'GF Live Reports',
+				'gravityview/gravityview.php'         => 'GravityView',
+			),
 			'seo_404_monitor'      => array(
 				'redirection/redirection.php'         => 'Redirection',
 				'404-to-301/404-to-301.php'           => '404 to 301',
