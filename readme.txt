@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.20.0
+Stable tag: 0.21.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,15 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.21.0 =
+* New Pricing module: a store-wide sale (with optional dates and categories), discounts by user role (including visitors), quantity tiers such as "buy 10+, save 15%" with a table on product pages, name-your-price products for donations and tips, and a bulk price change for all products or one category.
+* New Cost of Goods & Profit module: record each product's cost, see cost and margin in the Products list, profit on each order and in the Orders list, and a 30-day profit summary.
+* New Wishlist module: a heart button in the shop and on product pages, lists for visitors (kept in the browser and merged at login) and customers, a My Account tab and a [tf_wishlist] shortcode.
+* New My Account Page module: rename, hide or add account tabs (with content or a link) and set your own dashboard message.
+* Cart & Checkout: per-product extra fees, minimum / maximum / multiple quantities (store-wide or per product, also in the block cart), and coupons limited to certain roles.
+* Shop Catalog: product search finds SKUs, and products (and optionally variations) get a SKU automatically when saved.
+* Orders: extra Orders-list columns (items, payment method, coupons, contact) and extra recipients or a hidden copy for order emails.
 
 = 0.20.0 =
 * Five new WooCommerce modules, covering the most-used parts of Booster for WooCommerce:

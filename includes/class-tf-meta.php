@@ -93,6 +93,23 @@ class TF_Meta {
 				'woocommerce-sequential-order-numbers/woocommerce-sequential-order-numbers.php' => 'Sequential Order Numbers',
 				'custom-order-numbers-for-woocommerce/custom-order-numbers-for-woocommerce.php' => 'Custom Order Numbers',
 			),
+			'store_pricing'        => array(
+				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
+				'wholesale-prices/woocommerce-wholesale-prices.bootstrap.php' => 'Wholesale Prices',
+				'woo-discount-rules/woo-discount-rules.php' => 'Discount Rules',
+			),
+			'store_cost_of_goods'  => array(
+				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
+				'cost-of-goods-for-woocommerce/cost-of-goods-for-woocommerce.php' => 'Cost of Goods',
+			),
+			'store_wishlist'       => array(
+				'yith-woocommerce-wishlist/init.php' => 'YITH Wishlist',
+				'ti-woocommerce-wishlist/ti-woocommerce-wishlist.php' => 'TI Wishlist',
+				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
+			),
+			'store_my_account'     => array(
+				'woocommerce-jetpack/woocommerce-jetpack.php' => 'Booster for WooCommerce',
+			),
 			'seo_404_monitor'      => array(
 				'redirection/redirection.php'         => 'Redirection',
 				'404-to-301/404-to-301.php'           => '404 to 301',

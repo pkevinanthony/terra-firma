@@ -15,7 +15,7 @@ class TF_Mod_Store_Orders extends TF_Store_Module {
 	}
 
 	public function description() {
-		return __( 'Order numbers with your own prefix and suffix (and optional sequential numbering with no gaps), automatic completion of paid orders that don’t need shipping, and your own order statuses with colours.', 'terra-firma' );
+		return __( 'Order numbers with your own prefix and suffix (and optional sequential numbering with no gaps), automatic completion of paid orders that don’t need shipping, your own order statuses with colours, extra columns in the Orders list, and extra recipients or a hidden copy for order emails.', 'terra-firma' );
 	}
 
 	public function fields() {
@@ -40,6 +40,24 @@ class TF_Mod_Store_Orders extends TF_Store_Module {
 				'default' => '',
 				'description' => __( 'Applies to payments that complete online (cards, PayPal…). Bank transfer and cheque orders still wait for you.', 'terra-firma' ),
 			),
+
+			array( 'key' => 's_list', 'type' => 'section', 'label' => __( 'Orders list', 'terra-firma' ) ),
+			array(
+				'key'     => 'columns',
+				'type'    => 'multicheck',
+				'label'   => __( 'Extra columns', 'terra-firma' ),
+				'options' => array(
+					'items'    => __( 'What was ordered', 'terra-firma' ),
+					'payment'  => __( 'Payment method', 'terra-firma' ),
+					'coupons'  => __( 'Coupons used', 'terra-firma' ),
+					'customer' => __( 'Customer email & phone', 'terra-firma' ),
+				),
+				'default' => array(),
+			),
+
+			array( 'key' => 's_emails', 'type' => 'section', 'label' => __( 'Order emails', 'terra-firma' ) ),
+			array( 'key' => 'new_order_extra', 'type' => 'text', 'label' => __( 'Also send “New order” emails to (comma-separated)', 'terra-firma' ), 'default' => '' ),
+			array( 'key' => 'customer_bcc', 'type' => 'text', 'label' => __( 'Send a hidden copy (BCC) of every customer email to', 'terra-firma' ), 'default' => '', 'description' => __( 'Handy for keeping a record of what customers were sent.', 'terra-firma' ) ),
 
 			array( 'key' => 's_statuses', 'type' => 'section', 'label' => __( 'Custom order statuses', 'terra-firma' ) ),
 			array(
@@ -73,6 +91,18 @@ class TF_Mod_Store_Orders extends TF_Store_Module {
 		add_filter( 'woocommerce_order_table_search_query_meta_keys', array( $this, 'search_fields' ) );
 		add_filter( 'woocommerce_shortcode_order_tracking_order_id', array( $this, 'tracking_lookup' ) );
 
+		if ( $this->get( 'columns', array() ) ) {
+			add_filter( 'manage_edit-shop_order_columns', array( $this, 'list_columns' ), 40 );
+			add_filter( 'manage_woocommerce_page_wc-orders_columns', array( $this, 'list_columns' ), 40 );
+			add_action( 'manage_shop_order_posts_custom_column', array( $this, 'list_column_legacy' ), 10, 2 );
+			add_action( 'manage_woocommerce_page_wc-orders_custom_column', array( $this, 'list_column' ), 10, 2 );
+		}
+		if ( $this->emails( 'new_order_extra' ) ) {
+			add_filter( 'woocommerce_email_recipient_new_order', array( $this, 'new_order_recipients' ), 20 );
+		}
+		if ( $this->emails( 'customer_bcc' ) ) {
+			add_filter( 'woocommerce_email_headers', array( $this, 'bcc' ), 20, 3 );
+		}
 		if ( '' !== $this->get( 'autocomplete', '' ) ) {
 			add_filter( 'woocommerce_payment_complete_order_status', array( $this, 'autocomplete' ), 20, 3 );
 		}
@@ -215,6 +245,100 @@ class TF_Mod_Store_Orders extends TF_Store_Module {
 			}
 		}
 		return $order_id;
+	}
+
+	/* ---------------- Orders list ---------------- */
+
+	private function column_labels() {
+		return array(
+			'items'    => __( 'Items', 'terra-firma' ),
+			'payment'  => __( 'Payment', 'terra-firma' ),
+			'coupons'  => __( 'Coupons', 'terra-firma' ),
+			'customer' => __( 'Contact', 'terra-firma' ),
+		);
+	}
+
+	public function list_columns( $cols ) {
+		$labels = $this->column_labels();
+		$add    = array();
+		foreach ( (array) $this->get( 'columns', array() ) as $c ) {
+			if ( isset( $labels[ $c ] ) ) {
+				$add[ 'tf_' . $c ] = $labels[ $c ];
+			}
+		}
+		$out = array();
+		foreach ( $cols as $k => $v ) {
+			$out[ $k ] = $v;
+			if ( 'order_status' === $k ) {
+				$out += $add;
+				$add  = array();
+			}
+		}
+		return $out + $add;
+	}
+
+	public function list_column( $col, $order ) {
+		if ( 0 !== strpos( (string) $col, 'tf_' ) || ! isset( $this->column_labels()[ substr( $col, 3 ) ] ) ) {
+			return;
+		}
+		$order = $order instanceof WC_Order ? $order : wc_get_order( $order );
+		if ( ! $order ) {
+			return;
+		}
+		switch ( $col ) {
+			case 'tf_items':
+				$lines = array();
+				foreach ( $order->get_items() as $item ) {
+					$lines[] = $item->get_quantity() . ' × ' . $item->get_name();
+				}
+				$more = count( $lines ) > 3 ? ' +' . ( count( $lines ) - 3 ) : '';
+				echo esc_html( implode( ', ', array_slice( $lines, 0, 3 ) ) . $more );
+				break;
+			case 'tf_payment':
+				echo esc_html( $order->get_payment_method_title() );
+				break;
+			case 'tf_coupons':
+				echo esc_html( implode( ', ', $order->get_coupon_codes() ) );
+				break;
+			case 'tf_customer':
+				echo esc_html( $order->get_billing_email() );
+				if ( $order->get_billing_phone() ) {
+					echo '<br>' . esc_html( $order->get_billing_phone() );
+				}
+				break;
+		}
+	}
+
+	public function list_column_legacy( $col, $post_id ) {
+		$this->list_column( $col, $post_id );
+	}
+
+	/* ---------------- Emails ---------------- */
+
+	private function emails( $key ) {
+		$out = array();
+		foreach ( preg_split( '/[\s,;]+/', (string) $this->get( $key, '' ) ) as $e ) {
+			$e = sanitize_email( $e );
+			if ( $e && is_email( $e ) ) {
+				$out[] = $e;
+			}
+		}
+		return array_values( array_unique( $out ) );
+	}
+
+	public function new_order_recipients( $recipient ) {
+		$list = array_filter( array_map( 'trim', explode( ',', (string) $recipient ) ) );
+		return implode( ',', array_unique( array_merge( $list, $this->emails( 'new_order_extra' ) ) ) );
+	}
+
+	public function bcc( $headers, $email_id, $object = null ) {
+		if ( 0 !== strpos( (string) $email_id, 'customer_' ) ) {
+			return $headers;
+		}
+		foreach ( $this->emails( 'customer_bcc' ) as $e ) {
+			$headers .= 'Bcc: ' . $e . "\r\n";
+		}
+		return $headers;
 	}
 
 	/* ---------------- Auto-complete ---------------- */

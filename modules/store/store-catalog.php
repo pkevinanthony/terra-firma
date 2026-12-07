@@ -12,7 +12,7 @@ class TF_Mod_Store_Catalog extends TF_Store_Module {
 	}
 
 	public function description() {
-		return __( 'Control the shop pages: products per page (with a picker for shoppers), columns, sorting options (add “Name”, “SKU” and “In stock first”), hide add-to-cart buttons, members-only buying and prices, where shoppers go after adding to the cart, and the quantity box.', 'terra-firma' );
+		return __( 'Control the shop pages: products per page (with a picker for shoppers), columns, sorting options (add “Name”, “SKU” and “In stock first”), hide add-to-cart buttons, members-only buying and prices, where shoppers go after adding to the cart, the quantity box, SKU search and automatic SKUs.', 'terra-firma' );
 	}
 
 	private function sort_options() {
@@ -89,6 +89,22 @@ class TF_Mod_Store_Catalog extends TF_Store_Module {
 			),
 			array( 'key' => 'redirect_url', 'type' => 'url', 'label' => __( 'That page’s address', 'terra-firma' ), 'default' => '' ),
 
+			array( 'key' => 's_sku', 'type' => 'section', 'label' => __( 'SKUs', 'terra-firma' ) ),
+			array( 'key' => 'sku_search', 'type' => 'checkbox', 'label' => __( 'Let the shop search find products by SKU', 'terra-firma' ), 'default' => false ),
+			array( 'key' => 'sku_auto', 'type' => 'checkbox', 'label' => __( 'Give products without a SKU one automatically when saved', 'terra-firma' ), 'default' => false ),
+			array(
+				'key'     => 'sku_format',
+				'type'    => 'select',
+				'label'   => __( 'SKU made from', 'terra-firma' ),
+				'options' => array(
+					'id'   => __( 'Prefix + product ID (e.g. TF-123)', 'terra-firma' ),
+					'slug' => __( 'Prefix + product slug (e.g. TF-blue-mug)', 'terra-firma' ),
+				),
+				'default' => 'id',
+			),
+			array( 'key' => 'sku_prefix', 'type' => 'text', 'label' => __( 'Prefix', 'terra-firma' ), 'default' => '' ),
+			array( 'key' => 'sku_variations', 'type' => 'checkbox', 'label' => __( 'Also give variations their own SKU (parent SKU + -1, -2…)', 'terra-firma' ), 'default' => false ),
+
 			array( 'key' => 's_members', 'type' => 'section', 'label' => __( 'Members only', 'terra-firma' ) ),
 			array( 'key' => 'guests_no_buy', 'type' => 'checkbox', 'label' => __( 'Only logged-in customers can buy', 'terra-firma' ), 'default' => false ),
 			array( 'key' => 'guests_no_price', 'type' => 'checkbox', 'label' => __( 'Hide prices from visitors who aren’t logged in', 'terra-firma' ), 'default' => false ),
@@ -125,6 +141,12 @@ class TF_Mod_Store_Catalog extends TF_Store_Module {
 			add_action( 'wp_head', array( $this, 'qty_css' ) );
 		}
 
+		if ( $this->get( 'sku_search', false ) ) {
+			add_filter( 'posts_search', array( $this, 'sku_search' ), 20, 2 );
+		}
+		if ( $this->get( 'sku_auto', false ) ) {
+			add_action( 'woocommerce_after_product_object_save', array( $this, 'auto_sku' ), 20 );
+		}
 		if ( '' !== $this->get( 'redirect', '' ) ) {
 			add_filter( 'woocommerce_add_to_cart_redirect', array( $this, 'redirect_url' ), 20, 2 );
 			add_filter( 'option_woocommerce_cart_redirect_after_add', array( $this, 'force_redirect_option' ) );
@@ -248,6 +270,81 @@ class TF_Mod_Store_Catalog extends TF_Store_Module {
 		$empty_last         = 'sku' === $this->sort_column ? "( {$col} IS NULL OR {$col} = '' ) ASC, " : '';
 		$clauses['orderby'] = $empty_last . $col . " ASC, {$wpdb->posts}.menu_order ASC, {$wpdb->posts}.post_title ASC";
 		return $clauses;
+	}
+
+	/* ---------------- SKUs ---------------- */
+
+	public function sku_search( $search, $query ) {
+		global $wpdb;
+		if ( '' === $search || is_admin() || ! $query->is_main_query() || ! $query->is_search() || empty( $wpdb->wc_product_meta_lookup ) ) {
+			return $search;
+		}
+		$pt = (array) $query->get( 'post_type' );
+		if ( $pt && ! in_array( 'product', $pt, true ) && ! in_array( 'any', $pt, true ) ) {
+			return $search;
+		}
+		$term = trim( (string) $query->get( 's' ) );
+		if ( '' === $term || strlen( $term ) < 2 ) {
+			return $search;
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT l.product_id, p.post_parent FROM {$wpdb->wc_product_meta_lookup} l JOIN {$wpdb->posts} p ON p.ID = l.product_id WHERE l.sku LIKE %s LIMIT 200", '%' . $wpdb->esc_like( $term ) . '%' ) );
+		$ids  = array();
+		foreach ( (array) $rows as $r ) {
+			$ids[] = (int) ( $r->post_parent ? $r->post_parent : $r->product_id );
+		}
+		$ids = array_unique( array_filter( $ids ) );
+		if ( ! $ids ) {
+			return $search;
+		}
+		$in = implode( ',', array_map( 'intval', $ids ) );
+		return preg_replace( '/^\s*AND\s*\(/', " AND ( {$wpdb->posts}.ID IN ({$in}) OR ", $search, 1 );
+	}
+
+	private function make_sku( $product ) {
+		$prefix = (string) $this->get( 'sku_prefix', '' );
+		$core   = 'slug' === $this->get( 'sku_format', 'id' ) && $product->get_slug() ? $product->get_slug() : (string) $product->get_id();
+		return $prefix . $core;
+	}
+
+	private function try_sku( $product, $sku ) {
+		$base = $sku;
+		for ( $i = 2; $i < 50; $i++ ) {
+			if ( wc_product_has_unique_sku( $product->get_id(), $sku ) ) {
+				break;
+			}
+			$sku = $base . '-' . $i;
+		}
+		try {
+			$product->set_sku( $sku );
+			return true;
+		} catch ( Exception $e ) {
+			return false;
+		}
+	}
+
+	public function auto_sku( $product ) {
+		static $busy = false;
+		if ( $busy || ! $product instanceof WC_Product || ! $product->get_id() || in_array( $product->get_status(), array( 'auto-draft', 'trash' ), true ) ) {
+			return;
+		}
+		$busy = true;
+		if ( $product->is_type( 'variation' ) ) {
+			if ( $this->get( 'sku_variations', false ) && '' === (string) $product->get_sku( 'edit' ) ) {
+				$parent = wc_get_product( $product->get_parent_id() );
+				if ( $parent && '' !== (string) $parent->get_sku( 'edit' ) ) {
+					$pos = array_search( $product->get_id(), $parent->get_children(), true );
+					if ( $this->try_sku( $product, $parent->get_sku( 'edit' ) . '-' . ( false === $pos ? $product->get_id() : $pos + 1 ) ) ) {
+						$product->save();
+					}
+				}
+			}
+		} elseif ( '' === (string) $product->get_sku( 'edit' ) ) {
+			if ( $this->try_sku( $product, $this->make_sku( $product ) ) ) {
+				$product->save();
+			}
+		}
+		$busy = false;
 	}
 
 	/* ---------------- Buttons and members ---------------- */

@@ -13,7 +13,7 @@ class TF_Mod_Store_Checkout extends TF_Store_Module {
 	}
 
 	public function description() {
-		return __( 'Smooth out the cart and checkout: an “Empty cart” button, coupons that apply from a link, a minimum order amount, a handling or small-order fee, free shipping that hides the other rates, your own notes on the cart, checkout and thank-you pages, and checkout fields you can hide, relabel or make optional.', 'terra-firma' );
+		return __( 'Smooth out the cart and checkout: an “Empty cart” button, coupons that apply from a link, a minimum order amount, a handling or small-order fee, free shipping that hides the other rates, your own notes on the cart, checkout and thank-you pages, checkout fields you can hide, relabel or make optional, per-product fees, minimum / maximum / multiple quantities, and coupons limited to certain roles.', 'terra-firma' );
 	}
 
 	private function field_options() {
@@ -82,6 +82,17 @@ class TF_Mod_Store_Checkout extends TF_Store_Module {
 			array( 'key' => 'fee_amount', 'type' => 'text', 'label' => __( 'Amount — a number, or a percentage like 3%', 'terra-firma' ), 'default' => '', 'placeholder' => '2.50' ),
 			array( 'key' => 'fee_below', 'type' => 'text', 'label' => __( 'Only when the cart is under (blank = always) — a “small-order fee”', 'terra-firma' ), 'default' => '' ),
 			array( 'key' => 'fee_taxable', 'type' => 'checkbox', 'label' => __( 'Charge tax on the fee', 'terra-firma' ), 'default' => false ),
+
+			array( 'key' => 'product_fees', 'type' => 'checkbox', 'label' => __( 'Let products carry their own extra fee (set under Product data → General)', 'terra-firma' ), 'default' => false, 'description' => __( 'For deposits, setup or packaging fees. Added once per unit, or once per cart line.', 'terra-firma' ) ),
+
+			array( 'key' => 's_qty', 'type' => 'section', 'label' => __( 'Quantities', 'terra-firma' ), 'description' => __( 'Defaults for every product. A product can override them under Product data → Inventory.', 'terra-firma' ) ),
+			array( 'key' => 'qty_min', 'type' => 'number', 'label' => __( 'Minimum per product (0 = none)', 'terra-firma' ), 'default' => 0, 'min' => 0, 'max' => 100000 ),
+			array( 'key' => 'qty_max', 'type' => 'number', 'label' => __( 'Maximum per product (0 = none)', 'terra-firma' ), 'default' => 0, 'min' => 0, 'max' => 100000 ),
+			array( 'key' => 'qty_step', 'type' => 'number', 'label' => __( 'Sold in multiples of (1 = any amount)', 'terra-firma' ), 'default' => 1, 'min' => 1, 'max' => 10000 ),
+			array( 'key' => 'qty_per_product', 'type' => 'checkbox', 'label' => __( 'Show min / max / multiple boxes on each product', 'terra-firma' ), 'default' => true ),
+
+			array( 'key' => 's_coupon_roles', 'type' => 'section', 'label' => __( 'Coupons by role', 'terra-firma' ) ),
+			array( 'key' => 'coupon_roles', 'type' => 'checkbox', 'label' => __( 'Add “Allowed roles” to coupons (Coupon → Usage restriction)', 'terra-firma' ), 'default' => false ),
 
 			array( 'key' => 's_ship', 'type' => 'section', 'label' => __( 'Shipping', 'terra-firma' ) ),
 			array( 'key' => 'free_only', 'type' => 'checkbox', 'label' => __( 'When free shipping is available, hide the paid rates', 'terra-firma' ), 'default' => false ),
@@ -160,6 +171,27 @@ class TF_Mod_Store_Checkout extends TF_Store_Module {
 		}
 		if ( '' !== $this->get( 'fee_name', '' ) && null !== $this->fee_value() ) {
 			add_action( 'woocommerce_cart_calculate_fees', array( $this, 'add_fee' ) );
+		}
+		if ( $this->get( 'product_fees', false ) ) {
+			add_action( 'woocommerce_product_options_pricing', array( $this, 'fee_fields' ), 40 );
+			add_action( 'woocommerce_admin_process_product_object', array( $this, 'fee_save' ) );
+			add_action( 'woocommerce_cart_calculate_fees', array( $this, 'product_fees' ), 20 );
+		}
+		if ( $this->get( 'qty_per_product', true ) ) {
+			add_action( 'woocommerce_product_options_inventory_product_data', array( $this, 'qty_fields' ) );
+			add_action( 'woocommerce_admin_process_product_object', array( $this, 'qty_save' ) );
+		}
+		add_filter( 'woocommerce_quantity_input_args', array( $this, 'qty_args' ), 20, 2 );
+		add_filter( 'woocommerce_available_variation', array( $this, 'qty_variation' ), 20, 3 );
+		add_action( 'woocommerce_check_cart_items', array( $this, 'qty_check' ) );
+		add_filter( 'woocommerce_add_to_cart_validation', array( $this, 'qty_add_check' ), 20, 3 );
+		add_filter( 'woocommerce_store_api_product_quantity_minimum', array( $this, 'qty_store_min' ), 20, 2 );
+		add_filter( 'woocommerce_store_api_product_quantity_maximum', array( $this, 'qty_store_max' ), 20, 2 );
+		add_filter( 'woocommerce_store_api_product_quantity_multiple_of', array( $this, 'qty_store_step' ), 20, 2 );
+		if ( $this->get( 'coupon_roles', false ) ) {
+			add_action( 'woocommerce_coupon_options_usage_restriction', array( $this, 'coupon_field' ), 20, 2 );
+			add_action( 'woocommerce_coupon_options_save', array( $this, 'coupon_save' ), 20, 2 );
+			add_filter( 'woocommerce_coupon_is_valid', array( $this, 'coupon_valid' ), 20, 2 );
 		}
 		if ( $this->get( 'free_only', false ) ) {
 			add_filter( 'woocommerce_package_rates', array( $this, 'free_only' ), 100 );
@@ -337,6 +369,263 @@ class TF_Mod_Store_Checkout extends TF_Store_Module {
 		if ( $amount > 0 ) {
 			$cart->add_fee( (string) $this->get( 'fee_name', '' ), $amount, (bool) $this->get( 'fee_taxable', false ) );
 		}
+	}
+
+	/* ---------------- Product fees ---------------- */
+
+	public function fee_fields() {
+		woocommerce_wp_text_input(
+			array(
+				'id'          => '_tf_product_fee',
+				'label'       => __( 'Extra fee', 'terra-firma' ) . ' (' . get_woocommerce_currency_symbol() . ')',
+				'data_type'   => 'price',
+				'desc_tip'    => true,
+				'description' => __( 'Added to the cart as a separate fee when this product is bought (Terra Firma).', 'terra-firma' ),
+			)
+		);
+		woocommerce_wp_text_input(
+			array(
+				'id'    => '_tf_product_fee_name',
+				'label' => __( 'Fee name', 'terra-firma' ),
+				'placeholder' => __( 'Setup fee', 'terra-firma' ),
+			)
+		);
+		woocommerce_wp_checkbox(
+			array(
+				'id'          => '_tf_product_fee_once',
+				'label'       => __( 'Charge once per order line', 'terra-firma' ),
+				'description' => __( 'Instead of once per unit.', 'terra-firma' ),
+			)
+		);
+	}
+
+	public function fee_save( $product ) {
+		// phpcs:disable WordPress.Security.NonceVerification -- WooCommerce checks the product form nonce.
+		if ( ! isset( $_POST['_tf_product_fee'] ) ) {
+			return;
+		}
+		$product->update_meta_data( '_tf_product_fee', wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['_tf_product_fee'] ) ) ) );
+		$product->update_meta_data( '_tf_product_fee_name', sanitize_text_field( wp_unslash( $_POST['_tf_product_fee_name'] ?? '' ) ) );
+		$product->update_meta_data( '_tf_product_fee_once', ! empty( $_POST['_tf_product_fee_once'] ) ? 'yes' : 'no' );
+		// phpcs:enable
+	}
+
+	public function product_fees( $cart ) {
+		if ( is_admin() && ! wp_doing_ajax() ) {
+			return;
+		}
+		$fees = array();
+		foreach ( $cart->get_cart() as $item ) {
+			$id     = (int) $item['product_id'];
+			$amount = (float) get_post_meta( $id, '_tf_product_fee', true );
+			if ( $amount <= 0 ) {
+				continue;
+			}
+			$name = (string) get_post_meta( $id, '_tf_product_fee_name', true );
+			$name = '' !== $name ? $name : __( 'Fee', 'terra-firma' );
+			/* translators: 1: fee name, 2: product name */
+			$label = sprintf( __( '%1$s: %2$s', 'terra-firma' ), $name, get_the_title( $id ) );
+			$total = 'yes' === get_post_meta( $id, '_tf_product_fee_once', true ) ? $amount : $amount * (int) $item['quantity'];
+			$fees[ $label ] = ( $fees[ $label ] ?? 0 ) + $total;
+		}
+		foreach ( $fees as $label => $total ) {
+			$cart->add_fee( $label, $total, false );
+		}
+	}
+
+	/* ---------------- Quantities ---------------- */
+
+	public function qty_fields() {
+		echo '<div class="options_group">';
+		foreach ( array(
+			'_tf_qty_min'  => __( 'Minimum quantity', 'terra-firma' ),
+			'_tf_qty_max'  => __( 'Maximum quantity', 'terra-firma' ),
+			'_tf_qty_step' => __( 'Sold in multiples of', 'terra-firma' ),
+		) as $key => $label ) {
+			woocommerce_wp_text_input(
+				array(
+					'id'                => $key,
+					'label'             => $label,
+					'type'              => 'number',
+					'placeholder'       => __( 'Store default', 'terra-firma' ),
+					'custom_attributes' => array( 'min' => '0', 'step' => '1' ),
+				)
+			);
+		}
+		echo '</div>';
+	}
+
+	public function qty_save( $product ) {
+		// phpcs:disable WordPress.Security.NonceVerification -- WooCommerce checks the product form nonce.
+		foreach ( array( '_tf_qty_min', '_tf_qty_max', '_tf_qty_step' ) as $key ) {
+			if ( isset( $_POST[ $key ] ) ) {
+				$v = sanitize_text_field( wp_unslash( $_POST[ $key ] ) );
+				$product->update_meta_data( $key, '' === $v ? '' : (string) absint( $v ) );
+			}
+		}
+		// phpcs:enable
+	}
+
+	/** array( min, max, step ) for a product (0 = no limit). */
+	private function qty_rules( $product ) {
+		$rules = array( (int) $this->get( 'qty_min', 0 ), (int) $this->get( 'qty_max', 0 ), max( 1, (int) $this->get( 'qty_step', 1 ) ) );
+		if ( ! $product instanceof WC_Product ) {
+			return $rules;
+		}
+		$id = $product->get_parent_id() ? $product->get_parent_id() : $product->get_id();
+		foreach ( array( '_tf_qty_min', '_tf_qty_max', '_tf_qty_step' ) as $i => $key ) {
+			$v = get_post_meta( $id, $key, true );
+			if ( '' !== (string) $v ) {
+				$rules[ $i ] = 2 === $i ? max( 1, (int) $v ) : (int) $v;
+			}
+		}
+		if ( $product->is_sold_individually() ) {
+			return array( 0, 1, 1 );
+		}
+		return $rules;
+	}
+
+	public function qty_args( $args, $product ) {
+		list( $min, $max, $step ) = $this->qty_rules( $product );
+		if ( $min > 0 && ! is_cart() ) {
+			$args['min_value']   = $min;
+			$args['input_value'] = max( (int) ( $args['input_value'] ?? 1 ), $min );
+		}
+		if ( $max > 0 ) {
+			$stock_max        = (int) ( $args['max_value'] ?? -1 );
+			$args['max_value'] = $stock_max > 0 ? min( $stock_max, $max ) : $max;
+		}
+		if ( $step > 1 ) {
+			$args['step'] = $step;
+			if ( $min <= 0 && ! is_cart() ) {
+				$args['min_value']   = $step;
+				$args['input_value'] = max( (int) ( $args['input_value'] ?? 1 ), $step );
+			}
+		}
+		return $args;
+	}
+
+	public function qty_variation( $data, $parent, $variation ) {
+		list( $min, $max, $step ) = $this->qty_rules( $variation );
+		if ( $min > 0 ) {
+			$data['min_qty'] = $min;
+		} elseif ( $step > 1 ) {
+			$data['min_qty'] = $step;
+		}
+		if ( $max > 0 ) {
+			$data['max_qty'] = '' !== (string) ( $data['max_qty'] ?? '' ) && (int) $data['max_qty'] > 0 ? min( (int) $data['max_qty'], $max ) : $max;
+		}
+		return $data;
+	}
+
+	/** Error message for a quantity, or ''. */
+	private function qty_problem( $product, $qty ) {
+		list( $min, $max, $step ) = $this->qty_rules( $product );
+		$name = $product->get_name();
+		if ( $min > 0 && $qty < $min ) {
+			/* translators: 1: product, 2: number */
+			return sprintf( __( '%1$s needs a quantity of at least %2$d.', 'terra-firma' ), $name, $min );
+		}
+		if ( $max > 0 && $qty > $max ) {
+			/* translators: 1: product, 2: number */
+			return sprintf( __( 'You can buy at most %2$d of %1$s.', 'terra-firma' ), $name, $max );
+		}
+		if ( $step > 1 && 0 !== $qty % $step ) {
+			/* translators: 1: product, 2: number */
+			return sprintf( __( '%1$s is sold in multiples of %2$d.', 'terra-firma' ), $name, $step );
+		}
+		return '';
+	}
+
+	public function qty_check() {
+		if ( ! WC()->cart ) {
+			return;
+		}
+		foreach ( WC()->cart->get_cart() as $item ) {
+			if ( ! $item['data'] instanceof WC_Product ) {
+				continue;
+			}
+			$msg = $this->qty_problem( $item['data'], (int) $item['quantity'] );
+			if ( $msg ) {
+				wc_add_notice( esc_html( $msg ), 'error' );
+			}
+		}
+	}
+
+	public function qty_add_check( $passed, $product_id, $qty ) {
+		if ( ! $passed || ! WC()->cart ) {
+			return $passed;
+		}
+		$product = wc_get_product( $product_id );
+		if ( ! $product ) {
+			return $passed;
+		}
+		list( , $max ) = $this->qty_rules( $product );
+		if ( $max <= 0 ) {
+			return $passed;
+		}
+		$in_cart = 0;
+		foreach ( WC()->cart->get_cart() as $item ) {
+			if ( (int) $item['product_id'] === (int) $product_id ) {
+				$in_cart += (int) $item['quantity'];
+			}
+		}
+		if ( $in_cart + (int) $qty > $max ) {
+			/* translators: 1: product, 2: number */
+			wc_add_notice( esc_html( sprintf( __( 'You can buy at most %2$d of %1$s.', 'terra-firma' ), $product->get_name(), $max ) ), 'error' );
+			return false;
+		}
+		return $passed;
+	}
+
+	public function qty_store_min( $value, $product ) {
+		list( $min, , $step ) = $this->qty_rules( $product );
+		return $min > 0 ? max( (int) $value, $min ) : ( $step > 1 ? max( (int) $value, $step ) : $value );
+	}
+
+	public function qty_store_max( $value, $product ) {
+		list( , $max ) = $this->qty_rules( $product );
+		return $max > 0 ? min( (int) $value, $max ) : $value;
+	}
+
+	public function qty_store_step( $value, $product ) {
+		list( , , $step ) = $this->qty_rules( $product );
+		return $step > 1 ? $step : $value;
+	}
+
+	/* ---------------- Coupons by role ---------------- */
+
+	public function coupon_field( $coupon_id, $coupon ) {
+		$saved = (array) $coupon->get_meta( '_tf_roles' );
+		echo '<p class="form-field"><label for="tf_coupon_roles">' . esc_html__( 'Allowed roles', 'terra-firma' ) . '</label>';
+		echo '<select id="tf_coupon_roles" name="tf_coupon_roles[]" multiple class="wc-enhanced-select" style="width:50%" data-placeholder="' . esc_attr__( 'Anyone', 'terra-firma' ) . '">';
+		$roles = array_merge( array( 'guest' => __( 'Visitors (not logged in)', 'terra-firma' ) ), $this->role_options() );
+		foreach ( $roles as $slug => $name ) {
+			echo '<option value="' . esc_attr( $slug ) . '"' . selected( in_array( $slug, $saved, true ), true, false ) . '>' . esc_html( $name ) . '</option>';
+		}
+		echo '</select> ' . wc_help_tip( __( 'Only shoppers with one of these roles can use the coupon. Leave empty for anyone (Terra Firma).', 'terra-firma' ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput -- wc_help_tip escapes.
+	}
+
+	public function coupon_save( $post_id, $coupon ) {
+		// phpcs:ignore WordPress.Security.NonceVerification -- WooCommerce checks the coupon form nonce.
+		$roles = isset( $_POST['tf_coupon_roles'] ) ? array_map( 'sanitize_key', (array) wp_unslash( $_POST['tf_coupon_roles'] ) ) : array();
+		$coupon->update_meta_data( '_tf_roles', array_values( $roles ) );
+		$coupon->save_meta_data();
+	}
+
+	public function coupon_valid( $valid, $coupon ) {
+		if ( ! $valid ) {
+			return $valid;
+		}
+		$roles = array_filter( (array) $coupon->get_meta( '_tf_roles' ) );
+		if ( ! $roles ) {
+			return $valid;
+		}
+		$mine = is_user_logged_in() ? (array) wp_get_current_user()->roles : array( 'guest' );
+		if ( ! array_intersect( $roles, $mine ) ) {
+			throw new Exception( esc_html__( 'Sorry, this coupon isn’t available for your account.', 'terra-firma' ), 100 );
+		}
+		return $valid;
 	}
 
 	/* ---------------- Shipping ---------------- */
