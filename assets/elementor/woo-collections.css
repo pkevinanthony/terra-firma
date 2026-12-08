@@ -1,0 +1,15 @@
+.tf-wcc{--tf-wcc-cols:3;--tf-wcc-h:280px;--tf-wcc-r:14px;--tf-wcc-shade:rgba(0,0,0,.45);list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--tf-wcc-cols),minmax(0,1fr));gap:20px}
+.tf-wcc-item{margin:0}
+.tf-wcc-item a{position:relative;display:block;color:inherit;text-decoration:none;border-radius:var(--tf-wcc-r);overflow:hidden}
+.tf-wcc-img{display:block;width:100%;height:var(--tf-wcc-h);object-fit:cover;transition:transform .6s}
+.tf-wcc-noimg{background:linear-gradient(135deg,#dfe7e1,#b8c9bd)}
+.tf-wcc-item a:hover .tf-wcc-img{transform:scale(1.05)}
+.tf-wcc-item a:focus-visible{outline:3px solid #2f4b3c;outline-offset:3px}
+.tf-wcc-text{display:flex;flex-direction:column;gap:2px}
+.tf-wcc-overlay .tf-wcc-text{position:absolute;inset:auto 0 0 0;padding:60px 20px 18px;background:linear-gradient(to top,var(--tf-wcc-shade),transparent);color:#fff}
+.tf-wcc-below .tf-wcc-text{padding:12px 2px 0}
+.tf-wcc-below .tf-wcc-item a{border-radius:0;overflow:visible}.tf-wcc-below .tf-wcc-img{border-radius:var(--tf-wcc-r)}
+.tf-wcc-name{font-size:1.2em;font-weight:700}
+.tf-wcc-count{font-size:.85em;opacity:.85}
+.tf-wcc-more{margin-top:4px;font-size:.88em;font-weight:600}
+@media (prefers-reduced-motion:reduce){.tf-wcc-img{transition:none}.tf-wcc-item a:hover .tf-wcc-img{transform:none}}

@@ -103,6 +103,16 @@ Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Modu
 
 == Changelog ==
 
+= 0.48.0 =
+* 15 more Elementor widgets (store and integrations). They appear only when what they need is on the site.
+* WooCommerce: Product Grid & List, Product Carousel, Product Collections (category tiles), Product Compare (with “show only differences”), Product Title, Product Rating and Order Thank You.
+* Form Styler: one widget that shows and styles a form from Gravity Forms, WPForms, Contact Form 7, Ninja Forms, Fluent Forms or weForms.
+* Typeform & Formstack: embed a form on the page or open it from a button.
+* Mailchimp Signup: paste the embedded form address; sign-ups go straight to your audience, no API key.
+* Social Feed & Reviews: show a Terra Firma social feed (Instagram, Facebook, YouTube, Google reviews or store reviews).
+* Pinterest Feed: pins from a public profile or board.
+* LearnDash Course List with progress for enrolled visitors, and BetterDocs category grids, boxes and a docs search.
+
 = 0.47.3 =
 * Fixed: Protected Content showed an empty box instead of the text typed into it.
 

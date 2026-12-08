@@ -13,13 +13,14 @@ class TF_Mod_Elementor_Widgets extends TF_Module {
 	}
 
 	public function description() {
-		return __( 'Adds 62 Terra Firma widgets to Elementor – info boxes, pricing tables, countdowns, accordions with FAQ schema, tabs, carousels, galleries, popups, charts, post grids, tables, event calendars, maps, menus, live search, tables of contents, protected content and more – in their own “Terra Firma” group. Each widget’s styles and scripts load only on pages that use it. Also: link a whole section, a back-to-top button and a reading progress bar.', 'terra-firma' );
+		return __( 'Adds 77 Terra Firma widgets to Elementor – info boxes, pricing tables, countdowns, accordions with FAQ schema, tabs, carousels, galleries, popups, charts, post grids, tables, event calendars, maps, menus, live search, tables of contents, protected content, WooCommerce product grids, form styling, social feeds and more – in their own “Terra Firma” group. Each widget’s styles and scripts load only on pages that use it. Also: link a whole section, a back-to-top button and a reading progress bar.', 'terra-firma' );
 	}
 
 	public function fields() {
 		$opts = array();
 		foreach ( TF_El::widgets() as $id => $w ) {
-			$opts[ $id ] = $w[1];
+			$need        = TF_El::needs_label( $w );
+			$opts[ $id ] = $need ? $w[1] . ' (' . $need . ')' : $w[1];
 		}
 		return array(
 			array( 'key' => 'widgets', 'type' => 'multicheck', 'label' => __( 'Widgets', 'terra-firma' ), 'options' => $opts, 'default' => array_keys( $opts ), 'description' => __( 'Switched-off widgets disappear from the Elementor panel. Pages that already use one show nothing in its place until it’s switched back on.', 'terra-firma' ) ),

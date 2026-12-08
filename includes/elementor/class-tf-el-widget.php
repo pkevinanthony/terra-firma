@@ -418,6 +418,174 @@ abstract class TF_El_Widget extends \Elementor\Widget_Base {
 		}
 	}
 
+	/* ------------------------------------------------------------------ WooCommerce products */
+
+	/** Which products: source, categories, order, count. */
+	protected function product_query_controls( $count = 8 ) {
+		$cats = array();
+		foreach ( get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false, 'number' => 300 ) ) as $t ) {
+			if ( is_object( $t ) ) {
+				$cats[ $t->slug ] = $t->name;
+			}
+		}
+		$this->section( 'c_products', __( 'Which products', 'terra-firma' ) );
+		$this->select(
+			'source',
+			__( 'Show', 'terra-firma' ),
+			array(
+				'recent'   => __( 'Newest', 'terra-firma' ),
+				'featured' => __( 'Featured', 'terra-firma' ),
+				'sale'     => __( 'On sale', 'terra-firma' ),
+				'best'     => __( 'Best sellers', 'terra-firma' ),
+				'rated'    => __( 'Top rated', 'terra-firma' ),
+				'ids'      => __( 'Products I choose', 'terra-firma' ),
+				'related'  => __( 'Related to the product being viewed', 'terra-firma' ),
+			),
+			'recent'
+		);
+		$this->text( 'ids', __( 'Product IDs (comma separated)', 'terra-firma' ), '', array( 'condition' => array( 'source' => 'ids' ), 'description' => __( 'Shown in this order. The ID is in the product list when you point at a product.', 'terra-firma' ) ) );
+		$this->add_control( 'cats', array( 'label' => __( 'Only these categories', 'terra-firma' ), 'type' => CM::SELECT2, 'multiple' => true, 'options' => $cats, 'default' => array(), 'condition' => array( 'source!' => array( 'ids', 'related' ) ) ) );
+		$this->number( 'count', __( 'How many', 'terra-firma' ), $count, array( 'min' => 1, 'max' => 60 ) );
+		$this->toggle( 'hide_out', __( 'Leave out products that are out of stock', 'terra-firma' ), '' );
+		$this->end();
+	}
+
+	/** Products for product_query_controls(), as WC_Product objects. */
+	protected static function products_query( $s ) {
+		if ( ! function_exists( 'wc_get_products' ) ) {
+			return array();
+		}
+		$n    = max( 1, min( 60, (int) ( $s['count'] ?? 8 ) ) );
+		$args = array( 'status' => 'publish', 'limit' => $n, 'visibility' => 'catalog', 'return' => 'objects' );
+		$src  = $s['source'] ?? 'recent';
+		if ( self::on( $s, 'hide_out' ) ) {
+			$args['stock_status'] = 'instock';
+		}
+		if ( ! empty( $s['cats'] ) && ! in_array( $src, array( 'ids', 'related' ), true ) ) {
+			$args['category'] = array_map( 'sanitize_title', (array) $s['cats'] );
+		}
+		switch ( $src ) {
+			case 'featured':
+				$args['featured'] = true;
+				break;
+			case 'sale':
+				$ids = wc_get_product_ids_on_sale();
+				if ( ! $ids ) {
+					return array();
+				}
+				$args['include'] = $ids;
+				break;
+			case 'best':
+				$args['orderby']  = 'meta_value_num';
+				$args['meta_key'] = 'total_sales'; // phpcs:ignore WordPress.DB.SlowDBQuery
+				$args['order']    = 'DESC';
+				break;
+			case 'rated':
+				$args['orderby']  = 'meta_value_num';
+				$args['meta_key'] = '_wc_average_rating'; // phpcs:ignore WordPress.DB.SlowDBQuery
+				$args['order']    = 'DESC';
+				break;
+			case 'ids':
+				$ids = array_values( array_filter( array_map( 'absint', explode( ',', (string) ( $s['ids'] ?? '' ) ) ) ) );
+				if ( ! $ids ) {
+					return array();
+				}
+				$args['include'] = $ids;
+				$args['orderby'] = 'include';
+				$args['limit']   = count( $ids );
+				break;
+			case 'related':
+				$cur = is_singular( 'product' ) ? get_queried_object_id() : 0;
+				if ( ! $cur ) {
+					return array();
+				}
+				$ids = wc_get_related_products( $cur, $n );
+				if ( ! $ids ) {
+					return array();
+				}
+				$args['include'] = $ids;
+				break;
+			default:
+				$args['orderby'] = 'date';
+				$args['order']   = 'DESC';
+		}
+		return wc_get_products( $args );
+	}
+
+	/** What each product card shows. */
+	protected function product_card_controls() {
+		$this->section( 'c_pcard', __( 'Card', 'terra-firma' ) );
+		$this->add_control( 'ratio', array( 'label' => __( 'Image shape', 'terra-firma' ), 'type' => CM::SELECT, 'options' => array( '1/1' => __( 'Square', 'terra-firma' ), '4/5' => '4:5', '3/4' => '3:4', '4/3' => '4:3', 'auto' => __( 'As uploaded', 'terra-firma' ) ), 'default' => '1/1', 'selectors' => array( '{{WRAPPER}} .tf-wc-img img' => 'aspect-ratio: {{VALUE}};' ) ) );
+		$this->toggle( 'hover_image', __( 'Show the second gallery image on hover', 'terra-firma' ) );
+		$this->toggle( 'show_cat', __( 'Category', 'terra-firma' ) );
+		$this->tag_ctl( 'title_tag', 'h3', __( 'Name tag', 'terra-firma' ) );
+		$this->toggle( 'show_rating', __( 'Star rating', 'terra-firma' ) );
+		$this->toggle( 'show_excerpt', __( 'Short description', 'terra-firma' ), '' );
+		$this->toggle( 'show_badge', __( '“Sale” and “Sold out” badges', 'terra-firma' ) );
+		$this->toggle( 'show_button', __( 'Add to cart button', 'terra-firma' ) );
+		$this->end();
+		$this->section( 's_pcards', __( 'Cards', 'terra-firma' ), 'style' );
+		$this->box( 'wcard', '{{WRAPPER}} .tf-wc' );
+		$this->typo( 'wc_title_typo', '{{WRAPPER}} .tf-wc-title', __( 'Name typography', 'terra-firma' ) );
+		$this->color( 'wc_title', __( 'Name color', 'terra-firma' ), '{{WRAPPER}} .tf-wc-title a' );
+		$this->color( 'wc_price', __( 'Price color', 'terra-firma' ), '{{WRAPPER}} .tf-wc-price' );
+		$this->color( 'wc_badge', __( 'Sale badge color', 'terra-firma' ), '{{WRAPPER}} .tf-wc-sale', 'background-color' );
+		$this->color( 'wc_star', __( 'Star color', 'terra-firma' ), '{{WRAPPER}} .tf-tq-stars', '--tf-star' );
+		$this->end();
+		$this->section( 's_pbtn', __( 'Add to cart button', 'terra-firma' ), 'style' );
+		$this->button_style( 'wcbtn', '{{WRAPPER}} .tf-wc-btn' );
+		$this->end();
+	}
+
+	/** The add-to-cart link WooCommerce's own script turns into a button that adds without reloading. */
+	protected static function add_to_cart( $p, $class = 'tf-wc-btn' ) {
+		$ajax = $p->supports( 'ajax_add_to_cart' ) && $p->is_purchasable() && $p->is_in_stock();
+		if ( $ajax && wp_script_is( 'wc-add-to-cart', 'registered' ) ) {
+			wp_enqueue_script( 'wc-add-to-cart' );
+		}
+		return '<a href="' . esc_url( $p->add_to_cart_url() ) . '" data-quantity="1" data-product_id="' . (int) $p->get_id() . '" data-product_sku="' . esc_attr( $p->get_sku() ) . '" class="button ' . esc_attr( $class ) . ' product_type_' . esc_attr( $p->get_type() ) . ( $ajax ? ' add_to_cart_button ajax_add_to_cart' : '' ) . '" aria-label="' . esc_attr( wp_strip_all_tags( $p->add_to_cart_description() ) ) . '" rel="nofollow">' . esc_html( $p->add_to_cart_text() ) . '</a>';
+	}
+
+	/** One product card. */
+	protected static function product_card( $p, $s, $layout = '' ) {
+		$url  = $p->get_permalink();
+		$img  = $p->get_image( 'woocommerce_thumbnail', array( 'class' => 'tf-wc-main' ) );
+		$alt  = '';
+		$gal  = $p->get_gallery_image_ids();
+		if ( self::on( $s, 'hover_image' ) && $gal ) {
+			$alt = wp_get_attachment_image( (int) $gal[0], 'woocommerce_thumbnail', false, array( 'class' => 'tf-wc-alt', 'alt' => '', 'loading' => 'lazy' ) );
+		}
+		$tag  = self::tag( $s['title_tag'] ?? 'h3' );
+		$h    = '<article class="tf-wc' . ( $layout ? ' ' . esc_attr( $layout ) : '' ) . ( $alt ? ' tf-wc-has-alt' : '' ) . '">';
+		$h   .= '<a class="tf-wc-img" href="' . esc_url( $url ) . '" tabindex="-1" aria-hidden="true">' . $img . $alt;
+		if ( self::on( $s, 'show_badge' ) ) {
+			if ( ! $p->is_in_stock() ) {
+				$h .= '<span class="tf-wc-badge tf-wc-out">' . esc_html__( 'Sold out', 'terra-firma' ) . '</span>';
+			} elseif ( $p->is_on_sale() ) {
+				$h .= '<span class="tf-wc-badge tf-wc-sale">' . esc_html__( 'Sale', 'terra-firma' ) . '</span>';
+			}
+		}
+		$h .= '</a><div class="tf-wc-body">';
+		if ( self::on( $s, 'show_cat' ) ) {
+			$terms = get_the_terms( $p->get_id(), 'product_cat' );
+			if ( $terms && ! is_wp_error( $terms ) ) {
+				$h .= '<p class="tf-wc-cat">' . esc_html( $terms[0]->name ) . '</p>';
+			}
+		}
+		$h .= '<' . $tag . ' class="tf-wc-title"><a href="' . esc_url( $url ) . '">' . esc_html( $p->get_name() ) . '</a></' . $tag . '>';
+		if ( self::on( $s, 'show_rating' ) && $p->get_average_rating() > 0 ) {
+			$h .= self::stars( $p->get_average_rating() );
+		}
+		$h .= '<div class="tf-wc-price">' . wp_kses_post( $p->get_price_html() ) . '</div>';
+		if ( self::on( $s, 'show_excerpt' ) && $p->get_short_description() ) {
+			$h .= '<div class="tf-wc-excerpt">' . wp_kses_post( wp_trim_words( wp_strip_all_tags( $p->get_short_description() ), 20 ) ) . '</div>';
+		}
+		if ( self::on( $s, 'show_button' ) ) {
+			$h .= '<div class="tf-wc-actions">' . self::add_to_cart( $p ) . '</div>';
+		}
+		return $h . '</div></article>';
+	}
+
 	/* ------------------------------------------------------------------ render helpers */
 
 	protected function s() {

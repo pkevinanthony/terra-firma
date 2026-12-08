@@ -59,4 +59,5 @@
 	}
 	function init(root) { (root || document).querySelectorAll('[data-tf-search]:not([data-tf-ready])').forEach(function (el) { el.setAttribute('data-tf-ready', '1'); setup(el); }); }
 	BOOT('tf-search', init);
+	BOOT('tf-docs-search', init);
 })();

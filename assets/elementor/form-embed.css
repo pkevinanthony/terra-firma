@@ -1,0 +1,9 @@
+.tf-fe{--tf-fe-h:560px;--tf-fe-r:12px}
+.tf-fe-inline iframe{display:block;width:100%;height:var(--tf-fe-h);border:0;border-radius:var(--tf-fe-r);background:#f3f3f0}
+.tf-fe-open{display:inline-block;padding:12px 26px;border:0;border-radius:10px;background:#2f4b3c;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.tf-fe-open:focus-visible{outline:2px solid #2f4b3c;outline-offset:3px}
+.tf-fe-dialog{width:min(92vw,900px);height:min(88vh,var(--tf-fe-h));max-height:none;padding:0;border:0;border-radius:var(--tf-fe-r);overflow:hidden;background:#fff}
+.tf-fe-dialog::backdrop{background:rgba(0,0,0,.55)}
+.tf-fe-dialog iframe{display:block;width:100%;height:100%;border:0}
+.tf-fe-close{position:absolute;top:10px;right:10px;z-index:2;width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#111;font-size:22px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.tf-fe-close:focus-visible{outline:2px solid #2f4b3c;outline-offset:2px}

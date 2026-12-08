@@ -1,0 +1,12 @@
+.tf-wcty{--tf-wcty-accent:#2e7d4f;max-width:620px;margin:0 auto;padding:36px 32px;border-radius:16px;background:#fff;border:1px solid rgba(0,0,0,.08);box-shadow:0 20px 44px -30px rgba(0,0,0,.35);text-align:center}
+.tf-wcty-icon{width:56px;height:56px;color:var(--tf-wcty-accent);margin-bottom:10px}
+.tf-wcty-title{margin:0 0 6px;font-size:1.7em}
+.tf-wcty-text{margin:0 0 20px;opacity:.75}
+.tf-wcty-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:0 0 20px;padding:16px;border-radius:12px;background:#f7f8f6;text-align:left}
+.tf-wcty-sum div{margin:0}.tf-wcty-sum dt{font-size:.75em;text-transform:uppercase;letter-spacing:.06em;opacity:.6}.tf-wcty-sum dd{margin:2px 0 0;font-weight:700}
+.tf-wcty-items{list-style:none;margin:0 0 20px;padding:0;text-align:left}
+.tf-wcty-items li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(0,0,0,.08)}
+.tf-wcty-addr{margin:0 0 20px;font-style:normal;text-align:left;opacity:.8}
+.tf-wcty-btn{display:inline-block;padding:12px 26px;border-radius:10px;background:#2f4b3c;color:#fff;font-weight:600;text-decoration:none}
+.tf-wcty-btn:focus-visible{outline:2px solid #2f4b3c;outline-offset:3px}
+.tf-wcty-none{padding:24px}

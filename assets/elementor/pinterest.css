@@ -1,0 +1,11 @@
+.tf-pin{--tf-pin-cols:4;--tf-pin-gap:12px;--tf-pin-r:12px}
+.tf-pin-grid{list-style:none;margin:0;padding:0;columns:var(--tf-pin-cols);column-gap:var(--tf-pin-gap)}
+.tf-pin-grid li{break-inside:avoid;margin:0 0 var(--tf-pin-gap)}
+.tf-pin-grid a{position:relative;display:block;overflow:hidden;border-radius:var(--tf-pin-r);color:#fff;text-decoration:none;background:#eee}
+.tf-pin-grid img{display:block;width:100%;height:auto;transition:transform .5s}
+.tf-pin-grid a:hover img{transform:scale(1.04)}
+.tf-pin-grid a:focus-visible{outline:3px solid #e60023;outline-offset:2px}
+.tf-pin-cap{position:absolute;inset:auto 0 0;padding:24px 12px 10px;background:linear-gradient(to top,rgba(0,0,0,.6),transparent);font-size:.85em;font-weight:600}
+.tf-pin-follow{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:10px 18px;border-radius:99px;background:#e60023;color:#fff;font-weight:700;text-decoration:none}
+.tf-pin-follow svg{width:18px;height:18px}.tf-pin-follow:focus-visible{outline:2px solid #e60023;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.tf-pin-grid img{transition:none}.tf-pin-grid a:hover img{transform:none}}

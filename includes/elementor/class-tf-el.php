@@ -79,6 +79,22 @@ class TF_El {
 			'protected'          => array( 'TF_El_Protected', __( 'Protected Content', 'terra-firma' ) ),
 			'login'              => array( 'TF_El_Login', __( 'Login & Register', 'terra-firma' ) ),
 			'toc'                => array( 'TF_El_TOC', __( 'Table of Contents', 'terra-firma' ) ),
+			// Phase 4: store and integrations. The third value names what the widget needs.
+			'woo-products'       => array( 'TF_El_Woo_Products', __( 'Product Grid & List', 'terra-firma' ), 'woo' ),
+			'woo-carousel'       => array( 'TF_El_Woo_Carousel', __( 'Product Carousel', 'terra-firma' ), 'woo' ),
+			'woo-collections'    => array( 'TF_El_Woo_Collections', __( 'Product Collections', 'terra-firma' ), 'woo' ),
+			'woo-compare'        => array( 'TF_El_Woo_Compare', __( 'Product Compare', 'terra-firma' ), 'woo' ),
+			'woo-title'          => array( 'TF_El_Woo_Title', __( 'Product Title', 'terra-firma' ), 'woo' ),
+			'woo-rating'         => array( 'TF_El_Woo_Rating', __( 'Product Rating', 'terra-firma' ), 'woo' ),
+			'woo-thank-you'      => array( 'TF_El_Woo_Thank_You', __( 'Order Thank You', 'terra-firma' ), 'woo' ),
+			'form-styler'        => array( 'TF_El_Form_Styler', __( 'Form Styler', 'terra-firma' ) ),
+			'form-embed'         => array( 'TF_El_Form_Embed', __( 'Typeform & Formstack', 'terra-firma' ) ),
+			'mailchimp'          => array( 'TF_El_Mailchimp', __( 'Mailchimp Signup', 'terra-firma' ) ),
+			'social-feed'        => array( 'TF_El_Social_Feed', __( 'Social Feed & Reviews', 'terra-firma' ), 'social' ),
+			'pinterest'          => array( 'TF_El_Pinterest', __( 'Pinterest Feed', 'terra-firma' ) ),
+			'course-list'        => array( 'TF_El_Course_List', __( 'LearnDash Course List', 'terra-firma' ), 'learndash' ),
+			'docs-categories'    => array( 'TF_El_Docs_Categories', __( 'Docs Categories', 'terra-firma' ), 'docs' ),
+			'docs-search'        => array( 'TF_El_Docs_Search', __( 'Docs Search', 'terra-firma' ), 'docs' ),
 		);
 	}
 
@@ -117,10 +133,13 @@ class TF_El {
 		'tf-el-pslider'   => 'pricing-slider',
 		'tf-el-code'      => 'code',
 		'tf-el-toc'       => 'toc',
+		'tf-el-compare'   => 'woo-compare',
+		'tf-el-mailchimp' => 'mailchimp',
+		'tf-el-fembed'    => 'form-embed',
 	);
 
 	/** Stylesheets shared by several widgets. */
-	const STYLES = array( 'tf-el-carousel' => 'carousel', 'tf-el-lightbox' => 'lightbox', 'tf-el-cards' => 'post-cards' );
+	const STYLES = array( 'tf-el-carousel' => 'carousel', 'tf-el-lightbox' => 'lightbox', 'tf-el-cards' => 'post-cards', 'tf-el-wc' => 'woo-cards' );
 
 	private static $module;
 
@@ -266,10 +285,36 @@ class TF_El {
 		);
 	}
 
+	/** Whether what a widget needs (WooCommerce, LearnDash…) is on this site. */
+	public static function available( $w ) {
+		switch ( $w[2] ?? '' ) {
+			case 'woo':
+				return class_exists( 'WooCommerce' );
+			case 'learndash':
+				return defined( 'LEARNDASH_VERSION' ) || post_type_exists( 'sfwd-courses' );
+			case 'docs':
+				return post_type_exists( 'docs' ) && taxonomy_exists( 'doc_category' );
+			case 'social':
+				return class_exists( 'TF_Social' );
+		}
+		return true;
+	}
+
+	/** Words for the settings screen: what a widget needs. */
+	public static function needs_label( $w ) {
+		$n = array(
+			'woo'       => __( 'needs WooCommerce', 'terra-firma' ),
+			'learndash' => __( 'needs LearnDash', 'terra-firma' ),
+			'docs'      => __( 'needs BetterDocs', 'terra-firma' ),
+			'social'    => __( 'needs the Social Feeds module', 'terra-firma' ),
+		);
+		return $n[ $w[2] ?? '' ] ?? '';
+	}
+
 	public static function register( $manager ) {
 		require_once __DIR__ . '/class-tf-el-widget.php';
 		foreach ( self::widgets() as $id => $w ) {
-			if ( ! self::enabled( $id ) ) {
+			if ( ! self::enabled( $id ) || ! self::available( $w ) ) {
 				continue;
 			}
 			$file = __DIR__ . '/widgets/' . $id . '.php';
