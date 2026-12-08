@@ -17,6 +17,7 @@ class TF_Social_Admin {
 		add_action( 'add_meta_boxes_' . TF_Social::CPT, array( __CLASS__, 'boxes' ) );
 		add_action( 'save_post_' . TF_Social::CPT, array( __CLASS__, 'save' ), 10, 2 );
 		add_action( 'wp_ajax_tf_feed_preview', array( __CLASS__, 'ajax_preview' ) );
+		add_action( 'wp_ajax_tf_social_fetch', array( __CLASS__, 'ajax_fetch' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_filter( 'manage_' . TF_Social::CPT . '_posts_columns', array( __CLASS__, 'columns' ) );
 		add_action( 'manage_' . TF_Social::CPT . '_posts_custom_column', array( __CLASS__, 'column' ), 10, 2 );
@@ -64,7 +65,12 @@ class TF_Social_Admin {
 			self::notice( 'error', __( 'Connecting Instagram or Facebook needs your site to use https.', 'terra-firma' ) );
 			self::done();
 		}
-		wp_redirect( TF_Social::connect_url( $net ) ); // phpcs:ignore WordPress.Security.SafeRedirect -- the Terra Firma Connect hub.
+		$url = TF_Social::connect_url( $net );
+		if ( is_wp_error( $url ) ) {
+			self::notice( 'error', $url->get_error_message() );
+			self::done();
+		}
+		wp_redirect( $url ); // phpcs:ignore WordPress.Security.SafeRedirect -- the Terra Firma Connect hub.
 		exit;
 	}
 
@@ -88,7 +94,7 @@ class TF_Social_Admin {
 			foreach ( $res as $k ) {
 				$names[] = TF_Social::label( TF_Social::account( $k ) );
 			}
-			self::notice( 'success', sprintf( /* translators: %s: account names */ __( 'Connected: %s', 'terra-firma' ), implode( ', ', $names ) ) );
+			self::notice( 'success', sprintf( /* translators: %s: account names */ __( 'Connected: %s. Posts appear within a minute.', 'terra-firma' ), implode( ', ', $names ) ) );
 		}
 		self::done();
 	}
@@ -96,14 +102,14 @@ class TF_Social_Admin {
 	public static function do_add_yt() {
 		self::guard( 'add_yt' );
 		$r = TF_Social::add_youtube( isset( $_POST['channel'] ) ? sanitize_text_field( wp_unslash( $_POST['channel'] ) ) : '' );
-		self::notice( is_wp_error( $r ) ? 'error' : 'success', is_wp_error( $r ) ? $r->get_error_message() : sprintf( /* translators: %s: account */ __( 'Added %s.', 'terra-firma' ), TF_Social::label( TF_Social::account( $r ) ) ) );
+		self::notice( is_wp_error( $r ) ? 'error' : 'success', is_wp_error( $r ) ? $r->get_error_message() : sprintf( /* translators: %s: account */ __( 'Added %s. Videos appear within a minute.', 'terra-firma' ), TF_Social::label( TF_Social::account( $r ) ) ) );
 		self::done();
 	}
 
 	public static function do_add_woo() {
 		self::guard( 'add_woo' );
 		$r = TF_Social::add_woo();
-		self::notice( is_wp_error( $r ) ? 'error' : 'success', is_wp_error( $r ) ? $r->get_error_message() : __( 'Added your WooCommerce reviews.', 'terra-firma' ) );
+		self::notice( is_wp_error( $r ) ? 'error' : 'success', is_wp_error( $r ) ? $r->get_error_message() : __( 'Added your WooCommerce reviews. They appear within a minute.', 'terra-firma' ) );
 		self::done();
 	}
 
@@ -165,12 +171,8 @@ class TF_Social_Admin {
 		if ( null === $r ) {
 			self::notice( 'success', __( 'Hand-picked posts cleared.', 'terra-firma' ) );
 		} else {
-			$a   = TF_Social::account( 'links' );
-			$bad = (array) ( $a['bad'] ?? array() );
-			self::notice(
-				$bad ? 'warning' : 'success',
-				$bad ? sprintf( /* translators: %s: links */ __( 'Saved. These links couldn’t be read and are skipped: %s', 'terra-firma' ), implode( ', ', $bad ) ) : sprintf( /* translators: %d: number */ __( 'Saved %d hand-picked posts.', 'terra-firma' ), count( TF_Social::posts( 'links' ) ) )
-			);
+			$a = TF_Social::account( 'links' );
+			self::notice( 'success', sprintf( /* translators: %d: number */ _n( 'Saved %d link. Its post appears in a moment; if it can’t be read, it’s listed under Connected.', 'Saved %d links. Posts appear in a moment; any link that can’t be read is listed under Connected.', count( (array) $a['urls'] ), 'terra-firma' ), count( (array) $a['urls'] ) ) );
 		}
 		self::done();
 	}
@@ -314,8 +316,16 @@ class TF_Social_Admin {
 					</tr></thead>
 					<tbody>
 					<?php
+					$pending = array();
 					foreach ( $acc as $key => $a ) :
 						$status = $a['error'] ? '<span class="tf-social-bad">● ' . esc_html( $a['error'] ) . '</span>' : '<span class="tf-social-ok">● ' . esc_html__( 'Working', 'terra-firma' ) . '</span>';
+						if ( ! empty( $a['bad'] ) ) {
+							$status .= '<br><span class="description">' . esc_html( sprintf( /* translators: %s: links */ __( 'Couldn’t read: %s', 'terra-firma' ), implode( ', ', (array) $a['bad'] ) ) ) . '</span>';
+						}
+						if ( ! empty( $a['pending'] ) ) {
+							$pending[] = $key;
+							$status = '<span class="description">' . esc_html__( 'Fetching…', 'terra-firma' ) . '</span>';
+						}
 						if ( ! $a['error'] && 'instagram' === $a['network'] && $a['expires'] ) {
 							$status .= '<br><span class="description">' . esc_html__( 'Sign-in renews itself automatically.', 'terra-firma' ) . '</span>';
 						}
@@ -344,6 +354,23 @@ class TF_Social_Admin {
 					</tbody>
 				</table>
 				<p><a class="button button-primary" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=' . TF_Social::CPT ) ); ?>"><?php esc_html_e( 'Make a feed', 'terra-firma' ); ?></a></p>
+				<?php if ( $pending && empty( $_GET['tf_fetched'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification -- only stops a second automatic fetch. ?>
+					<script>
+					(function (keys, nonce) {
+						var i = 0;
+						function next() {
+							// Reload once to show the posts; the flag stops it fetching again if one is still running elsewhere.
+							if (i >= keys.length) { location.replace(location.href.split('#')[0] + '&tf_fetched=1'); return; }
+							var body = new FormData();
+							body.append('action', 'tf_social_fetch');
+							body.append('nonce', nonce);
+							body.append('key', keys[i++]);
+							fetch(ajaxurl, { method: 'POST', body: body, credentials: 'same-origin' }).then(next, next);
+						}
+						next();
+					})(<?php echo wp_json_encode( $pending ); ?>, <?php echo wp_json_encode( wp_create_nonce( 'tf_social_fetch' ) ); ?>);
+					</script>
+				<?php endif; ?>
 			<?php endif; ?>
 		</div>
 		<?php
@@ -527,6 +554,20 @@ class TF_Social_Admin {
 			}
 		}
 		update_post_meta( $post_id, TF_Social::META, $f );
+	}
+
+	/** Fetches a new account from the Social Accounts page, for hosts where WordPress's scheduler doesn't run on its own. */
+	public static function ajax_fetch() {
+		check_ajax_referer( 'tf_social_fetch', 'nonce' );
+		if ( ! current_user_can( TF_Social::cap() ) ) {
+			wp_send_json_error( null, 403 );
+		}
+		$key = TF_Social::key( isset( $_POST['key'] ) ? wp_unslash( $_POST['key'] ) : '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- cleaned by key().
+		$acc = TF_Social::account( $key );
+		if ( $acc && ! empty( $acc['pending'] ) ) {
+			TF_Social::refresh( $key );
+		}
+		wp_send_json_success();
 	}
 
 	public static function ajax_preview() {

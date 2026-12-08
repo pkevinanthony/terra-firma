@@ -142,4 +142,15 @@ wp_clear_scheduled_hook( 'tf_fm_trash_cleanup' );
 // Social Feeds: connected accounts (and their sign-ins), saved posts and the schedule. Feeds themselves are kept.
 wp_clear_scheduled_hook( 'tf_social_refresh' );
 delete_option( 'tf_social_accounts' );
+delete_option( 'tf_social_google' ); // The saved Google API key.
+wp_unschedule_hook( 'tf_social_refresh_one' );
+$tf_social_up = wp_upload_dir( null, false );
+$tf_social_dir = trailingslashit( $tf_social_up['basedir'] ) . 'tf-social';
+if ( is_dir( $tf_social_dir ) ) {
+	$tf_social_it = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $tf_social_dir, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::CHILD_FIRST );
+	foreach ( $tf_social_it as $tf_social_f ) {
+		$tf_social_f->isDir() ? rmdir( $tf_social_f->getPathname() ) : unlink( $tf_social_f->getPathname() ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+	}
+	rmdir( $tf_social_dir ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+}
 $GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->options} WHERE option_name LIKE 'tf\\_social\\_posts\\_%'" ); // phpcs:ignore WordPress.DB

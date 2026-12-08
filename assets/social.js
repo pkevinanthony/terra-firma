@@ -45,7 +45,11 @@
 				feed.addEventListener('mouseenter', function () { paused = true; });
 				feed.addEventListener('mouseleave', function () { paused = false; });
 				feed.addEventListener('focusin', function () { paused = true; });
-				setInterval(function () { if (!paused && !document.hidden) { step(1); } }, secs * 1000);
+				var timer = setInterval(function () {
+					// The feed editor replaces its preview often: stop timers for feeds no longer on the page.
+					if (!document.documentElement.contains(feed)) { clearInterval(timer); return; }
+					if (!paused && !document.hidden) { step(1); }
+				}, secs * 1000);
 			}
 		}
 

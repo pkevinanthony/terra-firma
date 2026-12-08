@@ -36,6 +36,7 @@ class TF_Social {
 		add_action( 'init', array( 'TF_Social_Render', 'block' ) );
 		add_shortcode( 'tf_feed', array( 'TF_Social_Render', 'shortcode' ) );
 		add_action( self::CRON, array( __CLASS__, 'refresh_all' ) );
+		add_action( 'tf_social_refresh_one', array( __CLASS__, 'refresh' ) );
 		add_action( 'init', array( 'TF_Social_Render', 'register_assets' ), 5 );
 		self::schedule();
 	}
@@ -306,22 +307,40 @@ class TF_Social {
 		return $s;
 	}
 
-	/** Where to send the admin to connect. The return address carries our own one-time state. */
+	/**
+	 * Where to send the admin to connect. The license key goes to the hub server to server and comes back
+	 * as a one-time ticket, so it never appears in a web address. Returns a URL or WP_Error.
+	 */
 	public static function connect_url( $network ) {
-		$state = wp_generate_password( 32, false );
-		set_transient( 'tf_social_st_' . $state, array( 'user' => get_current_user_id(), 'network' => $network ), 20 * MINUTE_IN_SECONDS );
 		$key = '';
 		if ( class_exists( 'TF_License' ) ) {
 			$lic = TF_License::data();
 			$key = (string) ( $lic['key'] ?? '' );
 		}
+		$r = wp_remote_post(
+			self::hub() . 'ticket',
+			array(
+				'timeout' => 15,
+				'body'    => array(
+					'network' => $network,
+					'site'    => home_url( '/' ),
+					'license' => $key,
+				),
+			)
+		);
+		$j = json_decode( (string) wp_remote_retrieve_body( $r ), true );
+		if ( is_wp_error( $r ) || empty( $j['ticket'] ) ) {
+			return new WP_Error( 'hub', ! empty( $j['message'] ) ? (string) $j['message'] : __( 'Couldn’t reach Terra Firma’s sign-in service. Please try again in a few minutes.', 'terra-firma' ) );
+		}
+		$state = wp_generate_password( 32, false );
+		set_transient( 'tf_social_st_' . $state, array( 'user' => get_current_user_id(), 'network' => $network ), 20 * MINUTE_IN_SECONDS );
 		return add_query_arg(
 			array(
 				'network' => $network,
 				'site'    => rawurlencode( home_url( '/' ) ),
 				'return'  => rawurlencode( admin_url( 'admin-post.php?action=tf_social_back' ) ),
 				'state'   => $state,
-				'license' => rawurlencode( $key ),
+				'ticket'  => preg_replace( '/[^A-Za-z0-9]/', '', (string) $j['ticket'] ),
 			),
 			self::hub() . 'start'
 		);
@@ -388,7 +407,7 @@ class TF_Social {
 			}
 		}
 		foreach ( $added as $key ) {
-			self::refresh( $key );
+			self::queue( $key );
 		}
 		return $added;
 	}
@@ -438,7 +457,7 @@ class TF_Social {
 				'error'    => '',
 			)
 		);
-		self::refresh( $key );
+		self::queue( $key );
 		return $key;
 	}
 
@@ -456,7 +475,7 @@ class TF_Social {
 				'error'   => '',
 			)
 		);
-		self::refresh( 'woo' );
+		self::queue( 'woo' );
 		return 'woo';
 	}
 
@@ -467,6 +486,20 @@ class TF_Social {
 	public static function posts( $key ) {
 		$p = get_option( 'tf_social_posts_' . $key, array() );
 		return is_array( $p ) && isset( $p['posts'] ) ? (array) $p['posts'] : array();
+	}
+
+	/**
+	 * Fetch a newly added account in the background a few seconds from now, so connecting never waits on
+	 * dozens of picture downloads (which could outrun the server's time limit).
+	 */
+	public static function queue( $key ) {
+		self::save_account( $key, array( 'pending' => 1 ) );
+		if ( ! wp_next_scheduled( 'tf_social_refresh_one', array( $key ) ) ) {
+			wp_schedule_single_event( time() + 2, 'tf_social_refresh_one', array( $key ) );
+		}
+		if ( function_exists( 'spawn_cron' ) && ! ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ) ) {
+			spawn_cron();
+		}
 	}
 
 	public static function refresh_all() {
@@ -518,7 +551,7 @@ class TF_Social {
 		delete_transient( 'tf_social_lock_' . $key );
 
 		if ( is_wp_error( $posts ) ) {
-			$acc = self::save_account( $key, array( 'error' => $posts->get_error_message(), 'error_at' => $acc['error_at'] ? $acc['error_at'] : time() ) );
+			$acc = self::save_account( $key, array( 'pending' => 0, 'error' => $posts->get_error_message(), 'error_at' => $acc['error_at'] ? $acc['error_at'] : time() ) );
 			self::maybe_alert( $key, $acc );
 			return $posts;
 		}
@@ -537,7 +570,7 @@ class TF_Social {
 		unset( $p );
 		update_option( 'tf_social_posts_' . $key, array( 'time' => time(), 'posts' => $posts ), false );
 		self::prune( $key, $keep );
-		self::save_account( $key, array( 'fetched' => time(), 'error' => '', 'error_at' => 0, 'alerted' => 0 ) );
+		self::save_account( $key, array( 'pending' => 0, 'fetched' => time(), 'error' => '', 'error_at' => 0, 'alerted' => 0 ) );
 		return true;
 	}
 
@@ -831,11 +864,17 @@ class TF_Social {
 		if ( '' === $place ) {
 			return new WP_Error( 'google', __( 'Choose a business.', 'terra-firma' ) );
 		}
-		$key = 'gg_' . $place;
-		self::save_account( $key, array( 'network' => 'google', 'id' => $place, 'error' => '' ) );
+		$key     = 'gg_' . $place;
+		$existed = (bool) self::account( $key );
+		if ( ! $existed ) {
+			self::save_account( $key, array( 'network' => 'google', 'id' => $place, 'error' => '' ) );
+		}
+		// One quick call with no pictures, so it runs straight away and a wrong key shows up at once.
 		$r = self::refresh( $key );
 		if ( is_wp_error( $r ) ) {
-			self::remove_account( $key );
+			if ( ! $existed ) {
+				self::remove_account( $key );
+			}
 			return $r;
 		}
 		return $key;
@@ -940,7 +979,7 @@ class TF_Social {
 				'error'   => '',
 			)
 		);
-		self::refresh( 'links' );
+		self::queue( 'links' );
 		return 'links';
 	}
 
@@ -1026,7 +1065,8 @@ class TF_Social {
 			}
 		}
 		// Anything else (Threads, Pinterest, a blog post…): the page's own preview picture and text.
-		$r = wp_remote_get( $url, array( 'timeout' => 15, 'limit_response_size' => 600000, 'user-agent' => 'Mozilla/5.0 (compatible; TerraFirma; +' . home_url( '/' ) . ')' ) );
+		// Safe fetch: refuses private and local addresses, so a pasted link can't reach inside the server's network.
+		$r = wp_safe_remote_get( $url, array( 'timeout' => 15, 'limit_response_size' => 600000, 'user-agent' => 'Mozilla/5.0 (compatible; TerraFirma; +' . home_url( '/' ) . ')' ) );
 		$b = (string) wp_remote_retrieve_body( $r );
 		$meta = function ( $prop ) use ( $b ) {
 			if ( preg_match( '~<meta[^>]+(?:property|name)=["\']' . preg_quote( $prop, '~' ) . '["\'][^>]*content=["\']([^"\']*)~i', $b, $m ) || preg_match( '~<meta[^>]+content=["\']([^"\']*)["\'][^>]*(?:property|name)=["\']' . preg_quote( $prop, '~' ) . '["\']~i', $b, $m ) ) {

@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.42.0
+Stable tag: 0.42.1
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -102,6 +102,14 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.42.1 =
+* Social Feeds security: hand-picked links are fetched with WordPress's safe request, which also refuses a public link that redirects to a private or local address.
+* Social Feeds: new accounts and links are fetched in the background, so connecting can't time out while pictures download. If the site's scheduler doesn't run on its own, the Social Accounts page fetches them instead. Links that can't be read are listed under Connected.
+* Social Feeds: adding a Google business that's already connected no longer removes it if Google has a hiccup.
+* Social Feeds: connecting Instagram or Facebook uses a one-time ticket from Terra Firma Connect; the license key is no longer in the address. Needs Terra Firma Connect 1.0.1.
+* Social Feeds: carousel auto-slide no longer leaves timers running in the feed editor.
+* Uninstalling now also removes the saved Google API key and the copied pictures.
 
 = 0.42.0 =
 * Social Feeds: Google reviews. Add your Google API key, find your business and add it; shows your rating, review count, reviewer names and photos, and a "Review us on Google" button. New reviews are collected as Google lists them; each is kept up to 30 days after Google stops listing it, as Google's terms require. Checked every 6 hours to stay in Google's free allowance.
