@@ -125,6 +125,10 @@ class TF_Mod_Email_SMTP extends TF_Module {
 				if ( ! empty( $p['docs'] ) ) {
 					echo '<p class="tf-small"><a href="' . esc_url( $p['docs'] ) . '" target="_blank" rel="noopener">' . esc_html( sprintf( /* translators: %s: provider */ __( 'Where to find your %s credentials ↗', 'terra-firma' ), $p['name'] ) ) . '</a></p>';
 				}
+				// Is this mailer working? (Only for the saved main or backup mailer.)
+				if ( TF_Settings::is_enabled( $this->id ) ) {
+					echo TF_Mail_Status::html( $id ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in html().
+				}
 				echo '</section>';
 			}
 		}
@@ -182,7 +186,6 @@ class TF_Mod_Email_SMTP extends TF_Module {
 		if ( ! $primary ) {
 			echo '<p class="tf-alert tf-alert-warn">' . esc_html__( 'Choose a mailer and add its credentials, then save.', 'terra-firma' ) . '</p>';
 		} else {
-			echo TF_Mail_Status::html(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in html().
 			echo '<p>';
 			printf( '<a class="button" href="%s">%s</a> ', esc_url( TF_Mail_Admin::url( array( 'tab' => 'test' ) ) ), esc_html__( 'Test the connection or send a test email', 'terra-firma' ) );
 			echo '</p>';

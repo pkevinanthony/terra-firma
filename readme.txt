@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.42.4
+Stable tag: 0.42.5
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -102,6 +102,9 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.42.5 =
+* Email Delivery: the connection indicator now sits at the bottom of each mailer's credentials box in the settings, right under the keys it checks.
 
 = 0.42.4 =
 * Email Delivery: a live connection indicator on the module card and at the top of Terra Firma › Email. Green when the mail service accepts your keys, amber when it can only be confirmed by sending, red with the reason and a fix when it doesn't work. It also turns red as soon as a real email fails, shows when the last email went out, re-checks daily and whenever the mailer or its keys change, and has a Check now button. Checking signs in without sending anything.

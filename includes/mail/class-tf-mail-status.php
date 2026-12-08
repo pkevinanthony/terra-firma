@@ -160,18 +160,28 @@ class TF_Mail_Status {
 		);
 	}
 
-	/** The indicator: one line per mailer in use, with a Check now button. */
-	public static function html() {
+	/**
+	 * The indicator: one line per mailer in use, with a Check now button.
+	 *
+	 * @param string $only Just this mailer (inside its credentials panel), without the "Backup:" label.
+	 */
+	public static function html( $only = '' ) {
 		$rows = array_filter( array( 'primary' => TF_Mail::primary(), 'backup' => TF_Mail::backup() ) );
+		if ( '' !== $only ) {
+			$rows = array_intersect( $rows, array( $only ) );
+			if ( ! $rows ) {
+				return ''; // Chosen but not saved yet: nothing to report.
+			}
+		}
 		if ( ! $rows ) {
 			return '<div class="tf-mail-status"><p class="tf-ms-row is-fail"><span class="tf-ms-dot"></span><span><strong>' . esc_html__( 'Email isn’t set up', 'terra-firma' ) . '</strong> <span class="tf-ms-detail">' . esc_html__( 'Choose a mailer and add its credentials, then save.', 'terra-firma' ) . '</span></span></p></div>';
 		}
 		$auto = false;
-		$out  = '<div class="tf-mail-status" data-nonce="' . esc_attr( wp_create_nonce( 'tf_mail_status' ) ) . '">';
+		$out  = '<div class="tf-mail-status" data-only="' . esc_attr( $only ) . '" data-nonce="' . esc_attr( wp_create_nonce( 'tf_mail_status' ) ) . '">';
 		foreach ( $rows as $role => $p ) {
 			$s     = self::summary( $p );
 			$auto  = $auto || $s['needs_check'];
-			$label = 'backup' === $role ? __( 'Backup:', 'terra-firma' ) . ' ' : '';
+			$label = 'backup' === $role && '' === $only ? __( 'Backup:', 'terra-firma' ) . ' ' : '';
 			$out  .= '<p class="tf-ms-row is-' . esc_attr( $s['state'] ) . '"><span class="tf-ms-dot" aria-hidden="true"></span><span>'
 				. '<strong>' . esc_html( $label . $s['title'] ) . '</strong>'
 				. ( $s['detail'] ? ' <span class="tf-ms-detail">' . esc_html( $s['detail'] ) . '</span>' : '' )
@@ -191,12 +201,12 @@ class TF_Mail_Status {
 
 	/** Once per page, in the footer (inline scripts inside settings drawers wouldn't run). */
 	public static function print_assets() {
-		$css = '.tf-mail-status{margin:4px 0 12px}.tf-ms-row{display:flex;gap:9px;align-items:flex-start;margin:0 0 6px;line-height:1.45}'
+		$css = '.tf-mail-status{margin:4px 0 12px}.tf-mail-panel .tf-mail-status{margin:14px 0 0;padding-top:12px;border-top:1px solid rgba(0,0,0,.08)}.tf-ms-row{display:flex;gap:9px;align-items:flex-start;margin:0 0 6px;line-height:1.45}'
 			. '.tf-ms-dot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:5px;background:#8c8f94}'
 			. '.tf-ms-row.is-ok .tf-ms-dot{background:#1F7A4D;box-shadow:0 0 0 3px rgba(31,122,77,.18)}.tf-ms-row.is-warn .tf-ms-dot{background:#B7791F;box-shadow:0 0 0 3px rgba(183,121,31,.18)}'
 			. '.tf-ms-row.is-fail .tf-ms-dot{background:#B3261E;box-shadow:0 0 0 3px rgba(179,38,30,.18)}.tf-ms-row.is-unknown .tf-ms-dot{animation:tfms 1s ease-in-out infinite alternate}'
 			. '@keyframes tfms{to{opacity:.3}}.tf-ms-detail,.tf-ms-note{color:#646970;font-size:12px}.tf-ms-hint{font-size:12px}.tf-ms-actions{margin:8px 0 0}.tf-mail-status.is-busy{opacity:.6}';
-		$js = '(function(){function run(box){if(box.classList.contains("is-busy"))return;box.classList.add("is-busy");var b=new FormData();b.append("action","tf_mail_status");b.append("nonce",box.getAttribute("data-nonce"));'
+		$js = '(function(){function run(box){if(box.classList.contains("is-busy"))return;box.classList.add("is-busy");var b=new FormData();b.append("action","tf_mail_status");b.append("nonce",box.getAttribute("data-nonce"));b.append("only",box.getAttribute("data-only")||"");'
 			. 'fetch(ajaxurl,{method:"POST",body:b,credentials:"same-origin"}).then(function(r){return r.json();}).then(function(j){if(j&&j.success){var t=document.createElement("div");t.innerHTML=j.data.html;var n=t.querySelector(".tf-mail-status");if(n){n.removeAttribute("data-auto");box.replaceWith(n);bind(n);}}else{box.classList.remove("is-busy");}}).catch(function(){box.classList.remove("is-busy");});}'
 			. 'function bind(box){var c=box.querySelector(".tf-ms-check");if(c)c.addEventListener("click",function(){run(box);});}'
 			. 'function all(){document.querySelectorAll(".tf-mail-status").forEach(function(box){if(box.__tf)return;box.__tf=1;bind(box);if(box.getAttribute("data-auto"))run(box);});}'
@@ -210,6 +220,7 @@ class TF_Mail_Status {
 			wp_send_json_error( null, 403 );
 		}
 		self::check_all();
-		wp_send_json_success( array( 'html' => self::html() ) );
+		$only = isset( $_POST['only'] ) ? sanitize_key( wp_unslash( $_POST['only'] ) ) : '';
+		wp_send_json_success( array( 'html' => self::html( $only ) ) );
 	}
 }
