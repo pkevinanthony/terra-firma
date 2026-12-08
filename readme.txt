@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.31.3
+Stable tag: 0.33.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,12 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.33.0 =
+* New: WPForms Saved Entries — every WPForms submission kept in WordPress (WPForms → Saved Entries) with search, dates, view, edit, trash and CSV / Excel export. A form can opt out.
+* New: WPForms Notifications — up to three extra notifications per form with CC, BCC, reply-to, smart tags and a condition, plus a condition and BCC for WPForms' own notification.
+* New: WPForms Limits & Access — entry limits (total, per person, IP or email, by day/week/month/year), open and close dates, logged-in-only and password-protected forms.
+* Branded Emails now covers WPForms: notifications get your logo, colours and template, with the answers in a tidy card. Each form can pick its own template, or keep WPForms' own, under Settings → Email design in the form builder. Preview and sample emails include WPForms.
 
 = 0.31.3 =
 * Form Flow & Content: "Entry details on the redirect page" links now stop working after 7 days (adjustable).

@@ -48,6 +48,8 @@ foreach ( array( 'tf_fr_db_version', 'tf_fr_indexed_forms', 'tf_fr_rewrite_versi
 }
 delete_metadata( 'user', 0, 'tf_fr_last_view', '', true );
 delete_option( 'tf_fr_export_sent' );
+$GLOBALS['wpdb']->query( "DROP TABLE IF EXISTS {$GLOBALS['wpdb']->prefix}tf_wpf_entries" ); // phpcs:ignore WordPress.DB
+delete_option( 'tf_wpf_db' );
 $GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->options} WHERE option_name LIKE 'tf\\_gf\\_import\\_job\\_%'" ); // phpcs:ignore WordPress.DB
 // Entry change history (tf_revisions entry meta) is kept with the entries.
 wp_clear_scheduled_hook( 'tf_fr_scheduled_exports' );

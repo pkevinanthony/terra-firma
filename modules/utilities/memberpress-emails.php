@@ -24,6 +24,10 @@ class TF_Mod_MemberPress_Emails extends TF_Module {
 	/** Original plain text of a WordPress email we turned into HTML (kept as the text version). */
 	private static $alt = null;
 
+	/** WPForms: the processed message of each notification being sent, and the finished email, by mailer object. */
+	private static $wpf     = array();
+	private static $wpf_out = array();
+
 	public function __construct() {
 		// The preview and sample button must work before the module is switched on (admins only).
 		add_action( 'admin_post_tf_mpe_test', array( $this, 'send_test' ) );
@@ -36,7 +40,7 @@ class TF_Mod_MemberPress_Emails extends TF_Module {
 	}
 
 	public function description() {
-		return __( 'One modern design, with your logo and colours, for the emails your site sends: MemberPress, WordPress (password resets, new accounts), WooCommerce and Gravity Forms. Switch each on separately. Works on phones and in Gmail, Outlook and Apple Mail.', 'terra-firma' );
+		return __( 'One modern design, with your logo and colours, for the emails your site sends: MemberPress, WordPress (password resets, new accounts), WooCommerce, Gravity Forms and WPForms. Switch each on separately. Works on phones and in Gmail, Outlook and Apple Mail.', 'terra-firma' );
 	}
 
 	public static function styles() {
@@ -53,6 +57,7 @@ class TF_Mod_MemberPress_Emails extends TF_Module {
 		$wc = class_exists( 'WooCommerce' );
 		$gf = class_exists( 'GFCommon' );
 		$mp = class_exists( 'MeprView' );
+		$wf = function_exists( 'wpforms' );
 		return array(
 			array( 'key' => 'preview', 'type' => 'custom', 'label' => '', 'default' => '' ),
 
@@ -83,6 +88,9 @@ class TF_Mod_MemberPress_Emails extends TF_Module {
 
 			array( 'key' => 's_gf', 'type' => 'section', 'label' => 'Gravity Forms', 'description' => $gf ? __( 'Form notifications sent as HTML: the entry details get a tidy table, and the subject becomes the heading.', 'terra-firma' ) : __( 'Gravity Forms isn’t active on this site.', 'terra-firma' ) ),
 			array( 'key' => 'gf_on', 'type' => 'checkbox', 'label' => __( 'Use this design for Gravity Forms notifications', 'terra-firma' ), 'default' => false ),
+
+			array( 'key' => 's_wpf', 'type' => 'section', 'label' => 'WPForms', 'description' => $wf ? __( 'Form notifications: the answers get a tidy card and the subject becomes the heading. Each form can pick its own template, or keep WPForms’ own, under Settings → Email design in the form builder. Emails set to WPForms’ Plain Text or Legacy template are left alone.', 'terra-firma' ) : __( 'WPForms isn’t active on this site.', 'terra-firma' ) ),
+			array( 'key' => 'wpf_on', 'type' => 'checkbox', 'label' => __( 'Use this design for WPForms notifications', 'terra-firma' ), 'default' => false ),
 		);
 	}
 
@@ -102,6 +110,13 @@ class TF_Mod_MemberPress_Emails extends TF_Module {
 		if ( $this->get( 'gf_on', false ) ) {
 			add_filter( 'gform_pre_send_email', array( $this, 'wrap_gf' ), 50, 4 );
 			add_filter( 'gform_email_background_color_label', array( __CLASS__, 'gf_label_bg' ), 20 );
+		}
+		if ( $this->get( 'wpf_on', false ) ) {
+			add_filter( 'wpforms_emails_notifications_processed_message', array( __CLASS__, 'wpf_capture' ), 50, 3 );
+			add_filter( 'wpforms_emails_mailer_get_message', array( $this, 'wrap_wpf' ), 50, 2 );
+			add_action( 'wpforms_email_send_after', array( __CLASS__, 'wpf_forget' ) );
+			add_filter( 'wpforms_builder_settings_sections', array( __CLASS__, 'wpf_section' ), 20 );
+			add_action( 'wpforms_form_settings_panel_content', array( __CLASS__, 'wpf_panel' ), 20 );
 		}
 	}
 
@@ -315,6 +330,131 @@ class TF_Mod_MemberPress_Emails extends TF_Module {
 		$inner            = '<h1>' . esc_html( (string) ( $email['subject'] ?? '' ) ) . '</h1>' . ( false === stripos( $msg, '<p' ) && false === stripos( $msg, '<table' ) ? wpautop( $msg ) : $msg );
 		$email['message'] = $this->render( $inner, self::staff_recipient( $email['to'] ?? '' ) );
 		return $email;
+	}
+
+
+	/* ------------------------------------------------------------------ */
+	/* WPForms                                                             */
+	/* ------------------------------------------------------------------ */
+
+	/** Keep the message WPForms built (smart tags and {all_fields} done). Plain-text emails never reach this filter. */
+	public static function wpf_capture( $message, $raw = '', $notification = null ) {
+		if ( is_object( $notification ) && is_string( $message ) ) {
+			self::$wpf[ spl_object_id( $notification ) ] = $message;
+			unset( self::$wpf_out[ spl_object_id( $notification ) ] );
+		}
+		return $message;
+	}
+
+	public static function wpf_forget( $notification = null ) {
+		if ( is_object( $notification ) ) {
+			unset( self::$wpf[ spl_object_id( $notification ) ], self::$wpf_out[ spl_object_id( $notification ) ] );
+		}
+	}
+
+	/** Replace WPForms' finished email with ours, built from the message it captured. */
+	public function wrap_wpf( $message, $mailer = null ) {
+		if ( ! is_object( $mailer ) ) {
+			return $message;
+		}
+		$id = spl_object_id( $mailer );
+		if ( ! isset( self::$wpf[ $id ] ) ) {
+			return $message;
+		}
+		if ( isset( self::$wpf_out[ $id ] ) ) {
+			return self::$wpf_out[ $id ];
+		}
+		$form   = isset( $mailer->form_data ) && is_array( $mailer->form_data ) ? $mailer->form_data : array();
+		$choice = isset( $form['settings']['tf_email_design'] ) ? sanitize_key( $form['settings']['tf_email_design'] ) : '';
+		if ( 'wpforms' === $choice ) {
+			return $message;
+		}
+		$subject = '';
+		$to      = '';
+		try {
+			$subject = (string) $mailer->__get( 'subject' );
+			$to      = $mailer->__get( 'to_email' );
+		} catch ( \Throwable $e ) {
+			unset( $e );
+		}
+		$style                = isset( self::styles()[ $choice ] ) ? $choice : null;
+		self::$wpf_out[ $id ] = $this->render( self::wpf_inner( self::$wpf[ $id ], $subject ), self::staff_recipient( is_array( $to ) ? implode( ',', $to ) : (string) $to ), $style );
+		return self::$wpf_out[ $id ];
+	}
+
+	/** WPForms' message is table rows ({all_fields}) mixed with text: group the rows into a card and keep the text as paragraphs. */
+	private static function wpf_inner( $msg, $subject ) {
+		$line  = '#ece4da';
+		$parts = preg_split( '#(<tr\b.*?</tr>)#is', (string) $msg, -1, PREG_SPLIT_DELIM_CAPTURE );
+		$out   = '' !== trim( $subject ) ? '<h1>' . esc_html( wp_specialchars_decode( $subject, ENT_QUOTES ) ) . '</h1>' : '';
+		$rows  = '';
+		$flush = function () use ( &$rows, &$out, $line ) {
+			if ( '' === $rows ) {
+				return;
+			}
+			$out .= '<table class="tfm-fields" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:separate;border-spacing:0;background:#fbf8f4;border:1px solid ' . $line . ';border-radius:10px;margin:4px 0 22px">' . $rows . '</table>';
+			$rows = '';
+		};
+		foreach ( (array) $parts as $p ) {
+			if ( preg_match( '#^<tr\b#i', $p ) ) {
+				$rows .= $p;
+				continue;
+			}
+			$text = trim( preg_replace( '#^(\s|<br\s*/?>|&nbsp;)+|(\s|<br\s*/?>|&nbsp;)+$#i', '', $p ) );
+			if ( '' === $text ) {
+				continue;
+			}
+			$flush();
+			$out .= '<div style="margin:0 0 16px">' . $text . '</div>';
+		}
+		$flush();
+		$name  = 'padding:13px 16px 2px;font-size:12px;line-height:1.4;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8a7f76;text-align:left;vertical-align:top';
+		$value = 'padding:2px 16px 13px;font-size:15px;line-height:1.55;color:#2b211b;border-bottom:1px solid ' . $line . ';text-align:left;vertical-align:top';
+		$out   = preg_replace( '#<td([^>]*)\bclass="field-name"([^>]*)>#i', '<td$1class="field-name"$2 style="' . $name . '">', $out );
+		$out   = preg_replace( '#<td([^>]*)\bclass="field-value"([^>]*)>#i', '<td$1class="field-value"$2 style="' . $value . '">', $out );
+		// Totals stand out; section dividers become small headings.
+		$out = preg_replace_callback(
+			'#<tr class="field-(payment-total|divider)"[^>]*>.*?</tr>#is',
+			function ( $m ) {
+				return 'divider' === $m[1]
+					? str_replace( 'color:#8a7f76', 'color:#2b211b;font-size:16px;text-transform:none;letter-spacing:0', $m[0] )
+					: str_replace( 'color:#2b211b;', 'color:#2b211b;font-weight:700;', $m[0] );
+			},
+			$out
+		);
+		$out = str_replace( array( '<strong>', '</strong>' ), '', preg_replace( '#(<td[^>]*class="field-name"[^>]*>)\s*<strong>(.*?)</strong>#is', '$1$2', $out ) );
+		return $out;
+	}
+
+	public static function wpf_section( $sections ) {
+		$sections['tf_email_design'] = __( 'Email design', 'terra-firma' );
+		return $sections;
+	}
+
+	public static function wpf_panel( $panel ) {
+		if ( ! function_exists( 'wpforms_panel_field' ) || ! is_object( $panel ) ) {
+			return;
+		}
+		$opts = array( '' => __( 'The site’s Branded Emails template', 'terra-firma' ) );
+		foreach ( self::styles() as $k => $label ) {
+			$opts[ $k ] = $label;
+		}
+		$opts['wpforms'] = __( 'WPForms’ own template (no Terra Firma design)', 'terra-firma' );
+		echo '<div class="wpforms-panel-content-section wpforms-panel-content-section-tf_email_design">';
+		echo '<div class="wpforms-panel-content-section-title">' . esc_html__( 'Email design', 'terra-firma' ) . '</div>';
+		wpforms_panel_field(
+			'select',
+			'settings',
+			'tf_email_design',
+			isset( $panel->form_data ) ? $panel->form_data : array(),
+			__( 'Notification template', 'terra-firma' ),
+			array(
+				'options' => $opts,
+				'default' => '',
+				'tooltip' => __( 'From Terra Firma’s Branded Emails. Logo, colours and footer are set there. Has no effect if WPForms is set to Plain Text.', 'terra-firma' ),
+			)
+		);
+		echo '</div>';
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -632,6 +772,7 @@ class TF_Mod_MemberPress_Emails extends TF_Module {
 			'wp' => 'WordPress',
 			'wc' => 'WooCommerce',
 			'gf' => 'Gravity Forms',
+			'wpf' => 'WPForms',
 		);
 	}
 
@@ -660,6 +801,12 @@ class TF_Mod_MemberPress_Emails extends TF_Module {
 				};
 				$tbl = '<table width="99%" border="0" cellpadding="1" cellspacing="0" bgcolor="#efe7dc" style="border-radius:10px"><tr><td><table width="100%" border="0" cellpadding="5" cellspacing="0" bgcolor="#FFFFFF">' . $f( 'Name', 'Jamie Rivera' ) . $f( 'Email', 'jamie@example.com' ) . $f( 'How can we help?', 'I’d like to know more about the Jumpstart course for my 9-year-old.' ) . '</table></td></tr></table>';
 				return $staff ? '<h1>New submission: Contact us</h1>' . $tbl : '<h1>Thanks for getting in touch</h1><p>Hi Jamie, we’ve received your message and will reply within two working days. Here’s a copy:</p>' . $tbl;
+			case 'wpf':
+				$f   = function ( $l, $v, $t = 'text' ) {
+					return '<tr><td class="field-name"><strong>' . $l . '</strong></td></tr><tr class="field-' . $t . '"><td class="field-value">' . $v . '</td></tr>';
+				};
+				$all = $f( 'Name', 'Jamie Rivera', 'name' ) . $f( 'Email', 'jamie@example.com', 'email' ) . $f( 'Which programme?', 'Jumpstart (ages 7–10)', 'select' ) . $f( 'Message', 'Could we start in January? Our son is 9.', 'textarea' );
+				return self::wpf_inner( $staff ? $all : 'Hi Jamie,<br><br>Thanks for your enquiry. We’ll be in touch within two working days. Here’s a copy of what you sent:<br>' . $all, $staff ? 'New enquiry: Programme interest' : 'We’ve received your enquiry' );
 		}
 		if ( $staff ) {
 			return '<div id="header" style="width: 680px; padding: 0px; margin: 0 auto; text-align: left;"><h1 style="font-size: 30px; margin-bottom: 0;">New Signup</h1><h2 style="margin-top: 0; color: #999; font-weight: normal;">Jamie Rivera (jrivera)</h2></div>'
@@ -766,6 +913,7 @@ class TF_Mod_MemberPress_Emails extends TF_Module {
 				'wp' => (bool) $this->get( 'wp_on', false ),
 				'wc' => (bool) $this->get( 'wc_on', false ),
 				'gf' => (bool) $this->get( 'gf_on', false ),
+				'wpf' => (bool) $this->get( 'wpf_on', false ),
 			)
 		);
 		if ( ! $on ) {
