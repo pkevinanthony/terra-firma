@@ -163,13 +163,14 @@ class TF_Mod_Store_Checkout extends TF_Store_Module {
 	}
 
 	protected function card_note() {
-		return __( 'Empty cart, coupon boxes, fields and notes apply to the classic (shortcode) cart and checkout; the minimum order, fee, coupon links and shipping rule work with both.', 'terra-firma' );
+		return __( 'Everything here works with both the block and the classic (shortcode) cart and checkout, except the checkout field changes, which apply to the classic checkout only.', 'terra-firma' );
 	}
 
 	protected function hooks() {
 		if ( $this->get( 'empty_cart', false ) ) {
 			add_action( 'woocommerce_cart_actions', array( $this, 'empty_cart_button' ) );
 			add_action( 'wp_loaded', array( $this, 'maybe_empty_cart' ), 20 );
+			add_filter( 'render_block_woocommerce/cart', array( $this, 'block_empty_cart' ), 20 );
 		}
 		if ( $this->get( 'hide_coupon_cart', false ) || $this->get( 'hide_coupon_checkout', false ) ) {
 			add_filter( 'woocommerce_coupons_enabled', array( $this, 'coupons_enabled' ), 20 );
@@ -198,6 +199,7 @@ class TF_Mod_Store_Checkout extends TF_Store_Module {
 		add_filter( 'woocommerce_available_variation', array( $this, 'qty_variation' ), 20, 3 );
 		add_action( 'woocommerce_check_cart_items', array( $this, 'qty_check' ) );
 		add_action( 'woocommerce_after_checkout_validation', array( $this, 'lifetime_checkout' ), 20, 2 );
+		add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( $this, 'lifetime_block_checkout' ), 20, 2 );
 		add_filter( 'woocommerce_add_to_cart_validation', array( $this, 'qty_add_check' ), 20, 3 );
 		add_filter( 'woocommerce_store_api_product_quantity_minimum', array( $this, 'qty_store_min' ), 20, 2 );
 		add_filter( 'woocommerce_store_api_product_quantity_maximum', array( $this, 'qty_store_max' ), 20, 2 );
@@ -227,10 +229,112 @@ class TF_Mod_Store_Checkout extends TF_Store_Module {
 			add_action(
 				$hooks[ $where ][0],
 				function () use ( $content, $where ) {
-					echo '<div class="tf-store-note tf-store-note-' . esc_attr( $where ) . '">' . wpautop( wp_kses_post( $content ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- kses'd.
+					echo $this->note_html( $where, $content ); // phpcs:ignore WordPress.Security.EscapeOutput -- kses'd.
 				},
 				$hooks[ $where ][1]
 			);
+			$this->block_notes[ $where ][] = $content;
+		}
+		if ( $this->block_notes ) {
+			add_filter( 'render_block', array( $this, 'block_notes' ), 20, 2 );
+		}
+	}
+
+	/* ---------------- Block cart and checkout ---------------- */
+
+	/** Notes by place, for the block cart, checkout and order confirmation. */
+	private $block_notes = array();
+
+	/** Places already printed on this page (so a note never shows twice when both hooks fire). */
+	private $printed = array();
+
+	private function note_html( $where, $content ) {
+		$this->printed[ $where ] = true;
+		return '<div class="tf-store-note tf-store-note-' . esc_attr( $where ) . '">' . wpautop( wp_kses_post( $content ) ) . '</div>';
+	}
+
+	/**
+	 * Notes in the block cart and checkout. Notes above or below the whole block are added to its HTML; notes inside it
+	 * go in a template that a small script moves into place once the block has drawn itself (and again if it redraws).
+	 */
+	public function block_notes( $html, $block ) {
+		$name   = isset( $block['blockName'] ) ? $block['blockName'] : '';
+		$outer  = array(
+			'woocommerce/cart'                        => array( 'cart_top', 'cart_bottom' ),
+			'woocommerce/checkout'                    => array( 'checkout_top', '' ),
+			'woocommerce/order-confirmation-status'   => array( 'thankyou', '' ),
+		);
+		if ( ! isset( $outer[ $name ] ) ) {
+			return $html;
+		}
+		list( $top, $bottom ) = $outer[ $name ];
+		$before = '';
+		$after  = '';
+		foreach ( array( $top => 'before', $bottom => 'after' ) as $where => $side ) {
+			if ( '' === $where || empty( $this->block_notes[ $where ] ) || ! empty( $this->printed[ $where ] ) ) {
+				continue;
+			}
+			$out = '';
+			foreach ( $this->block_notes[ $where ] as $c ) {
+				$out .= $this->note_html( $where, $c );
+			}
+			if ( 'before' === $side ) {
+				$before .= $out;
+			} else {
+				$after .= $out;
+			}
+		}
+		$inner = array(
+			'woocommerce/cart'     => array(
+				'cart_totals' => array( '.wp-block-woocommerce-cart-totals-block', 'prepend' ),
+			),
+			'woocommerce/checkout' => array(
+				'checkout_pay'    => array( '.wp-block-woocommerce-checkout-payment-block', 'before' ),
+				'checkout_button' => array( '.wp-block-woocommerce-checkout-actions-block', 'after' ),
+			),
+		);
+		foreach ( isset( $inner[ $name ] ) ? $inner[ $name ] : array() as $where => $target ) {
+			if ( empty( $this->block_notes[ $where ] ) ) {
+				continue;
+			}
+			$out = '';
+			foreach ( $this->block_notes[ $where ] as $c ) {
+				$out .= $this->note_html( $where, $c );
+			}
+			$after .= $this->block_slot( $target[0], $target[1], $out );
+		}
+		return $before . $html . $after;
+	}
+
+	/** A hidden template plus the script that keeps it in place inside a block that React redraws. */
+	private function block_slot( $selector, $how, $content ) {
+		static $script = false;
+		$out = '<template class="tf-block-slot" data-target="' . esc_attr( $selector ) . '" data-how="' . esc_attr( $how ) . '">' . $content . '</template>';
+		if ( ! $script ) {
+			$script = true;
+			$out   .= <<<'JS'
+<script>(function(){function place(){document.querySelectorAll('template.tf-block-slot').forEach(function(t){var el=document.querySelector(t.getAttribute('data-target'));if(!el){return;}var id=t.getAttribute('data-target')+t.getAttribute('data-how');var host=el.parentNode;if(host.querySelector('[data-tf-slot="'+id+'"]')){return;}var box=document.createElement('div');box.setAttribute('data-tf-slot',id);box.appendChild(t.content.cloneNode(true));var how=t.getAttribute('data-how');if(how==='before'){host.insertBefore(box,el);}else if(how==='after'){host.insertBefore(box,el.nextSibling);}else{el.insertBefore(box,el.firstChild);}});}var mo=new MutationObserver(place);function go(){place();mo.observe(document.body,{childList:true,subtree:true});}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',go);}else{go();}})();</script>
+JS;
+		}
+		return $out;
+	}
+
+	/** The Empty cart button in the block cart, under the list of items. */
+	public function block_empty_cart( $html ) {
+		ob_start();
+		$this->empty_cart_button();
+		$button = '<p class="tf-empty-cart-wrap" style="margin:0 0 1em">' . ob_get_clean() . '</p>';
+		return $html . $this->block_slot( '.wp-block-woocommerce-cart-line-items-block', 'after', $button );
+	}
+
+	/** Guest lifetime limit on the block checkout (the email isn't known until the order is placed). */
+	public function lifetime_block_checkout( $order, $request ) {
+		if ( is_user_logged_in() || ! $order instanceof WC_Order || '' === $order->get_billing_email() ) {
+			return;
+		}
+		$msg = $this->lifetime_problem( 0, sanitize_email( $order->get_billing_email() ) );
+		if ( $msg && class_exists( '\\Automattic\\WooCommerce\\StoreApi\\Exceptions\\RouteException' ) ) {
+			throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'tf_lifetime_limit', esc_html( $msg ), 400 );
 		}
 	}
 

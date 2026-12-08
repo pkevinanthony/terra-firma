@@ -91,7 +91,6 @@ class TF_Mod_Slick_Cart extends TF_Module {
 	public function init() {
 		add_action( 'plugins_loaded', array( $this, 'boot' ), 20 );
 		add_action( 'admin_init', array( $this, 'migrate' ) );
-		add_action( 'before_woocommerce_init', array( $this, 'declare_compat' ) );
 	}
 
 	/** First run: bring over the stand-alone plugin's settings (only in the admin, once). */
@@ -104,13 +103,6 @@ class TF_Mod_Slick_Cart extends TF_Module {
 		TF_Settings::apply_changes( array( $this->id => array_merge( Slick_Cart_Settings::legacy_values(), array( 'migrated' => true ) ) ) );
 		if ( class_exists( 'Slick_Cart_Settings' ) ) {
 			Slick_Cart_Settings::flush();
-		}
-	}
-
-	public function declare_compat() {
-		if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
-			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', TF_FILE, true );
-			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', TF_FILE, true );
 		}
 	}
 
