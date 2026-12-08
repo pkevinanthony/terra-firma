@@ -78,6 +78,8 @@ foreach ( array( 'tf_2fa_secret', 'tf_2fa_pending', 'tf_2fa_backup', 'tf_2fa_las
 	delete_metadata( 'user', 0, $tf_meta, '', true );
 }
 delete_option( 'tf_snippet_errors' );
+delete_option( 'tf_snippet_tamper' );
+delete_option( 'tf_snippets_sealed' );
 // Performance & cache.
 foreach ( array( 'tf_preload_queue', 'tf_preload_state', 'tf_fonts_map', 'tf_cache_last_purge', 'tf_psi_history', 'tf_db_cleanup_last', 'tf_ai_migrated' ) as $tf_opt ) {
 	delete_option( $tf_opt );
@@ -168,3 +170,14 @@ wp_clear_scheduled_hook( 'tf_mail_status_check' );
 // Crash guard and update channel.
 delete_option( 'tf_guard' );
 delete_option( 'tf_update_channel' );
+delete_option( 'tf_sig_last' );
+foreach ( array( 'tf_fw_base', 'tf_fw_changes', 'tf_fw_state', 'tf_fw_selftest', 'tf_backup_exposure', 'tf_mcp_approvals', 'tf_mcp_keys_sealed', 'tf_csp_seen' ) as $tf_opt ) {
+	delete_option( $tf_opt );
+}
+wp_clear_scheduled_hook( 'tf_file_watch' );
+wp_clear_scheduled_hook( 'tf_file_watch_soon' );
+$tf_up = wp_get_upload_dir();
+if ( ! empty( $tf_up['basedir'] ) && is_file( $tf_up['basedir'] . '/.htaccess' ) ) {
+	require_once ABSPATH . 'wp-admin/includes/misc.php';
+	insert_with_markers( $tf_up['basedir'] . '/.htaccess', 'Terra Firma: no PHP in uploads', array() );
+}

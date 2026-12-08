@@ -21,6 +21,59 @@ class TF_MCP_Admin {
 		add_action( 'admin_post_tf_ai_first_test', array( $this, 'first_test' ) );
 		add_action( 'wp_ajax_tf_mcp_key_status', array( $this, 'key_status' ) );
 		add_action( 'admin_init', array( $this, 'migrate_groups' ) );
+		add_action( 'admin_post_tf_mcp_approve', array( $this, 'approve_action' ) );
+		add_action( 'admin_notices', array( $this, 'approval_notice' ) );
+	}
+
+	/** Remind administrators anywhere in the dashboard that an AI is waiting for a yes/no. */
+	public function approval_notice() {
+		if ( ! current_user_can( 'manage_options' ) || ( isset( $_GET['tab'] ) && 'approvals' === $_GET['tab'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			return;
+		}
+		$n = TF_MCP::pending_count();
+		if ( $n ) {
+			/* translators: %d: requests */
+			echo '<div class="notice notice-warning tf-keep"><p>' . esc_html( sprintf( _n( 'An AI app is waiting for your approval (%d request).', 'An AI app is waiting for your approval (%d requests).', $n, 'terra-firma' ), $n ) ) . ' <a href="' . esc_url( $this->url( array( 'tab' => 'approvals' ) ) ) . '">' . esc_html__( 'Review', 'terra-firma' ) . '</a></p></div>';
+		}
+	}
+
+	private function view_approvals() {
+		$all = array_reverse( TF_MCP::approvals(), true );
+		$st  = array( 'pending' => __( 'Waiting', 'terra-firma' ), 'approved' => __( 'Approved', 'terra-firma' ), 'denied' => __( 'Declined', 'terra-firma' ), 'used' => __( 'Approved · done', 'terra-firma' ) );
+		echo '<section class="tf-panel"><h2 class="tf-h3">' . esc_html__( 'High-impact actions waiting for you', 'terra-firma' ) . '</h2>';
+		echo '<p class="tf-muted tf-small" style="margin-top:0">' . esc_html__( 'Keys set to “ask me first” can’t add users, change roles or settings, install, switch or remove plugins and themes, change security, undo history or delete anything until you say yes here. Each yes covers exactly one action with exactly these details, for one hour.', 'terra-firma' ) . '</p>';
+		if ( ! $all ) {
+			echo '<p class="tf-muted">' . esc_html__( 'Nothing yet.', 'terra-firma' ) . '</p></section>';
+			return;
+		}
+		echo '<table class="tf-table"><thead><tr><th>' . esc_html__( 'Request', 'terra-firma' ) . '</th><th>' . esc_html__( 'Details', 'terra-firma' ) . '</th><th>' . esc_html__( 'Status', 'terra-firma' ) . '</th><th></th></tr></thead><tbody>';
+		foreach ( array_slice( $all, 0, 50, true ) as $id => $r ) {
+			$live = 'pending' === $r['status'] && (int) $r['expires'] > time();
+			echo '<tr><td><strong>' . esc_html( $r['title'] ) . '</strong><br><span class="tf-muted tf-small">' . esc_html( sprintf( /* translators: 1: key 2: time 3: IP 4: id */ __( '%1$s · %2$s ago · %3$s · #%4$s', 'terra-firma' ), $r['key'], human_time_diff( (int) $r['created'] ), $r['ip'], $id ) ) . '</span></td>';
+			echo '<td><pre class="tf-code tf-small" style="white-space:pre-wrap;max-width:520px;max-height:220px;overflow:auto;margin:0">' . esc_html( (string) wp_json_encode( $r['args'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) . '</pre></td>';
+			echo '<td>' . esc_html( $live || 'pending' !== $r['status'] ? ( $st[ $r['status'] ] ?? $r['status'] ) : __( 'Expired', 'terra-firma' ) ) . '</td><td class="tf-right tf-nowrap">';
+			if ( $live ) {
+				foreach ( array( 'approve' => __( 'Approve', 'terra-firma' ), 'deny' => __( 'Decline', 'terra-firma' ) ) as $do => $label ) {
+					echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline"><input type="hidden" name="action" value="tf_mcp_approve" /><input type="hidden" name="do" value="' . esc_attr( $do ) . '" /><input type="hidden" name="id" value="' . esc_attr( $id ) . '" />';
+					wp_nonce_field( 'tf_mcp_approve' );
+					echo '<button type="submit" class="tf-btn tf-btn-xs' . ( 'approve' === $do ? ' tf-btn-primary' : '' ) . '">' . esc_html( $label ) . '</button></form> ';
+				}
+			}
+			echo '</td></tr>';
+		}
+		echo '</tbody></table></section>';
+	}
+
+	public function approve_action() {
+		check_admin_referer( 'tf_mcp_approve' );
+		if ( ! current_user_can( 'manage_options' ) || TF_MCP::current_key_is_token() ) {
+			wp_die( esc_html__( 'Not allowed.', 'terra-firma' ) );
+		}
+		// phpcs:disable WordPress.Security.NonceVerification.Missing
+		$ok = TF_MCP::decide( sanitize_key( wp_unslash( $_POST['id'] ?? '' ) ), 'approve' === ( $_POST['do'] ?? '' ) );
+		// phpcs:enable
+		wp_safe_redirect( $this->url( array( 'tab' => 'approvals', 'tf_msg' => rawurlencode( $ok ? __( 'Done. The AI app can go ahead once it tries again.', 'terra-firma' ) : __( 'That request is no longer waiting.', 'terra-firma' ) ) ) ) );
+		exit;
 	}
 
 	/** Its own item in the WordPress admin menu, right under Terra Firma. */
@@ -85,6 +138,7 @@ class TF_MCP_Admin {
 			'seo'         => __( 'SEO', 'terra-firma' ) . ( $seo_n ? ' (' . $seo_n . ')' : '' ),
 			'connect'     => __( 'Connect', 'terra-firma' ),
 			'tools'       => __( 'Tools', 'terra-firma' ),
+			'approvals'   => __( 'Approvals', 'terra-firma' ) . ( ( $ap = TF_MCP::pending_count() ) ? ' (' . $ap . ')' : '' ),
 			'activity'    => __( 'Activity', 'terra-firma' ),
 			'settings'    => __( 'Settings', 'terra-firma' ),
 		);
@@ -580,6 +634,8 @@ class TF_MCP_Admin {
 						<label><input type="radio" name="scope" value="write" checked /> <span><strong><?php esc_html_e( 'Help out', 'terra-firma' ); ?></strong> <span class="tf-pill is-approved"><?php esc_html_e( 'recommended', 'terra-firma' ); ?></span><span class="tf-muted tf-small"><?php esc_html_e( 'Also drafts and edits posts and proposes speed and SEO changes for you to approve.', 'terra-firma' ); ?></span></span></label>
 						<label><input type="radio" name="scope" value="full" /> <span><strong><?php esc_html_e( 'Full control', 'terra-firma' ); ?></strong><span class="tf-muted tf-small"><?php esc_html_e( 'Everything an administrator can do, including users and plugins.', 'terra-firma' ); ?></span></span></label>
 					</fieldset>
+					<label class="tf-small"><?php esc_html_e( 'Key stops working after', 'terra-firma' ); ?> <select class="tf-input" name="expires_in"><option value="0"><?php esc_html_e( 'Never', 'terra-firma' ); ?></option><option value="30"><?php esc_html_e( '30 days', 'terra-firma' ); ?></option><option value="90"><?php esc_html_e( '90 days', 'terra-firma' ); ?></option><option value="365"><?php esc_html_e( '1 year', 'terra-firma' ); ?></option></select></label>
+					<p class="tf-muted tf-small" style="margin:0"><?php esc_html_e( 'Full control keys ask you first before high-impact actions (new users, plugins, security settings, deleting). You can change that, add an expiry date or lock a key to fixed IPs later.', 'terra-firma' ); ?></p>
 					<?php if ( $a['url'] ) : ?>
 						<p class="tf-muted tf-small" style="margin:0"><?php echo esc_html( sprintf( /* translators: %s: app */ __( '%s can’t send a separate password, so the key will be part of the address you paste. Keep that address private.', 'terra-firma' ), $a['name'] ) ); ?></p>
 					<?php endif; ?>
@@ -690,7 +746,7 @@ class TF_MCP_Admin {
 	private function keys_table( $keys ) {
 		$scopes = array( 'read' => __( 'Look only', 'terra-firma' ), 'write' => __( 'Help out', 'terra-firma' ), 'full' => __( 'Full control', 'terra-firma' ) );
 		?>
-		<table class="tf-table"><thead><tr><th><?php esc_html_e( 'Name', 'terra-firma' ); ?></th><th><?php esc_html_e( 'Access', 'terra-firma' ); ?></th><th><?php esc_html_e( 'Acts as', 'terra-firma' ); ?></th><th><?php esc_html_e( 'Last used', 'terra-firma' ); ?></th><th></th></tr></thead><tbody>
+		<table class="tf-table"><thead><tr><th><?php esc_html_e( 'Name', 'terra-firma' ); ?></th><th><?php esc_html_e( 'Access', 'terra-firma' ); ?></th><th><?php esc_html_e( 'Acts as', 'terra-firma' ); ?></th><th><?php esc_html_e( 'Last used', 'terra-firma' ); ?></th><th><?php esc_html_e( 'Limits', 'terra-firma' ); ?></th><th></th></tr></thead><tbody>
 			<?php foreach ( $keys as $id => $k ) : ?>
 				<?php $u = get_userdata( (int) $k['user'] ); ?>
 				<tr>
@@ -698,6 +754,32 @@ class TF_MCP_Admin {
 					<td><?php echo esc_html( $scopes[ $k['scope'] ] ?? $k['scope'] ); ?></td>
 					<td><?php echo esc_html( $u ? $u->display_name : '—' ); ?></td>
 					<td class="tf-muted"><?php echo $k['used'] ? esc_html( sprintf( /* translators: 1: time 2: IP */ __( '%1$s ago · %2$s', 'terra-firma' ), human_time_diff( (int) $k['used'] ), $k['ip'] ) ) : esc_html__( 'Never', 'terra-firma' ); ?></td>
+					<td class="tf-small">
+						<?php
+						$bits = array();
+						if ( ! empty( $k['expires'] ) ) {
+							$bits[] = time() > (int) $k['expires'] ? '<span class="tf-perf-poor">' . esc_html__( 'expired', 'terra-firma' ) . '</span>' : esc_html( sprintf( /* translators: %s: date */ __( 'until %s', 'terra-firma' ), wp_date( get_option( 'date_format' ), (int) $k['expires'] ) ) );
+						}
+						if ( ! empty( $k['ips'] ) ) {
+							$bits[] = esc_html( sprintf( /* translators: %s: IPs */ __( 'only from %s', 'terra-firma' ), implode( ', ', $k['ips'] ) ) );
+						}
+						if ( ! empty( $k['approve'] ) ) {
+							$bits[] = esc_html__( 'asks first', 'terra-firma' );
+						}
+						echo $bits ? implode( ' · ', $bits ) : '<span class="tf-muted">' . esc_html__( 'no limits', 'terra-firma' ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput
+						?>
+						<details><summary style="cursor:pointer" class="tf-muted"><?php esc_html_e( 'edit limits', 'terra-firma' ); ?></summary>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="tf-stack" style="gap:6px;margin-top:6px">
+								<input type="hidden" name="action" value="tf_mcp_key" /><input type="hidden" name="do" value="limits" /><input type="hidden" name="id" value="<?php echo esc_attr( $id ); ?>" />
+								<?php wp_nonce_field( 'tf_mcp_key' ); ?>
+								<label><?php esc_html_e( 'Stops working on', 'terra-firma' ); ?> <input type="date" class="tf-input" name="expires" value="<?php echo ! empty( $k['expires'] ) ? esc_attr( wp_date( 'Y-m-d', (int) $k['expires'] ) ) : ''; ?>" /> <span class="tf-muted"><?php esc_html_e( '(blank = never)', 'terra-firma' ); ?></span></label>
+								<label><?php esc_html_e( 'Only from these IPs / ranges', 'terra-firma' ); ?><br><input class="tf-input" name="ips" value="<?php echo esc_attr( implode( ', ', (array) ( $k['ips'] ?? array() ) ) ); ?>" placeholder="<?php echo esc_attr( $k['ip'] ? $k['ip'] : '203.0.113.7, 198.51.100.0/24' ); ?>" style="width:100%" /></label>
+								<?php if ( ! empty( $k['seen'] ) ) : ?><span class="tf-muted"><?php echo esc_html( sprintf( /* translators: %s: IPs */ __( 'Used from: %s', 'terra-firma' ), implode( ', ', array_slice( (array) $k['seen'], -5 ) ) ) ); ?></span><?php endif; ?>
+								<label><input type="checkbox" name="approve" value="1" <?php checked( ! empty( $k['approve'] ) ); ?> /> <?php esc_html_e( 'Ask me first before high-impact actions', 'terra-firma' ); ?></label>
+								<div><button type="submit" class="tf-btn tf-btn-xs"><?php esc_html_e( 'Save limits', 'terra-firma' ); ?></button></div>
+							</form>
+						</details>
+					</td>
 					<td class="tf-right"><a class="tf-btn tf-btn-xs" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tf_mcp_key&do=revoke&id=' . $id ), 'tf_mcp_key' ) ); ?>" onclick="return confirm(<?php echo esc_attr( wp_json_encode( __( 'Disconnect this app? It stops working immediately.', 'terra-firma' ) ) ); ?>)"><?php esc_html_e( 'Disconnect', 'terra-firma' ); ?></a></td>
 				</tr>
 			<?php endforeach; ?>
@@ -726,6 +808,7 @@ class TF_MCP_Admin {
 					<?php endforeach; ?>
 				</select>
 			</div>
+			<label class="tf-small"><?php esc_html_e( 'Key stops working after', 'terra-firma' ); ?> <select class="tf-input" name="expires_in"><option value="0"><?php esc_html_e( 'Never', 'terra-firma' ); ?></option><option value="30"><?php esc_html_e( '30 days', 'terra-firma' ); ?></option><option value="90"><?php esc_html_e( '90 days', 'terra-firma' ); ?></option><option value="365"><?php esc_html_e( '1 year', 'terra-firma' ); ?></option></select></label>
 			<label class="tf-small"><input type="checkbox" name="url_ok" value="1" /> <?php esc_html_e( 'Allow this key in the address (for apps that can’t send headers). Anyone who sees the address can use it.', 'terra-firma' ); ?></label>
 			<div><button type="submit" class="tf-btn"><?php esc_html_e( 'Create key', 'terra-firma' ); ?></button></div>
 		</form>
@@ -801,7 +884,8 @@ class TF_MCP_Admin {
 			$user = $user ? $user : wp_get_current_user();
 			$url  = ! empty( $req['url_ok'] );
 			$app  = sanitize_key( $req['app'] ?? 'other' );
-			$key  = TF_MCP::create_key( sanitize_text_field( wp_unslash( $req['name'] ?? 'AI app' ) ), $user->ID, sanitize_key( $req['scope'] ?? 'write' ), $url );
+			$days = (int) ( $req['expires_in'] ?? 0 );
+			$key  = TF_MCP::create_key( sanitize_text_field( wp_unslash( $req['name'] ?? 'AI app' ) ), $user->ID, sanitize_key( $req['scope'] ?? 'write' ), $url, $days > 0 ? array( 'expires' => time() + $days * DAY_IN_SECONDS ) : array() );
 			$kid  = substr( $key, 4, 8 );
 			set_transient( 'tf_mcp_new_' . get_current_user_id(), array( 'key' => $key, 'id' => $kid, 'url_ok' => $url, 'app' => $app ), 10 * MINUTE_IN_SECONDS );
 			if ( ! empty( $req['enable'] ) && ! TF_Settings::is_enabled( 'mcp_server' ) ) {
@@ -810,6 +894,10 @@ class TF_MCP_Admin {
 			// phpcs:enable
 			wp_safe_redirect( $this->url( array( 'tab' => 'connect', 'app' => $app, 'kid' => $kid ) ) );
 			exit;
+		} elseif ( 'limits' === ( $req['do'] ?? '' ) ) {
+			$date = sanitize_text_field( wp_unslash( $req['expires'] ?? '' ) );
+			$exp  = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ? (int) strtotime( $date . ' 23:59:59 ' . wp_timezone_string() ) : 0;
+			TF_MCP::set_limits( sanitize_key( $req['id'] ?? '' ), $exp, sanitize_text_field( wp_unslash( $req['ips'] ?? '' ) ), ! empty( $req['approve'] ) );
 		} elseif ( 'revoke' === ( $req['do'] ?? '' ) ) {
 			TF_MCP::revoke_key( sanitize_key( $req['id'] ?? '' ) );
 		}

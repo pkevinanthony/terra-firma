@@ -40,6 +40,47 @@ class TF_Backup {
 		return $d;
 	}
 
+	/**
+	 * Can strangers download backups? Put a decoy file in the backup folder, ask for it over the web,
+	 * and see whether the server hands it out (and whether the folder can be listed).
+	 *
+	 * @return array { ok: bool|null, listing: bool, detail, time }
+	 */
+	public static function exposure_test() {
+		$dir   = self::dir();
+		$token = wp_generate_password( 32, false );
+		$name  = 'tf-exposure-test-' . strtolower( wp_generate_password( 12, false ) ) . '.wpress';
+		if ( false === @file_put_contents( $dir . '/' . $name, $token ) ) { // phpcs:ignore
+			return array( 'ok' => null, 'listing' => false, 'detail' => __( 'Couldn’t write a test file to the backup folder.', 'terra-firma' ), 'time' => time() );
+		}
+		$base    = trailingslashit( content_url( 'terra-firma-backups' ) );
+		$args    = array( 'timeout' => 10, 'sslverify' => false, 'redirection' => 0 );
+		$file    = wp_remote_get( $base . $name, $args );
+		$list    = wp_remote_get( $base, $args );
+		@unlink( $dir . '/' . $name ); // phpcs:ignore
+		$listing = ! is_wp_error( $list ) && 200 === (int) wp_remote_retrieve_response_code( $list ) && false !== strpos( (string) wp_remote_retrieve_body( $list ), $name );
+		if ( is_wp_error( $file ) ) {
+			$out = array( 'ok' => null, 'listing' => $listing, 'detail' => sprintf( /* translators: %s: error */ __( 'Couldn’t test from outside: %s', 'terra-firma' ), $file->get_error_message() ) );
+		} elseif ( false !== strpos( (string) wp_remote_retrieve_body( $file ), $token ) ) {
+			$out = array( 'ok' => false, 'listing' => $listing, 'detail' => $listing ? __( 'Backups can be downloaded by anyone, and the folder can be listed, so their names aren’t even secret.', 'terra-firma' ) : __( 'Backups can be downloaded by anyone who knows or guesses a file name. The long random names make that hard, but the server should refuse.', 'terra-firma' ) );
+		} else {
+			/* translators: %d: HTTP status */
+			$out = array( 'ok' => true, 'listing' => false, 'detail' => sprintf( __( 'Backups can’t be downloaded from the web (the server answered %d).', 'terra-firma' ), (int) wp_remote_retrieve_response_code( $file ) ) );
+		}
+		$out['time'] = time();
+		update_option( 'tf_backup_exposure', $out, false );
+		if ( false === $out['ok'] && class_exists( 'TF_Activity' ) ) {
+			TF_Activity::log( 'security', __( 'Backup folder', 'terra-firma' ), $out['detail'], 'critical', 0 );
+			TF_Activity::alert( 'scan', __( 'Your backups can be downloaded from the web', 'terra-firma' ), $out['detail'] . "\n\n" . __( 'On Nginx, ask your host to add:', 'terra-firma' ) . "\n" . self::nginx_rule() );
+		}
+		return $out;
+	}
+
+	public static function nginx_rule() {
+		$rel = '/' . trim( (string) wp_parse_url( content_url( 'terra-firma-backups' ), PHP_URL_PATH ), '/' ) . '/';
+		return 'location ^~ ' . $rel . ' { deny all; }';
+	}
+
 	public static function jobs_dir() {
 		$d = self::dir() . '/jobs';
 		if ( ! is_dir( $d ) ) {
@@ -144,6 +185,9 @@ class TF_Backup {
 
 	public static function start_import( $archive_name, $p = array() ) {
 		$p['archive'] = basename( $archive_name );
+		if ( isset( $p['password'] ) && '' === (string) $p['password'] ) {
+			unset( $p['password'] );
+		}
 		return self::new_job( 'import', $p );
 	}
 
@@ -236,7 +280,7 @@ class TF_Backup {
 		global $wp_version, $wpdb;
 		$p    = $job['params'];
 		$host = preg_replace( '/[^a-z0-9.\-]/', '', strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) );
-		$job['c']['archive'] = sanitize_file_name( $host . '-' . gmdate( 'Ymd-His' ) . ( ! empty( $p['auto'] ) ? '-auto' : '' ) . ( ! empty( $p['safety'] ) ? '-before-restore' : '' ) . '-' . strtolower( wp_generate_password( 6, false ) ) . '.wpress' );
+		$job['c']['archive'] = sanitize_file_name( $host . '-' . gmdate( 'Ymd-His' ) . ( ! empty( $p['auto'] ) ? '-auto' : '' ) . ( ! empty( $p['safety'] ) ? '-before-restore' : '' ) . '-' . strtolower( wp_generate_password( 24, false ) ) . '.wpress' );
 
 		$package = array(
 			'SiteURL'         => site_url(),
@@ -516,9 +560,43 @@ class TF_Backup {
 		}
 		$a->close();
 		unset( $a );
+		if ( TF_Backup_Crypt::site_password() ) {
+			$job['step']      = 'encrypt';
+			$job['c']['enc']  = array();
+			$job['progress']  = 98;
+			$job['message']   = __( 'Encrypting the backup…', 'terra-firma' );
+			return $job;
+		}
+		rename( $file, self::dir() . '/' . $job['c']['archive'] );
+		return self::export_done( $job );
+	}
+
+	/** Stream the finished archive through encryption, then swap it in. */
+	private static function export_encrypt( $job, $deadline ) {
+		$part = self::dir() . '/' . $job['c']['archive'] . '.part';
+		$enc  = $part . '.enc';
+		$c    = (array) $job['c']['enc'];
+		$done = TF_Backup_Crypt::encrypt_step( $c, $part, $enc, TF_Backup_Crypt::site_password(), $deadline );
+		$job['c']['enc'] = $c;
+		if ( ! $done ) {
+			/* translators: %d: percent */
+			$job['message'] = sprintf( __( 'Encrypting the backup… %d%%', 'terra-firma' ), (int) round( $c['pos'] / max( 1, filesize( $part ) ) * 100 ) );
+			return $job;
+		}
+		wp_delete_file( $part );
+		rename( $enc, self::dir() . '/' . $job['c']['archive'] );
+		$job['c']['enc'] = array();
+		$job['encrypted'] = true;
+		return self::export_done( $job );
+	}
+
+	private static function export_done( $job ) {
 		$final = self::dir() . '/' . $job['c']['archive'];
-		rename( $file, $final );
 		self::cleanup( $job );
+		$exp = get_option( 'tf_backup_exposure', array() );
+		if ( empty( $exp['time'] ) || $exp['time'] < time() - WEEK_IN_SECONDS ) {
+			self::exposure_test(); // Re-check now and then: a host move can quietly drop the protection.
+		}
 		$job['status']   = 'done';
 		$job['progress'] = 100;
 		$job['result']   = array( 'name' => $job['c']['archive'], 'size' => (int) filesize( $final ) );
@@ -556,11 +634,49 @@ class TF_Backup {
 		return false;
 	}
 
+	/** The archive to read: the decrypted copy for an encrypted backup, otherwise the backup itself. */
+	private static function src( $job ) {
+		return ! empty( $job['c']['plain'] ) ? $job['c']['plain'] : self::path( $job['params']['archive'] );
+	}
+
+	/** Decrypt an encrypted backup into the job's work folder (removed when the job ends). */
+	private static function import_decrypt( $job, $deadline ) {
+		$file = self::path( $job['params']['archive'] );
+		$pw   = (string) ( $job['params']['password'] ?? '' );
+		$pw   = '' !== $pw ? $pw : (string) TF_Settings::get_value( 'backup_migration', 'password', '' );
+		if ( '' === $pw ) {
+			throw new RuntimeException( __( 'This backup is encrypted. Enter its password to restore it.', 'terra-firma' ) );
+		}
+		$dst = self::tmp( $job ) . '/archive.wpress';
+		$c   = (array) ( $job['c']['dec'] ?? array() );
+		$done = TF_Backup_Crypt::decrypt_step( $c, $file, $dst, $pw, $deadline );
+		$job['c']['dec'] = $c;
+		if ( ! $done ) {
+			/* translators: %d: percent */
+			$job['message']  = sprintf( __( 'Decrypting the backup… %d%%', 'terra-firma' ), (int) round( $c['pos'] / max( 1, filesize( $file ) ) * 100 ) );
+			$job['progress'] = (int) round( $c['pos'] / max( 1, filesize( $file ) ) * 10 );
+			return $job;
+		}
+		unset( $job['params']['password'], $job['c']['dec'] );
+		$job['c']['plain'] = $dst;
+		$job['step']       = 'init';
+		return $job;
+	}
+
 	private static function import_init( $job, $deadline ) {
 		$file = self::path( $job['params']['archive'] );
 		if ( ! $file ) {
 			throw new RuntimeException( __( 'Backup file not found.', 'terra-firma' ) );
 		}
+		if ( empty( $job['c']['plain'] ) && TF_Backup_Crypt::is_encrypted( $file ) ) {
+			if ( ! TF_Backup_Crypt::available() ) {
+				throw new RuntimeException( __( 'This backup is encrypted, and this server’s PHP lacks the libsodium functions needed to open it.', 'terra-firma' ) );
+			}
+			$job['step']    = 'decrypt';
+			$job['message'] = __( 'Decrypting the backup…', 'terra-firma' );
+			return $job;
+		}
+		$file = self::src( $job );
 		$a = new TF_Archive( $file );
 		if ( ! $a->complete() ) {
 			throw new RuntimeException( __( 'This backup file is incomplete or not a .wpress archive. Download it again and retry.', 'terra-firma' ) );
@@ -613,7 +729,7 @@ class TF_Backup {
 	}
 
 	private static function import_extract_db( $job, $deadline ) {
-		$a    = new TF_Archive( self::path( $job['params']['archive'] ) );
+		$a    = new TF_Archive( self::src( $job ) );
 		$done = (int) $job['c']['dbdone'];
 		$fin  = $a->extract( $job['c']['db_entry'], self::tmp( $job ) . '/database.sql', $done, $deadline );
 		$job['c']['dbdone'] = $done;
@@ -625,7 +741,7 @@ class TF_Backup {
 	}
 
 	private static function import_files( $job, $deadline ) {
-		$a = new TF_Archive( self::path( $job['params']['archive'] ) );
+		$a = new TF_Archive( self::src( $job ) );
 		$a->seek( (int) $job['c']['apos'] );
 		$root = wp_normalize_path( WP_CONTENT_DIR );
 		while ( ( $e = $a->next() ) ) {
@@ -1084,7 +1200,7 @@ class TF_Backup {
 		clearstatcache( true, $part );
 		$have = (int) filesize( $part );
 		if ( $have >= (int) $total ) {
-			$final = $name . '-' . strtolower( wp_generate_password( 4, false ) ) . '.wpress';
+			$final = $name . '-' . strtolower( wp_generate_password( 16, false ) ) . '.wpress';
 			rename( $part, self::dir() . '/' . $final );
 			return array( 'received' => $have, 'done' => true, 'name' => $final );
 		}
@@ -1104,6 +1220,10 @@ class TF_Backup {
 		$p = self::path( $name );
 		if ( ! $p ) {
 			return null;
+		}
+		if ( TF_Backup_Crypt::is_encrypted( $p ) ) {
+			$pw = (string) TF_Settings::get_value( 'backup_migration', 'password', '' );
+			return array( 'site' => '', 'wp' => '', 'php' => '', 'from' => 'Terra Firma', 'plugins' => 0, 'complete' => true, 'database' => true, 'media' => true, 'label' => '', 'encrypted' => true, 'unlocks' => '' !== $pw && TF_Backup_Crypt::available() && TF_Backup_Crypt::check_password( $p, $pw ) );
 		}
 		try {
 			$a     = new TF_Archive( $p );

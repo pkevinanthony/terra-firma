@@ -72,7 +72,7 @@ class TF_MCP_Tools {
 				'name'        => $name,
 				'title'       => $t['title'],
 				'description' => $t['description'],
-				'inputSchema' => self::schema( $t['schema'] ),
+				'inputSchema' => self::schema( 'read' === $t['mode'] ? $t['schema'] : $t['schema'] + array( 'approval_id' => array( 'type' => 'string', 'description' => 'Only when a previous call said the site owner must approve: the request id they approved.' ) ) ),
 				'annotations' => array(
 					'title'           => $t['title'],
 					'readOnlyHint'    => 'read' === $t['mode'],

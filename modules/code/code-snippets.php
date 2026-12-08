@@ -23,6 +23,7 @@ class TF_Mod_Code_Snippets extends TF_Module {
 	const CPT    = 'tf_snippet';
 	const CACHE  = 'tf_snippets_active';
 	const ERRORS = 'tf_snippet_errors';
+	const TAMPER = 'tf_snippet_tamper';
 
 	/** Snippet currently running, for fatal-error recovery. */
 	private $running = 0;
@@ -70,6 +71,11 @@ class TF_Mod_Code_Snippets extends TF_Module {
 		$snippets = get_option( self::CACHE, array() );
 		if ( ! is_array( $snippets ) || ! $snippets ) {
 			return;
+		}
+
+		// First request after updating: seal the existing snippets before anything runs.
+		if ( ! self::sealing_done() ) {
+			add_action( 'plugins_loaded', array( $this, 'seal_existing' ), 5 );
 		}
 
 		$has_php = false;
@@ -300,6 +306,13 @@ class TF_Mod_Code_Snippets extends TF_Module {
 			$type = $old_type ? $old_type : $type;
 		}
 
+		// Seal what an administrator saved here; code changed any other way won't run.
+		self::seal( $post_id, $type, (string) $this->meta( $post_id, 'code', '' ) );
+		$tamper = (array) get_option( self::TAMPER, array() );
+		if ( isset( $tamper[ $post_id ] ) ) {
+			unset( $tamper[ $post_id ] );
+			update_option( self::TAMPER, $tamper, false );
+		}
 		update_post_meta( $post_id, '_tf_scope', $scope );
 		update_post_meta( $post_id, '_tf_position', $position );
 		update_post_meta( $post_id, '_tf_priority', $priority );
@@ -344,6 +357,56 @@ class TF_Mod_Code_Snippets extends TF_Module {
 		}
 	}
 
+	/* Tamper protection: each snippet's type and code are sealed with a key from wp-config.php. */
+
+	private static function seal_data( $id, $type, $code ) {
+		return (int) $id . '|' . $type . '|' . $code;
+	}
+
+	public static function seal( $id, $type, $code ) {
+		update_post_meta( $id, '_tf_sig', TF_Secrets::mac( self::seal_data( $id, $type, $code ) ) );
+	}
+
+	private static function sealed( $s ) {
+		return TF_Secrets::mac_ok( self::seal_data( $s['id'], $s['type'], (string) $s['code'] ), (string) ( $s['sig'] ?? '' ) );
+	}
+
+	/** Record a snippet whose code doesn't match its seal (once), for the notice, the log and an email. */
+	private static function tampered( $s ) {
+		$t = (array) get_option( self::TAMPER, array() );
+		if ( isset( $t[ $s['id'] ] ) ) {
+			return;
+		}
+		$t[ (int) $s['id'] ] = time();
+		update_option( self::TAMPER, $t, false );
+		$title = get_the_title( (int) $s['id'] );
+		if ( class_exists( 'TF_Activity' ) ) {
+			TF_Activity::log( 'security', sprintf( /* translators: %s: snippet */ __( 'Code snippet “%s”', 'terra-firma' ), $title ), __( 'Its code was changed outside the snippet editor, so it was blocked from running.', 'terra-firma' ), 'critical' );
+		}
+		TF_Activity::alert( 'tamper', sprintf( /* translators: %s: snippet */ __( 'A code snippet was blocked: “%s” may have been tampered with', 'terra-firma' ), $title ), __( 'Its code was changed without using the snippet editor – for example directly in the database – so Terra Firma stopped it from running. If you or your developer changed it on purpose, open it, check the code and click Update to approve it. If not, treat this as a sign the site may be compromised.', 'terra-firma' ) . "\n" . admin_url( 'edit.php?post_type=' . self::CPT ) );
+	}
+
+	/** The "already sealed" marker is itself keyed, so it can't simply be written into the database. */
+	private static function sealing_done() {
+		return TF_Secrets::mac_ok( 'tf_snippets_sealed|' . home_url(), (string) get_option( 'tf_snippets_sealed', '' ) );
+	}
+
+	/** Once, after updating: seal the snippets that already exist (trusted as they are now). */
+	public function seal_existing() {
+		if ( self::sealing_done() ) {
+			return;
+		}
+		update_option( 'tf_snippets_sealed', TF_Secrets::mac( 'tf_snippets_sealed|' . home_url() ), true );
+		$posts = get_posts( array( 'post_type' => self::CPT, 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true ) );
+		foreach ( $posts as $id ) {
+			self::seal( $id, $this->meta( $id, 'type', 'php' ), (string) $this->meta( $id, 'code', '' ) );
+		}
+		if ( $posts && class_exists( 'TF_Activity' ) ) {
+			TF_Activity::log( 'security', __( 'Code snippets', 'terra-firma' ), sprintf( /* translators: %d: count */ __( 'Sealed %d existing snippets against tampering.', 'terra-firma' ), count( $posts ) ) );
+		}
+		$this->rebuild();
+	}
+
 	/** Compile active, published snippets into one option. */
 	public function rebuild() {
 		$posts = get_posts(
@@ -365,6 +428,7 @@ class TF_Mod_Code_Snippets extends TF_Module {
 				'position' => $this->meta( $p->ID, 'position', 'head' ),
 				'priority' => (int) $this->meta( $p->ID, 'priority', 10 ),
 				'code'     => (string) $this->meta( $p->ID, 'code', '' ),
+				'sig'      => (string) $this->meta( $p->ID, 'sig', '' ),
 			);
 		}
 		usort(
@@ -457,6 +521,18 @@ class TF_Mod_Code_Snippets extends TF_Module {
 	}
 
 	public function notices() {
+		$tamper = (array) get_option( self::TAMPER, array() );
+		if ( $tamper && current_user_can( 'manage_options' ) ) {
+			foreach ( array_keys( $tamper ) as $id ) {
+				printf(
+					'<div class="notice notice-error tf-keep"><p><strong>%1$s</strong> %2$s <a href="%3$s">%4$s</a></p></div>',
+					esc_html__( 'Blocked code snippet:', 'terra-firma' ),
+					esc_html__( 'its code was changed outside the snippet editor (for example directly in the database), so it isn’t running. Check the code; if it’s right, click Update to approve it.', 'terra-firma' ),
+					esc_url( (string) get_edit_post_link( (int) $id ) ),
+					esc_html( get_the_title( (int) $id ) )
+				);
+			}
+		}
 		$errors = get_option( self::ERRORS, array() );
 		if ( defined( 'TF_SNIPPETS_SAFE_MODE' ) && TF_SNIPPETS_SAFE_MODE && current_user_can( 'manage_options' ) ) {
 			echo '<div class="notice notice-warning tf-keep"><p>' . esc_html__( 'Terra Firma snippets safe mode is on: no code snippets are running.', 'terra-firma' ) . '</p></div>';
@@ -493,6 +569,10 @@ class TF_Mod_Code_Snippets extends TF_Module {
 	public function run_php() {
 		foreach ( get_option( self::CACHE, array() ) as $s ) {
 			if ( 'php' !== $s['type'] || ! $this->in_scope( $s ) ) {
+				continue;
+			}
+			if ( ! self::sealed( $s ) ) {
+				self::tampered( $s );
 				continue;
 			}
 			$this->running = (int) $s['id'];
@@ -539,6 +619,10 @@ class TF_Mod_Code_Snippets extends TF_Module {
 				continue;
 			}
 			if ( ( $admin && 'frontend' === $s['scope'] ) || ( ! $admin && 'admin' === $s['scope'] ) ) {
+				continue;
+			}
+			if ( ! self::sealed( $s ) ) {
+				self::tampered( $s );
 				continue;
 			}
 			$code = (string) $s['code'];

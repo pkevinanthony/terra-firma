@@ -12,7 +12,7 @@ class TF_Sec_Admin {
 	private $hook = '';
 
 	public static function active() {
-		foreach ( array( 'firewall', 'malware_scanner', 'security_alerts', 'security_headers' ) as $id ) {
+		foreach ( array( 'firewall', 'malware_scanner', 'file_watch', 'security_alerts', 'security_headers' ) as $id ) {
 			if ( TF_Settings::is_enabled( $id ) ) {
 				return true;
 			}
@@ -59,6 +59,12 @@ class TF_Sec_Admin {
 		if ( TF_Settings::is_enabled( 'malware_scanner' ) ) {
 			$t['scan'] = __( 'Scan', 'terra-firma' );
 		}
+		if ( TF_Settings::is_enabled( 'file_watch' ) ) {
+			$t['files'] = __( 'Files', 'terra-firma' );
+		}
+		if ( TF_Settings::is_enabled( 'security_headers' ) ) {
+			$t['csp'] = __( 'Content policy', 'terra-firma' );
+		}
 		if ( TF_Settings::is_enabled( 'firewall' ) && TF_Settings::get_value( 'firewall', 'traffic', false ) ) {
 			$t['traffic'] = __( 'Live traffic', 'terra-firma' );
 		}
@@ -102,8 +108,140 @@ class TF_Sec_Admin {
 	}
 
 	private function sev_pill( $sev ) {
-		$map = array( 'critical' => 'is-high', 'high' => 'is-high', 'medium' => 'is-medium', 'low' => 'is-low', 'info' => 'is-low' );
+		$map = array( 'critical' => 'is-high', 'high' => 'is-high', 'warning' => 'is-medium', 'medium' => 'is-medium', 'low' => 'is-low', 'info' => 'is-low' );
 		return '<span class="tf-pill ' . esc_attr( $map[ $sev ] ?? 'is-low' ) . '">' . esc_html( ucfirst( $sev ) ) . '</span>';
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Content Security Policy                                             */
+	/* ------------------------------------------------------------------ */
+
+	private function view_csp() {
+		$mode   = (string) TF_Settings::get_value( 'security_headers', 'csp', 'off' );
+		$seen   = TF_CSP::seen();
+		$own    = trim( (string) TF_Settings::get_value( 'security_headers', 'csp_policy', '' ) );
+		$labels = array( 'off' => __( 'Off', 'terra-firma' ), 'report' => __( 'Learning (blocks nothing)', 'terra-firma' ), 'enforce' => __( 'Enforced', 'terra-firma' ) );
+		$first  = $seen ? min( wp_list_pluck( $seen, 'first' ) ) : 0;
+		$recent = 0;
+		foreach ( $seen as $v ) {
+			$recent = max( $recent, (int) ( $v['last'] ?? 0 ) );
+		}
+		uasort( $seen, function ( $a, $b ) { return $b['n'] <=> $a['n']; } );
+		?>
+		<div class="tf-card">
+			<h2><?php esc_html_e( 'Content Security Policy', 'terra-firma' ); ?></h2>
+			<p class="tf-muted"><?php esc_html_e( 'A content policy tells browsers which sites your pages may load scripts, styles, fonts and frames from. If someone sneaks a script into a post or plugin, the browser refuses to run it or send data to the attacker. Because a wrong policy can break things, it starts in learning mode: it blocks nothing and just records what your site really uses.', 'terra-firma' ); ?></p>
+			<p><strong><?php esc_html_e( 'Mode:', 'terra-firma' ); ?></strong> <?php echo esc_html( $labels[ $mode ] ?? $mode ); ?>
+				<?php if ( $first ) : ?>
+					<span class="tf-muted"> · <?php echo esc_html( sprintf( /* translators: 1: count 2: time 3: time */ __( '%1$d sources seen since %2$s ago, newest %3$s ago', 'terra-firma' ), count( $seen ), human_time_diff( $first ), human_time_diff( $recent ) ) ); ?></span>
+				<?php endif; ?>
+			</p>
+			<p class="tf-row" style="gap:8px;flex-wrap:wrap">
+				<?php if ( 'off' === $mode ) : ?>
+					<a class="tf-btn tf-btn-primary" href="<?php echo esc_url( $this->action_url( 'csp_mode', array( 'mode' => 'report' ) ) ); ?>"><?php esc_html_e( 'Start learning', 'terra-firma' ); ?></a>
+				<?php else : ?>
+					<a class="tf-btn" href="<?php echo esc_url( $this->action_url( 'csp_build' ) ); ?>"><?php esc_html_e( 'Build policy from what was seen', 'terra-firma' ); ?></a>
+					<?php if ( 'report' === $mode && $own ) : ?>
+						<a class="tf-btn tf-btn-primary" href="<?php echo esc_url( $this->action_url( 'csp_mode', array( 'mode' => 'enforce' ) ) ); ?>" onclick="return confirm(<?php echo esc_attr( wp_json_encode( __( 'Enforce the policy? Anything it doesn’t list will be blocked for visitors. Check the site afterwards (forms, maps, videos, chat, analytics, checkout); switch back to learning if something breaks.', 'terra-firma' ) ) ); ?>)"><?php esc_html_e( 'Enforce it', 'terra-firma' ); ?></a>
+					<?php elseif ( 'enforce' === $mode ) : ?>
+						<a class="tf-btn" href="<?php echo esc_url( $this->action_url( 'csp_mode', array( 'mode' => 'report' ) ) ); ?>"><?php esc_html_e( 'Back to learning', 'terra-firma' ); ?></a>
+					<?php endif; ?>
+					<a class="tf-btn" href="<?php echo esc_url( $this->action_url( 'csp_clear' ) ); ?>"><?php esc_html_e( 'Clear reports', 'terra-firma' ); ?></a>
+					<a class="tf-btn" href="<?php echo esc_url( $this->action_url( 'csp_mode', array( 'mode' => 'off' ) ) ); ?>"><?php esc_html_e( 'Turn off', 'terra-firma' ); ?></a>
+				<?php endif; ?>
+			</p>
+			<?php if ( 'report' === $mode && ( ! $first || $first > time() - 7 * DAY_IN_SECONDS ) ) : ?>
+				<p class="tf-muted tf-small"><?php esc_html_e( 'Tip: leave it learning for a week or two and click through the important pages yourself – forms, checkout, pages with maps, videos or chat – so every source shows up before you build.', 'terra-firma' ); ?></p>
+			<?php endif; ?>
+		</div>
+
+		<div class="tf-card">
+			<h2><?php echo $own ? esc_html__( 'Your policy', 'terra-firma' ) : esc_html__( 'Learning policy (strict, nothing blocked)', 'terra-firma' ); ?></h2>
+			<pre class="tf-code tf-small" style="white-space:pre-wrap"><?php echo esc_html( str_replace( '; ', ";\n", TF_CSP::policy() ) ); ?></pre>
+			<p class="tf-muted tf-small"><?php echo wp_kses( sprintf( /* translators: %s: link */ __( 'You can edit it by hand in the %s settings.', 'terra-firma' ), '<a href="' . esc_url( admin_url( 'admin.php?page=terra-firma-modules#module-security_headers' ) ) . '">' . esc_html__( 'Security Headers', 'terra-firma' ) . '</a>' ), array( 'a' => array( 'href' => array() ) ) ); ?></p>
+		</div>
+
+		<?php if ( $seen ) : ?>
+		<div class="tf-card">
+			<h2><?php esc_html_e( 'What browsers reported', 'terra-firma' ); ?></h2>
+			<p class="tf-muted tf-small"><?php esc_html_e( 'Each line is a source your pages used that the current policy doesn’t list. Building the policy allows all of them – remove any you don’t recognise from the policy afterwards.', 'terra-firma' ); ?></p>
+			<table class="widefat striped"><thead><tr><th><?php esc_html_e( 'Kind', 'terra-firma' ); ?></th><th><?php esc_html_e( 'Source', 'terra-firma' ); ?></th><th><?php esc_html_e( 'Reports', 'terra-firma' ); ?></th><th><?php esc_html_e( 'Last', 'terra-firma' ); ?></th></tr></thead><tbody>
+			<?php foreach ( array_slice( $seen, 0, 200, true ) as $k => $v ) : ?>
+				<?php list( $dir, $src ) = explode( ' ', $k, 2 ); ?>
+				<tr><td><code><?php echo esc_html( $dir ); ?></code></td><td><code><?php echo esc_html( $src ); ?></code></td><td><?php echo (int) $v['n']; ?></td><td><?php echo esc_html( sprintf( /* translators: %s: time */ __( '%s ago', 'terra-firma' ), human_time_diff( (int) ( $v['last'] ?? $v['first'] ) ) ) ); ?></td></tr>
+			<?php endforeach; ?>
+			</tbody></table>
+		</div>
+		<?php endif; ?>
+		<?php
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Files                                                               */
+	/* ------------------------------------------------------------------ */
+
+	private function view_files() {
+		$st      = TF_File_Watch::state();
+		$changes = array_reverse( TF_File_Watch::changes() );
+		$test    = get_option( 'tf_fw_selftest', array() );
+		$base    = TF_File_Watch::base();
+		?>
+		<div class="tf-head-row">
+			<p class="tf-muted">
+				<?php
+				if ( $st['last'] ) {
+					/* translators: 1: time 2: files 3: seconds */
+					echo esc_html( sprintf( __( 'Last checked %1$s ago: %2$s code files in %3$s seconds.', 'terra-firma' ), human_time_diff( (int) $st['last'] ), number_format_i18n( (int) $st['files'] ), $st['took'] ) );
+					if ( $st['partial'] ) {
+						echo ' ' . esc_html__( 'The check ran out of time before finishing, so nothing was compared. It will try again.', 'terra-firma' );
+					}
+				} else {
+					esc_html_e( 'Not checked yet. The first check records how your files look now; later checks report anything new or changed.', 'terra-firma' );
+				}
+				?>
+			</p>
+			<a class="tf-btn tf-btn-primary" href="<?php echo esc_url( $this->action_url( 'fw_check' ) ); ?>"><?php esc_html_e( 'Check now', 'terra-firma' ); ?></a>
+		</div>
+
+		<div class="tf-card">
+			<h2><?php esc_html_e( 'Changes to review', 'terra-firma' ); ?></h2>
+			<?php if ( ! $changes ) : ?>
+				<p class="tf-muted"><?php echo $base ? esc_html__( '✓ No code files have been added or changed outside an update.', 'terra-firma' ) : esc_html__( 'Nothing to compare with yet.', 'terra-firma' ); ?></p>
+			<?php else : ?>
+				<p><?php esc_html_e( 'These files appeared or changed without a WordPress update. If you or your developer did this, accept them. If not, run a security scan and look at the files – anything new in uploads is almost always malicious.', 'terra-firma' ); ?></p>
+				<table class="widefat striped"><thead><tr><th><?php esc_html_e( 'Severity', 'terra-firma' ); ?></th><th><?php esc_html_e( 'What', 'terra-firma' ); ?></th><th><?php esc_html_e( 'File', 'terra-firma' ); ?></th><th><?php esc_html_e( 'Noticed', 'terra-firma' ); ?></th></tr></thead><tbody>
+				<?php foreach ( array_slice( $changes, 0, 200 ) as $c ) : ?>
+					<tr><td><?php echo $this->sev_pill( 'warning' === $c['sev'] ? 'medium' : $c['sev'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></td><td><?php echo esc_html( TF_File_Watch::verb( $c['what'] ) ); ?></td><td><code><?php echo esc_html( $c['rel'] ); ?></code></td><td><?php echo esc_html( sprintf( /* translators: %s: time */ __( '%s ago', 'terra-firma' ), human_time_diff( (int) $c['time'] ) ) ); ?></td></tr>
+				<?php endforeach; ?>
+				</tbody></table>
+				<p style="margin-top:12px">
+					<a class="tf-btn" href="<?php echo esc_url( $this->action_url( 'fw_accept' ) ); ?>" onclick="return confirm(<?php echo esc_attr( wp_json_encode( __( 'Record the files as they are now as normal? Only do this if you know where these changes came from.', 'terra-firma' ) ) ); ?>)"><?php esc_html_e( 'These changes are mine', 'terra-firma' ); ?></a>
+					<?php if ( TF_Settings::is_enabled( 'malware_scanner' ) ) : ?>
+						<a class="tf-btn" href="<?php echo esc_url( $this->url( array( 'tab' => 'scan' ) ) ); ?>"><?php esc_html_e( 'Run a security scan', 'terra-firma' ); ?></a>
+					<?php endif; ?>
+				</p>
+			<?php endif; ?>
+		</div>
+
+		<div class="tf-card">
+			<h2><?php esc_html_e( 'PHP in the uploads folder', 'terra-firma' ); ?></h2>
+			<p class="tf-muted"><?php esc_html_e( 'Uploads should only ever hold media. Blocking PHP there means a sneaked-in file can’t be run, even if one gets through.', 'terra-firma' ); ?></p>
+			<?php
+			if ( $test ) {
+				$icon = false === $test['ok'] ? '✗' : ( null === $test['ok'] ? '?' : '✓' );
+				/* translators: 1: icon 2: result 3: time */
+				echo '<p><strong>' . esc_html( sprintf( __( '%1$s %2$s', 'terra-firma' ), $icon, $test['detail'] ) ) . '</strong> <span class="tf-muted">' . esc_html( sprintf( /* translators: %s: time */ __( 'Tested %s ago.', 'terra-firma' ), human_time_diff( (int) $test['time'] ) ) ) . '</span></p>';
+			}
+			$srv = TF_File_Watch::server();
+			if ( ( $test && false === $test['ok'] && 'nginx' === $srv ) || ( 'nginx' === $srv && ! $test ) ) {
+				echo '<p>' . esc_html__( 'This server runs Nginx, which ignores .htaccess. Ask your host to add this line to the site’s Nginx configuration:', 'terra-firma' ) . '</p><pre class="tf-code" style="white-space:pre-wrap">' . esc_html( TF_File_Watch::nginx_rule() ) . '</pre>';
+			} elseif ( $test && false === $test['ok'] && ! TF_Settings::get_value( 'file_watch', 'block_uploads', true ) ) {
+				echo '<p>' . esc_html__( 'Turn on “Don’t let PHP run in the uploads folder” in the File Watch settings, then test again.', 'terra-firma' ) . '</p>';
+			}
+			?>
+			<p><a class="tf-btn" href="<?php echo esc_url( $this->action_url( 'fw_test' ) ); ?>"><?php esc_html_e( 'Test it now', 'terra-firma' ); ?></a></p>
+		</div>
+		<?php
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -493,6 +631,43 @@ class TF_Sec_Admin {
 				$r   = TF_Scanner::restore_core( $id );
 				$msg = is_wp_error( $r ) ? $r->get_error_message() : __( 'The original file was restored. A copy of the changed file was kept.', 'terra-firma' );
 				$tab = 'scan';
+				break;
+			case 'csp_mode':
+				$m = sanitize_key( $req['mode'] ?? 'off' );
+				if ( in_array( $m, array( 'off', 'report', 'enforce' ), true ) ) {
+					TF_History::$context = __( 'Changed the content security policy mode', 'terra-firma' );
+					TF_Settings::save_module( 'security_headers', array( 'csp' => $m ) );
+					$msg = 'enforce' === $m ? __( 'The policy is now enforced. Check your key pages.', 'terra-firma' ) : ( 'report' === $m ? __( 'Learning. Browsers will report what your pages use.', 'terra-firma' ) : __( 'Content policy turned off.', 'terra-firma' ) );
+				}
+				$tab = 'csp';
+				break;
+			case 'csp_build':
+				TF_History::$context = __( 'Built a content security policy', 'terra-firma' );
+				TF_Settings::save_module( 'security_headers', array( 'csp_policy' => TF_CSP::build() ) );
+				$msg = __( 'Policy built from the reports. Keep learning a little longer to confirm nothing new shows up, then enforce it.', 'terra-firma' );
+				$tab = 'csp';
+				break;
+			case 'csp_clear':
+				TF_CSP::clear();
+				$msg = __( 'Reports cleared.', 'terra-firma' );
+				$tab = 'csp';
+				break;
+			case 'fw_check':
+				TF_File_Watch::check();
+				$n   = count( TF_File_Watch::changes() );
+				$msg = $n ? sprintf( /* translators: %d: changes */ _n( '%d change to review.', '%d changes to review.', $n, 'terra-firma' ), $n ) : __( 'Checked. Nothing unexpected.', 'terra-firma' );
+				$tab = 'files';
+				break;
+			case 'fw_accept':
+				TF_File_Watch::accept();
+				$msg = __( 'Done. The files as they are now are the new normal.', 'terra-firma' );
+				$tab = 'files';
+				break;
+			case 'fw_test':
+				TF_File_Watch::sync();
+				$r   = TF_File_Watch::self_test();
+				$msg = $r['detail'];
+				$tab = 'files';
 				break;
 			case 'delete':
 				$r   = TF_Scanner::delete_file( $id );

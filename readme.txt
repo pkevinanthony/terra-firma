@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.43.1
+Stable tag: 0.44.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -102,6 +102,15 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.44.0 =
+* Fix: in 0.43.0 and 0.43.1 the update signature check was never switched on during normal running (only in safe mode). It now is, and Tools › Updates shows whether the last update was checked.
+* Code snippets are sealed when an administrator saves them. A snippet changed any other way (for example directly in the database) is blocked from running, logged and emailed about until someone checks it and clicks Update.
+* New File Watch module: fingerprints every PHP and server-config file and reports files that appear or change outside a WordPress update, with the uploads folder treated as critical. It also blocks PHP from running in uploads and has a one-click test that proves it (with the Nginx line to give your host where .htaccess doesn't apply).
+* Backups: optional password encryption (XChaCha20-Poly1305, Argon2id), also for the copies sent to cloud storage; long random file names; and a self-test that checks backups can't be downloaded from the web, re-run weekly.
+* AI keys: expiry dates, an IP allowlist, an alert when a key is used from a new address, and "ask me first" for high-impact actions (new users, roles, plugins, themes, settings, security changes, deletes) – on by default for new Full control keys, with an Approvals tab. Key records are sealed so they can't be planted or loosened in the database.
+* Activity log now also records AI changes, approvals, crash-guard trips, lockouts, backups, file changes and tampering.
+* Content Security Policy builder (Security Headers): learn in report-only mode, build a policy from what browsers report, then enforce.
 
 = 0.43.1 =
 * First update delivered through signature checking (no other changes).

@@ -1065,6 +1065,10 @@ class TF_Admin {
 			<section class="tf-panel">
 				<h2 class="tf-h3"><?php esc_html_e( 'Updates', 'terra-firma' ); ?></h2>
 				<p><?php esc_html_e( 'Every Terra Firma update is signed. Before installing one, this site checks the signature against the key built into Terra Firma and refuses anything that doesn’t match – so a hijacked download source can’t push code here.', 'terra-firma' ); ?></p>
+				<?php $sl = TF_Signature::last(); ?>
+				<?php if ( $sl ) : ?>
+					<p class="<?php echo $sl['ok'] ? 'tf-perf-good' : 'tf-perf-poor'; ?>"><?php echo esc_html( $sl['ok'] ? sprintf( /* translators: 1: version, 2: time */ __( '✓ Last update (%1$s) was signature-checked and installed %2$s ago.', 'terra-firma' ), $sl['version'] ? $sl['version'] : '—', human_time_diff( (int) $sl['time'] ) ) : sprintf( /* translators: 1: reason, 2: time */ __( '✗ An update was refused %2$s ago: %1$s', 'terra-firma' ), $sl['why'], human_time_diff( (int) $sl['time'] ) ) ); ?></p>
+				<?php endif; ?>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="tf_update_channel" />
 					<?php wp_nonce_field( 'tf_update_channel' ); ?>

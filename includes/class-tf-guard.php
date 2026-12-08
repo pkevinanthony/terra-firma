@@ -136,6 +136,13 @@ class TF_Guard {
 		}
 		$g['notified'] = false;
 		self::save( $g );
+		if ( class_exists( 'TF_Activity' ) ) {
+			try {
+				TF_Activity::log( 'security', 0 === strpos( $rel, 'modules/' ) ? self::module_name( $rel ) : 'Terra Firma', sprintf( /* translators: %s: error */ __( 'Switched off after an error: %s', 'terra-firma' ), $entry['message'] ), 'critical', 0 );
+			} catch ( Throwable $e ) {
+				unset( $e ); // Logging must never make a crash worse.
+			}
+		}
 	}
 
 	private static function save( $g ) {

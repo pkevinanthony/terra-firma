@@ -22,6 +22,9 @@ class TF_Mod_Security_Alerts extends TF_Module {
 			'scan'         => __( 'The scanner finds critical or high issues', 'terra-firma' ),
 			'attacks'      => __( 'Daily firewall summary when attacks were blocked', 'terra-firma' ),
 			'lockout'      => __( 'Someone is locked out for failed logins', 'terra-firma' ),
+			'files'        => __( 'PHP files are added or changed outside an update', 'terra-firma' ),
+			'tamper'       => __( 'Code snippets or settings are changed behind WordPress’s back', 'terra-firma' ),
+			'ai'           => __( 'An AI key is used from a new IP address', 'terra-firma' ),
 		);
 	}
 
@@ -29,7 +32,7 @@ class TF_Mod_Security_Alerts extends TF_Module {
 		return array(
 			array( 'key' => 'email', 'type' => 'email', 'label' => __( 'Send alerts to', 'terra-firma' ), 'default' => '', 'placeholder' => get_option( 'admin_email' ), 'description' => __( 'Blank uses the site admin email.', 'terra-firma' ) ),
 			array( 'key' => 'webhook', 'type' => 'url', 'label' => __( 'Also post to a webhook (Slack, Discord, Teams…)', 'terra-firma' ), 'default' => '' ),
-			array( 'key' => 'events', 'type' => 'multicheck', 'label' => __( 'Alert me when', 'terra-firma' ), 'options' => self::events(), 'default' => array( 'admin_login', 'new_admin', 'plugins', 'scan', 'lockout' ) ),
+			array( 'key' => 'events', 'type' => 'multicheck', 'label' => __( 'Alert me when', 'terra-firma' ), 'options' => self::events(), 'default' => array( 'admin_login', 'new_admin', 'plugins', 'scan', 'lockout', 'files', 'tamper', 'ai' ) ),
 		);
 	}
 
@@ -50,6 +53,7 @@ class TF_Mod_Security_Alerts extends TF_Module {
 		add_action( 'terra_firma_scan_finished', array( $this, 'on_scan' ) );
 		add_action( 'terra_firma_login_lockout', function ( $ip ) { $this->send( 'lockout', sprintf( /* translators: %s: IP */ __( '%s was locked out after too many failed logins.', 'terra-firma' ), $ip ) ); } );
 		add_action( 'tf_security_digest', array( $this, 'digest' ) );
+		add_action( 'terra_firma_security_alert', array( $this, 'send' ), 10, 3 );
 		if ( ! wp_next_scheduled( 'tf_security_digest' ) ) {
 			wp_schedule_event( strtotime( 'tomorrow 07:41' ) ?: time() + DAY_IN_SECONDS, 'daily', 'tf_security_digest' );
 		}

@@ -108,10 +108,26 @@ class TF_Signature {
 			wp_delete_file( $tmp );
 			return self::refuse( __( 'the download doesn’t match its signature', 'terra-firma' ) );
 		}
+		self::record( true, $package, '' );
 		return $tmp; // Verified: WordPress installs this file.
 	}
 
+	/** Last result, shown under Terra Firma › Tools › Updates and written to the activity log. */
+	private static function record( $ok, $package, $why ) {
+		$ver = preg_match( '~/v?(\d+\.\d+\.\d+)/~', (string) $package, $m ) ? $m[1] : '';
+		update_option( 'tf_sig_last', array( 'ok' => (bool) $ok, 'time' => time(), 'version' => $ver, 'why' => (string) $why ), false );
+		if ( class_exists( 'TF_Activity' ) ) {
+			TF_Activity::log( 'security', $ok ? sprintf( 'Terra Firma %s', $ver ) : __( 'Terra Firma update', 'terra-firma' ), $ok ? __( 'Update signature verified before installing.', 'terra-firma' ) : sprintf( /* translators: %s: reason */ __( 'Update refused: %s', 'terra-firma' ), $why ), $ok ? 'info' : 'critical' );
+		}
+	}
+
+	public static function last() {
+		$l = get_option( 'tf_sig_last' );
+		return is_array( $l ) ? $l : null;
+	}
+
 	private static function refuse( $why ) {
+		self::record( false, '', $why );
 		/* translators: %s: reason */
 		$msg = sprintf( __( 'Terra Firma blocked this update because %s. Nothing was changed. This protects your site if the update source was tampered with; please contact Terra Firma support.', 'terra-firma' ), $why );
 		$last = (int) get_transient( 'tf_sig_alerted' );

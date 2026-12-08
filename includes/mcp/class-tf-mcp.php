@@ -51,31 +51,111 @@ class TF_MCP {
 		return is_array( $k ) ? $k : array();
 	}
 
+	/* Each key record is sealed with a key from wp-config.php, so a key can't be planted or loosened in the database. */
+
+	private static function key_data( $id, $k ) {
+		return implode( '|', array( 'tfk', $id, $k['hash'], (int) $k['user'], $k['scope'], (int) ! empty( $k['url_ok'] ), (int) ( $k['expires'] ?? 0 ), implode( ',', (array) ( $k['ips'] ?? array() ) ), (int) ! empty( $k['approve'] ) ) );
+	}
+
+	private static function seal_key( $id, &$k ) {
+		$k['mac'] = TF_Secrets::mac( self::key_data( $id, $k ) );
+	}
+
+	private static function key_sealed( $id, $k ) {
+		return TF_Secrets::mac_ok( self::key_data( $id, $k ), (string) ( $k['mac'] ?? '' ) );
+	}
+
+	private static function sealing_done() {
+		return TF_Secrets::mac_ok( 'tf_mcp_keys_sealed|' . home_url(), (string) get_option( 'tf_mcp_keys_sealed', '' ) );
+	}
+
+	/** Once, after updating: seal the keys that already exist. From then on unsealed keys are refused. */
+	public static function seal_existing() {
+		if ( self::sealing_done() ) {
+			return;
+		}
+		$keys = self::keys();
+		foreach ( $keys as $id => &$k ) {
+			if ( is_array( $k ) && ! empty( $k['hash'] ) ) {
+				self::seal_key( $id, $k );
+			}
+		}
+		unset( $k );
+		update_option( self::KEYS, $keys, false );
+		update_option( 'tf_mcp_keys_sealed', TF_Secrets::mac( 'tf_mcp_keys_sealed|' . home_url() ), false );
+	}
+
 	/**
 	 * Create a key. Returns the full key once; only a hash is stored.
 	 *
 	 * @param string $scope read | write | full
+	 * @param array  $opts  expires (timestamp, 0 = never), ips (allowed addresses/ranges), approve (risky actions wait for the owner).
 	 */
-	public static function create_key( $name, $user_id, $scope = 'write', $url_ok = false ) {
+	public static function create_key( $name, $user_id, $scope = 'write', $url_ok = false, $opts = array() ) {
+		self::seal_existing();
 		$id     = strtolower( wp_generate_password( 8, false ) );
 		$secret = wp_generate_password( 32, false );
 		$keys   = self::keys();
-		$keys[ $id ] = array(
+		$scope  = in_array( $scope, array( 'read', 'write', 'full' ), true ) ? $scope : 'write';
+		$k      = array(
 			'name'    => sanitize_text_field( $name ),
 			'user'    => (int) $user_id,
 			'hash'    => hash( 'sha256', $secret ),
-			'scope'   => in_array( $scope, array( 'read', 'write', 'full' ), true ) ? $scope : 'write',
+			'scope'   => $scope,
 			'url_ok'  => (bool) $url_ok,
 			'created' => time(),
 			'used'    => 0,
 			'ip'      => '',
+			'expires' => max( 0, (int) ( $opts['expires'] ?? 0 ) ),
+			'ips'     => self::clean_ips( $opts['ips'] ?? array() ),
+			'approve' => array_key_exists( 'approve', $opts ) ? (bool) $opts['approve'] : 'full' === $scope,
+			'seen'    => array(),
 		);
+		self::seal_key( $id, $k );
+		$keys[ $id ] = $k;
 		update_option( self::KEYS, $keys, false );
+		if ( class_exists( 'TF_Activity' ) ) {
+			TF_Activity::log( 'ai', $k['name'], sprintf( 'Access: %s', $scope ), 'full' === $scope ? 'warning' : 'info' );
+		}
 		return 'tfk_' . $id . '_' . $secret;
+	}
+
+	/** Change a key's limits (owner only, from the admin screen). */
+	public static function set_limits( $id, $expires, $ips, $approve ) {
+		self::seal_existing();
+		$keys = self::keys();
+		if ( ! isset( $keys[ $id ] ) ) {
+			return false;
+		}
+		$keys[ $id ]['expires'] = max( 0, (int) $expires );
+		$keys[ $id ]['ips']     = self::clean_ips( $ips );
+		$keys[ $id ]['approve'] = (bool) $approve;
+		self::seal_key( $id, $keys[ $id ] );
+		update_option( self::KEYS, $keys, false );
+		if ( class_exists( 'TF_Activity' ) ) {
+			TF_Activity::log( 'ai', $keys[ $id ]['name'], sprintf( 'Expires: %s · IPs: %s · Ask first: %s', $expires ? gmdate( 'Y-m-d', (int) $expires ) : 'never', $keys[ $id ]['ips'] ? implode( ', ', $keys[ $id ]['ips'] ) : 'any', $approve ? 'yes' : 'no' ) );
+		}
+		return true;
+	}
+
+	public static function clean_ips( $ips ) {
+		$ips = is_array( $ips ) ? $ips : preg_split( '/[\s,]+/', (string) $ips );
+		$out = array();
+		foreach ( $ips as $ip ) {
+			$ip = trim( (string) $ip );
+			$net = explode( '/', $ip )[0];
+			if ( '' !== $ip && filter_var( $net, FILTER_VALIDATE_IP ) ) {
+				$out[] = $ip;
+			}
+		}
+		return array_values( array_unique( $out ) );
 	}
 
 	public static function revoke_key( $id ) {
 		$keys = self::keys();
+		if ( isset( $keys[ $id ] ) && class_exists( 'TF_Activity' ) ) {
+			TF_Activity::log( 'ai', $keys[ $id ]['name'] );
+		}
 		unset( $keys[ $id ] );
 		update_option( self::KEYS, $keys, false );
 	}
@@ -89,7 +169,62 @@ class TF_MCP {
 		if ( ! isset( $keys[ $m[1] ] ) || ! hash_equals( $keys[ $m[1] ]['hash'], hash( 'sha256', $m[2] ) ) ) {
 			return null;
 		}
-		return array_merge( $keys[ $m[1] ], array( 'id' => $m[1] ) );
+		$k = $keys[ $m[1] ];
+		if ( self::sealing_done() && ! self::key_sealed( $m[1], $k ) ) {
+			self::once( 'tamper' . $m[1], function () use ( $k ) {
+				TF_Activity::log( 'ai', $k['name'] ?? '?', __( 'This key’s record was changed in the database, so it was refused.', 'terra-firma' ), 'critical', 0 );
+				TF_Activity::alert( 'tamper', __( 'An AI key was refused: its record was changed in the database', 'terra-firma' ), __( 'Someone edited or planted an AI key directly in the database. Check Terra Firma › AI › Connect, disconnect keys you don’t recognise, and run a security scan.', 'terra-firma' ) );
+			} );
+			return null;
+		}
+		if ( ! empty( $k['expires'] ) && time() > (int) $k['expires'] ) {
+			return null;
+		}
+		return array_merge( $k, array( 'id' => $m[1] ) );
+	}
+
+	/** Run $fn at most once an hour for $what. */
+	private static function once( $what, $fn ) {
+		$t = 'tf_mcp_once_' . md5( $what );
+		if ( ! get_transient( $t ) ) {
+			set_transient( $t, 1, HOUR_IN_SECONDS );
+			if ( class_exists( 'TF_Activity' ) ) {
+				$fn();
+			}
+		}
+	}
+
+	private static function ip() {
+		return function_exists( 'tf_waf_ip' ) ? tf_waf_ip() : ( isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : '' ); // phpcs:ignore
+	}
+
+	/** IP lock and new-IP alert. Returns false when the key may not be used from here. */
+	private static function check_ip( $key ) {
+		$ip = self::ip();
+		if ( ! empty( $key['ips'] ) && ( ! function_exists( 'tf_waf_ip_in' ) || ! tf_waf_ip_in( $ip, $key['ips'] ) ) ) {
+			self::once( 'ipblock' . $key['id'] . $ip, function () use ( $key, $ip ) {
+				/* translators: %s: IP */
+				TF_Activity::log( 'ai', $key['name'], sprintf( __( 'Used from %s, which isn’t on its allowed list, so it was refused.', 'terra-firma' ), $ip ), 'warning', 0 );
+			} );
+			return false;
+		}
+		$keys = self::keys();
+		if ( ! isset( $keys[ $key['id'] ] ) ) {
+			return true;
+		}
+		$seen = (array) ( $keys[ $key['id'] ]['seen'] ?? array() );
+		if ( ! in_array( $ip, $seen, true ) ) {
+			if ( $seen ) {
+				/* translators: 1: key 2: IP */
+				$text = sprintf( __( 'AI key “%1$s” was used from a new IP address: %2$s', 'terra-firma' ), $key['name'], $ip );
+				TF_Activity::log( 'ai', $key['name'], $text, 'warning', (int) $key['user'] );
+				TF_Activity::alert( 'ai', $text, __( 'If this wasn’t you or your AI app (apps sometimes move between servers), disconnect the key in Terra Firma › AI › Connect. You can also lock a key to fixed addresses there.', 'terra-firma' ) );
+			}
+			$seen[] = $ip;
+			$keys[ $key['id'] ]['seen'] = array_slice( $seen, -20 );
+			update_option( self::KEYS, $keys, false ); // "seen" isn't sealed: it only decides when to warn.
+		}
+		return true;
 	}
 
 	private static function is_mcp_request() {
@@ -132,8 +267,9 @@ class TF_MCP {
 		if ( ! $raw ) {
 			return $user_id;
 		}
+		self::seal_existing();
 		$key = self::find_key( $raw );
-		if ( ! $key || ( ! empty( $GLOBALS['tf_mcp_url_key'] ) && empty( $key['url_ok'] ) ) ) {
+		if ( ! $key || ( ! empty( $GLOBALS['tf_mcp_url_key'] ) && empty( $key['url_ok'] ) ) || ! self::check_ip( $key ) ) {
 			return $user_id;
 		}
 		$user = get_userdata( (int) $key['user'] );
@@ -142,6 +278,11 @@ class TF_MCP {
 		}
 		self::$key = $key;
 		return (int) $user->ID;
+	}
+
+	/** Was this request signed in with an AI key (rather than a browser session)? */
+	public static function current_key_is_token() {
+		return (bool) self::$key;
 	}
 
 	/** Key in use, or a pseudo-key for Application Password logins. */
@@ -310,10 +451,11 @@ class TF_MCP {
 					$missing[] = $k;
 				}
 			}
+			$gate = $missing ? true : self::gate( $name, $tool, $args, $key );
 			try {
 				$res = $missing
 					? new WP_Error( 'tf_mcp_args', sprintf( 'Missing required argument: %s', implode( ', ', $missing ) ) )
-					: call_user_func( $tool['run'], $args );
+					: ( true === $gate ? call_user_func( $tool['run'], $args ) : $gate );
 			} catch ( Throwable $e ) {
 				$res = new WP_Error( 'tf_mcp_exception', $e->getMessage() );
 			}
@@ -331,13 +473,153 @@ class TF_MCP {
 	}
 
 	/* ------------------------------------------------------------------ */
+	/* Approval for risky actions                                          */
+	/* ------------------------------------------------------------------ */
+
+	const APPROVALS = 'tf_mcp_approvals';
+
+	/** Could this call hand over the site, lock the owner out or destroy data? */
+	public static function risky( $name, $tool, $args ) {
+		if ( 'destructive' === ( $tool['mode'] ?? '' ) ) {
+			return true;
+		}
+		if ( in_array( $name, array( 'wp_create_user', 'wp_update_user', 'wp_update_settings', 'wp_manage_plugin', 'wp_install_plugin', 'wp_switch_theme', 'wp_run_ability', 'tf_restore_history', 'tf_security_fix', 'tf_firewall_ip' ), true ) ) {
+			return true;
+		}
+		if ( 'wp_rest_request' === $name ) {
+			return 'GET' !== strtoupper( (string) ( $args['method'] ?? 'GET' ) );
+		}
+		if ( 'tf_update_module' === $name ) {
+			$m = TF_Plugin::instance()->module( sanitize_key( (string) ( $args['id'] ?? '' ) ) );
+			return ! $m || 'security' === $m->category || in_array( $m->id, array( 'mcp_server', 'code_snippets', 'backup_migration', 'file_manager' ), true );
+		}
+		return false;
+	}
+
+	private static function args_hash( $args ) {
+		unset( $args['approval_id'] );
+		ksort( $args );
+		return hash( 'sha256', (string) wp_json_encode( $args ) );
+	}
+
+	public static function approvals() {
+		$a   = get_option( self::APPROVALS, array() );
+		$a   = is_array( $a ) ? $a : array();
+		$now = time();
+		return array_filter( $a, function ( $r ) use ( $now ) { return (int) $r['expires'] > $now || 'pending' !== $r['status']; } );
+	}
+
+	public static function pending_count() {
+		$n = 0;
+		foreach ( self::approvals() as $r ) {
+			$n += 'pending' === $r['status'] && (int) $r['expires'] > time() ? 1 : 0;
+		}
+		return $n;
+	}
+
+	/**
+	 * True when the call may run now; otherwise a WP_Error explaining how to get it approved.
+	 */
+	private static function gate( $name, $tool, &$args, $key ) {
+		if ( empty( $key['approve'] ) || 'app' === ( $key['id'] ?? '' ) || ! self::risky( $name, $tool, $args ) ) {
+			unset( $args['approval_id'] );
+			return true;
+		}
+		$all  = self::approvals();
+		$hash = self::args_hash( $args );
+		$aid  = sanitize_key( (string) ( $args['approval_id'] ?? '' ) );
+		unset( $args['approval_id'] );
+		if ( $aid && isset( $all[ $aid ] ) ) {
+			$r = $all[ $aid ];
+			if ( $r['kid'] !== $key['id'] || $r['tool'] !== $name || ! hash_equals( $r['hash'], $hash ) ) {
+				return new WP_Error( 'tf_mcp_approval', 'That approval was for a different action. Ask again with the exact same arguments.' );
+			}
+			if ( 'approved' === $r['status'] && (int) $r['expires'] > time() ) {
+				$all[ $aid ]['status'] = 'used';
+				$all[ $aid ]['used']   = time();
+				update_option( self::APPROVALS, $all, false );
+				return true;
+			}
+			if ( 'denied' === $r['status'] ) {
+				return new WP_Error( 'tf_mcp_denied', 'The site owner declined this action. Don’t retry it; ask them what they’d like instead.' );
+			}
+			if ( 'used' === $r['status'] ) {
+				return new WP_Error( 'tf_mcp_approval', 'That approval was already used. Each approval covers one call.' );
+			}
+			return new WP_Error( 'tf_mcp_pending', sprintf( 'Still waiting for the site owner to approve request %s. Ask them to approve it at %s, then call again with approval_id "%s".', $aid, admin_url( 'admin.php?page=terra-firma-ai&tab=approvals' ), $aid ) );
+		}
+		// Reuse an open request for the same action instead of piling up duplicates.
+		foreach ( $all as $id => $r ) {
+			if ( 'pending' === $r['status'] && $r['kid'] === $key['id'] && $r['tool'] === $name && hash_equals( $r['hash'], $hash ) && (int) $r['expires'] > time() ) {
+				$aid = $id;
+			}
+		}
+		if ( ! $aid ) {
+			$aid         = strtolower( wp_generate_password( 10, false ) );
+			$shown       = $args;
+			array_walk_recursive(
+				$shown,
+				function ( &$v, $k ) {
+					if ( is_string( $k ) && preg_match( '/pass|secret|token|key/i', $k ) ) {
+						$v = '•••';
+					} elseif ( is_string( $v ) && strlen( $v ) > 400 ) {
+						$v = substr( $v, 0, 397 ) . '…';
+					}
+				}
+			);
+			$all[ $aid ] = array(
+				'kid'     => $key['id'],
+				'key'     => $key['name'],
+				'tool'    => $name,
+				'title'   => $tool['title'],
+				'args'    => $shown,
+				'hash'    => $hash,
+				'created' => time(),
+				'expires' => time() + DAY_IN_SECONDS,
+				'status'  => 'pending',
+				'ip'      => self::ip(),
+			);
+			uasort( $all, function ( $a, $b ) { return $a['created'] <=> $b['created']; } );
+			update_option( self::APPROVALS, array_slice( $all, -100, null, true ), false );
+			if ( class_exists( 'TF_Activity' ) ) {
+				/* translators: 1: key 2: action */
+				TF_Activity::log( 'ai', $key['name'], sprintf( __( 'Asked to: %s', 'terra-firma' ), $tool['title'] ), 'info', (int) $key['user'] );
+			}
+		}
+		return new WP_Error(
+			'tf_mcp_needs_approval',
+			sprintf(
+				'This is a high-impact action, so the site owner must approve it first. Tell them: "Please approve request %1$s (%2$s) at %3$s". Once they have, call %4$s again with exactly the same arguments plus approval_id: "%1$s". The request expires in 24 hours.',
+				$aid,
+				$tool['title'],
+				admin_url( 'admin.php?page=terra-firma-ai&tab=approvals' ),
+				$name
+			)
+		);
+	}
+
+	/** Owner's decision (admin screen only — never through an AI key). */
+	public static function decide( $id, $approve ) {
+		$all = self::approvals();
+		if ( ! isset( $all[ $id ] ) || 'pending' !== $all[ $id ]['status'] || self::$key ) {
+			return false;
+		}
+		$all[ $id ]['status']  = $approve ? 'approved' : 'denied';
+		$all[ $id ]['by']      = get_current_user_id();
+		$all[ $id ]['decided'] = time();
+		$all[ $id ]['expires'] = time() + HOUR_IN_SECONDS; // An approval must be used within the hour.
+		update_option( self::APPROVALS, $all, false );
+		if ( class_exists( 'TF_Activity' ) ) {
+			TF_Activity::log( 'ai', $all[ $id ]['key'], sprintf( $approve ? __( 'Approved: %s', 'terra-firma' ) : __( 'Declined: %s', 'terra-firma' ), $all[ $id ]['title'] ), $approve ? 'warning' : 'info' );
+		}
+		return true;
+	}
+
+	/* ------------------------------------------------------------------ */
 	/* Activity log                                                        */
 	/* ------------------------------------------------------------------ */
 
 	private static function log( $tool, $args, $ok, $ms, $error ) {
-		if ( ! TF_Settings::get_value( 'mcp_server', 'log', true ) ) {
-			return;
-		}
 		$key = self::current_key();
 		// Long text (post content etc.) is cut down; secret-looking fields are hidden.
 		array_walk_recursive(
@@ -350,6 +632,13 @@ class TF_MCP {
 				}
 			}
 		);
+		$tool_def = class_exists( 'TF_MCP_Tools' ) ? TF_MCP_Tools::get( $tool, $key ) : null;
+		if ( class_exists( 'TF_Activity' ) && ( ! $tool_def || 'read' !== $tool_def['mode'] ) ) {
+			TF_Activity::log( 'ai', $key['name'] ?? '?', $tool . ( $ok ? '' : ' — ' . __( 'failed', 'terra-firma' ) . ': ' . $error ) . ' ' . wp_json_encode( $args, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ), $ok ? 'info' : 'warning' );
+		}
+		if ( ! TF_Settings::get_value( 'mcp_server', 'log', true ) ) {
+			return;
+		}
 		$log   = get_option( self::LOG, array() );
 		$log   = is_array( $log ) ? $log : array();
 		$log[] = array(

@@ -102,6 +102,24 @@ class TF_Secrets {
 		}
 	}
 
+	/** Keyed fingerprint (HMAC-SHA256) with the current key: tamper evidence for data kept in the database. */
+	public static function mac( $data ) {
+		return hash_hmac( 'sha256', (string) $data, self::keys()[0] );
+	}
+
+	/** Does $mac match $data under the current or an older key? */
+	public static function mac_ok( $data, $mac ) {
+		if ( ! is_string( $mac ) || 64 !== strlen( $mac ) ) {
+			return false;
+		}
+		foreach ( self::keys() as $k ) {
+			if ( hash_equals( hash_hmac( 'sha256', (string) $data, $k ), $mac ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public static function cipher() {
 		if ( function_exists( 'sodium_crypto_secretbox' ) ) {
 			return 's';
@@ -194,6 +212,7 @@ class TF_Secrets {
 		'performance_insights' => array( 'psi_key' ),
 		'two_factor'           => array( 'twilio_token' ),
 		'password_protection'  => array( 'password' ),
+		'backup_migration'     => array( 'password' ),
 		'captcha'              => array( 'secret_key' ),
 		'email_smtp'           => array( 'password' ), // Pre-0.7.1 SMTP password, if still there.
 	);

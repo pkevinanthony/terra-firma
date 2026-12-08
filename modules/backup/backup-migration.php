@@ -34,6 +34,8 @@ class TF_Mod_Backup_Migration extends TF_Module {
 				'default' => array( 'no_spam', 'no_inactive_themes' ),
 			),
 			array( 'key' => 'exclude', 'type' => 'textarea', 'rows' => 3, 'label' => __( 'Also leave out these folders (inside wp-content, one per line)', 'terra-firma' ), 'default' => '', 'placeholder' => "uploads/big-videos\nplugins/some-cache" ),
+			array( 'key' => 'encrypt', 'type' => 'checkbox', 'label' => __( 'Encrypt backups with a password', 'terra-firma' ), 'default' => false, 'description' => function_exists( 'sodium_crypto_secretstream_xchacha20poly1305_init_push' ) ? __( 'Backups (including the copies sent to Google Drive, Dropbox or FTP) are useless to anyone without the password. Encrypted backups can only be restored with Terra Firma, not All-in-One WP Migration.', 'terra-firma' ) : __( 'Not available: this server’s PHP is missing libsodium.', 'terra-firma' ) ),
+			array( 'key' => 'password', 'secret' => true, 'type' => 'password', 'label' => __( 'Backup password', 'terra-firma' ), 'default' => '', 'description' => __( 'At least 12 characters. Keep a copy somewhere safe (a password manager): without it, encrypted backups can’t be restored – not even by us. Changing it later doesn’t affect older backups; they still need the password they were made with.', 'terra-firma' ) ),
 			array( 'key' => 'notify', 'type' => 'checkbox', 'label' => __( 'Email the site admin if an automatic backup fails', 'terra-firma' ), 'default' => true ),
 		);
 	}

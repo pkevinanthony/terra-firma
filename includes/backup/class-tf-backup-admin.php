@@ -26,6 +26,7 @@ class TF_Backup_Admin {
 		add_action( 'admin_post_tf_bk_download', array( $this, 'download' ) );
 		add_action( 'admin_post_tf_bk_delete', array( $this, 'delete' ) );
 		add_action( 'admin_post_tf_bk_remote', array( $this, 'remote_action' ) );
+		add_action( 'admin_post_tf_bk_exposure', array( $this, 'exposure' ) );
 	}
 
 	public function menu() {
@@ -79,6 +80,18 @@ class TF_Backup_Admin {
 		echo '</nav>';
 		if ( $msg ) {
 			echo '<div class="notice notice-info is-dismissible tf-keep"><p>' . esc_html( $msg ) . '</p></div>';
+		}
+		$problem = TF_Backup_Crypt::problem();
+		if ( $problem ) {
+			echo '<div class="notice notice-error tf-keep"><p>' . esc_html( $problem ) . '</p></div>';
+		}
+		$exp = get_option( 'tf_backup_exposure', array() );
+		if ( isset( $exp['ok'] ) && false === $exp['ok'] ) {
+			echo '<div class="notice notice-error tf-keep"><p><strong>' . esc_html__( 'Your backups can be downloaded from the web.', 'terra-firma' ) . '</strong> ' . esc_html( $exp['detail'] ) . '</p>';
+			if ( 'nginx' === TF_File_Watch::server() ) {
+				echo '<p>' . esc_html__( 'This server runs Nginx, which ignores .htaccess. Ask your host to add this line to the site’s Nginx configuration, then test again:', 'terra-firma' ) . '</p><pre class="tf-code" style="white-space:pre-wrap">' . esc_html( TF_Backup::nginx_rule() ) . '</pre>';
+			}
+			echo '</div>';
 		}
 		echo '<div class="tf-stack">';
 		$this->{ 'view_' . $tab }();
@@ -147,6 +160,27 @@ class TF_Backup_Admin {
 				<div class="tf-muted tf-small"><?php echo false !== $free ? esc_html( sprintf( /* translators: %s: size */ __( '%s free on disk', 'terra-firma' ), size_format( $free, 1 ) ) ) : ''; ?></div>
 			</section>
 		</div>
+
+		<?php
+		$exp = get_option( 'tf_backup_exposure', array() );
+		$enc = '' !== TF_Backup_Crypt::site_password();
+		?>
+		<section class="tf-panel tf-row" style="justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+			<div class="tf-small">
+				<div><?php echo $enc ? '<span class="tf-perf-good">✓</span> ' . esc_html__( 'New backups are encrypted with your backup password.', 'terra-firma' ) : '<span class="tf-muted">—</span> ' . esc_html__( 'Backups aren’t encrypted.', 'terra-firma' ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=terra-firma-modules#module-backup_migration' ) ) . '">' . esc_html__( 'Turn on encryption', 'terra-firma' ) . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
+				<div>
+					<?php
+					if ( empty( $exp['time'] ) ) {
+						echo '<span class="tf-muted">?</span> ' . esc_html__( 'Not yet tested whether backups can be downloaded from the web.', 'terra-firma' );
+					} else {
+						$icon = false === $exp['ok'] ? '<span class="tf-perf-poor">✗</span> ' : ( null === $exp['ok'] ? '<span class="tf-muted">?</span> ' : '<span class="tf-perf-good">✓</span> ' );
+						echo $icon . esc_html( $exp['detail'] ) . ' <span class="tf-muted">' . esc_html( sprintf( /* translators: %s: time */ __( 'Tested %s ago.', 'terra-firma' ), human_time_diff( (int) $exp['time'] ) ) ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput
+					}
+					?>
+				</div>
+			</div>
+			<a class="tf-btn tf-btn-sm" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tf_bk_exposure' ), 'tf_bk_exposure' ) ); ?>"><?php esc_html_e( 'Test download protection', 'terra-firma' ); ?></a>
+		</section>
 
 		<div class="tf-grid-2">
 			<section class="tf-panel">
@@ -348,6 +382,9 @@ class TF_Backup_Admin {
 						<?php if ( $info['label'] ) : ?><dt><?php esc_html_e( 'Note', 'terra-firma' ); ?></dt><dd><?php echo esc_html( $info['label'] ); ?></dd><?php endif; ?>
 					<?php endif; ?>
 				</dl>
+				<?php if ( ! empty( $info['encrypted'] ) ) : ?>
+					<div class="tf-alert tf-alert-info" style="margin-top:12px"><?php echo $info['unlocks'] ? esc_html__( '🔒 Encrypted. Your current backup password opens it.', 'terra-firma' ) : esc_html__( '🔒 Encrypted with a password this site doesn’t have. Enter it below to restore. (Details like the source site show once it’s opened.)', 'terra-firma' ); ?></div>
+				<?php endif; ?>
 				<?php if ( $block ) : ?>
 					<div class="tf-alert tf-alert-error" style="margin-top:12px"><?php esc_html_e( 'This file is incomplete or isn’t a site backup, so it can’t be restored. If it came from another server, download it again.', 'terra-firma' ); ?></div>
 				<?php endif; ?>
@@ -386,6 +423,12 @@ class TF_Backup_Admin {
 					<label><input type="radio" name="tf_safety" value="none" /> <span><strong><?php esc_html_e( 'No safety backup', 'terra-firma' ); ?></strong><span class="tf-muted tf-small"><?php esc_html_e( 'Only if you already have a recent backup of this site somewhere else.', 'terra-firma' ); ?></span></span></label>
 				</fieldset>
 				<p class="tf-alert tf-alert-warn" id="tf-rs-nosafe" hidden style="margin:0"><?php esc_html_e( 'Without a safety backup there is no way back if something goes wrong.', 'terra-firma' ); ?></p>
+				<?php if ( ! empty( $info['encrypted'] ) && empty( $info['unlocks'] ) ) : ?>
+					<label class="tf-stack" style="gap:6px">
+						<span class="tf-strong"><?php esc_html_e( 'Backup password', 'terra-firma' ); ?></span>
+						<input type="password" class="tf-input" id="tf-rs-pass" autocomplete="off" style="max-width:360px" />
+					</label>
+				<?php endif; ?>
 				<label class="tf-rs-agree"><input type="checkbox" id="tf-rs-agree" /> <span><?php esc_html_e( 'I understand this overwrites this site’s database and files, signs everyone out, and can’t be undone without a backup.', 'terra-firma' ); ?></span></label>
 				<label class="tf-stack" style="gap:6px">
 					<span><?php echo wp_kses( sprintf( /* translators: %s: domain */ __( 'To confirm, type %s below:', 'terra-firma' ), '<code>' . esc_html( strtolower( $this->host() ) ) . '</code>' ), array( 'code' => array() ) ); ?></span>
@@ -832,7 +875,7 @@ class TF_Backup_Admin {
 				var safety = $f.find( '[name=tf_safety]:checked' ).val(), saved = '';
 				var $s = $( '#tf-rs-steps li' ); $s.eq( 1 ).removeClass( 'is-active' ).addClass( 'is-done' ).find( '.tf-step-n' ).text( '✓' ); $s.eq( 2 ).addClass( 'is-active' );
 				var restore = function () {
-					job( 'import', { archive: $f.data( 'file' ) }, T.restore, function ( j ) {
+					job( 'import', { archive: $f.data( 'file' ), password: $( '#tf-rs-pass' ).length ? $( '#tf-rs-pass' ).val() : '' }, T.restore, function ( j ) {
 						busy = false; $( '#tf-bk-progress' ).prop( 'hidden', true ); $f.prop( 'hidden', true );
 						$s.eq( 2 ).removeClass( 'is-active' ).addClass( 'is-done' ).find( '.tf-step-n' ).text( '✓' );
 						$( '#tf-rs-done-msg' ).text( j.message );
@@ -861,6 +904,16 @@ class TF_Backup_Admin {
 	/* ------------------------------------------------------------------ */
 	/* AJAX                                                                */
 	/* ------------------------------------------------------------------ */
+
+	public function exposure() {
+		check_admin_referer( 'tf_bk_exposure' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'terra-firma' ) );
+		}
+		$r = TF_Backup::exposure_test();
+		wp_safe_redirect( $this->url( array( 'tf_msg' => rawurlencode( $r['detail'] ) ) ) );
+		exit;
+	}
 
 	public function ajax_start() {
 		check_ajax_referer( 'tf_bk', 'nonce' );
@@ -902,7 +955,14 @@ class TF_Backup_Admin {
 			if ( ! TF_Backup::path( (string) ( $params['archive'] ?? '' ) ) ) {
 				wp_send_json_error( array( 'message' => __( 'Backup file not found.', 'terra-firma' ) ), 404 );
 			}
-			$job = TF_Backup::start_import( (string) $params['archive'] );
+			$pw = (string) ( $params['password'] ?? '' );
+			if ( '' !== $pw ) {
+				$file = TF_Backup::path( (string) $params['archive'] );
+				if ( TF_Backup_Crypt::is_encrypted( $file ) && ! TF_Backup_Crypt::check_password( $file, $pw ) ) {
+					wp_send_json_error( array( 'message' => __( 'Wrong backup password.', 'terra-firma' ) ), 400 );
+				}
+			}
+			$job = TF_Backup::start_import( (string) $params['archive'], array( 'password' => $pw ) );
 		} else {
 			$job = TF_Backup::start_export( $clean );
 		}

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Terra Firma
  * Description:       One modular toolkit for WordPress: content tools, admin clean-up, login security, custom code, SEO with AI agents, page caching and performance, a firewall and malware scanner, backups and migration, and a native MCP server for AI apps. Turn on only what you need.
- * Version:           0.43.1
+ * Version:           0.44.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Terra Firma
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TF_VERSION', '0.43.1' );
+define( 'TF_VERSION', '0.44.0' );
 define( 'TF_FILE', __FILE__ );
 define( 'TF_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TF_URL', plugin_dir_url( __FILE__ ) );
@@ -39,10 +39,8 @@ if ( TF_Guard::safe_mode() ) {
 	// Safe mode: only what's needed to receive a (signed) fixed update.
 	require_once TF_DIR . 'includes/class-tf-license.php';
 	require_once TF_DIR . 'includes/class-tf-updater.php';
-require_once TF_DIR . 'includes/class-tf-signature.php';
 	require_once TF_DIR . 'includes/class-tf-signature.php';
 	TF_Updater::init();
-TF_Signature::init();
 	TF_Signature::init();
 	add_filter( 'pre_set_site_transient_update_plugins', array( 'TF_License', 'update_check' ) );
 	add_filter( 'plugins_api', array( 'TF_License', 'plugin_info' ), 20, 3 );
@@ -54,6 +52,8 @@ require_once TF_DIR . 'includes/class-tf-settings.php';
 require_once TF_DIR . 'includes/class-tf-secrets.php';
 require_once TF_DIR . 'includes/class-tf-license.php';
 require_once TF_DIR . 'includes/class-tf-updater.php';
+require_once TF_DIR . 'includes/class-tf-signature.php';
+require_once TF_DIR . 'includes/security/class-tf-activity.php';
 require_once TF_DIR . 'includes/class-tf-plugin.php';
 require_once TF_DIR . 'includes/class-tf-meta.php';
 require_once TF_DIR . 'includes/class-tf-history.php';
@@ -64,9 +64,13 @@ require_once TF_DIR . 'includes/perf/class-tf-output.php';
 require_once TF_DIR . 'includes/perf/class-tf-css-prune.php';
 require_once TF_DIR . 'includes/security/class-tf-firewall.php';
 require_once TF_DIR . 'includes/security/class-tf-scanner.php';
+require_once TF_DIR . 'includes/security/class-tf-file-watch.php';
+require_once TF_DIR . 'includes/security/class-tf-csp.php';
+add_action( 'admin_init', array( 'TF_File_Watch', 'sync' ) );
 require_once TF_DIR . 'includes/security/class-tf-2fa.php';
 require_once TF_DIR . 'includes/security/class-tf-passkey.php';
 require_once TF_DIR . 'includes/backup/class-tf-backup.php';
+require_once TF_DIR . 'includes/backup/class-tf-backup-crypt.php';
 require_once TF_DIR . 'includes/backup/class-tf-remote.php';
 require_once TF_DIR . 'includes/analytics/class-tf-ga.php';
 require_once TF_DIR . 'includes/mcp/class-tf-mcp.php';
@@ -96,6 +100,7 @@ TF_Settings::init();
 TF_Secrets::init();
 TF_License::init();
 TF_Updater::init();
+TF_Signature::init();
 TF_History::init();
 TF_Cache::init();
 TF_Object_Cache::init();
