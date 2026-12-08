@@ -171,7 +171,7 @@ wp_clear_scheduled_hook( 'tf_mail_status_check' );
 delete_option( 'tf_guard' );
 delete_option( 'tf_update_channel' );
 delete_option( 'tf_sig_last' );
-foreach ( array( 'tf_fw_base', 'tf_fw_changes', 'tf_fw_state', 'tf_fw_selftest', 'tf_backup_exposure', 'tf_mcp_approvals', 'tf_mcp_keys_sealed', 'tf_csp_seen' ) as $tf_opt ) {
+foreach ( array( 'tf_fw_base', 'tf_fw_changes', 'tf_fw_state', 'tf_fw_selftest', 'tf_backup_exposure', 'tf_mcp_approvals', 'tf_mcp_keys_sealed', 'tf_csp_seen', 'tf_el_known' ) as $tf_opt ) {
 	delete_option( $tf_opt );
 }
 wp_clear_scheduled_hook( 'tf_file_watch' );

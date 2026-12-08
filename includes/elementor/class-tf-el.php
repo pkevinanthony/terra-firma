@@ -91,6 +91,7 @@ class TF_El {
 
 	public static function boot( $module ) {
 		self::$module = $module;
+		add_action( 'admin_init', array( __CLASS__, 'adopt_new_widgets' ) );
 		add_action( 'init', array( __CLASS__, 'register_assets' ) );
 		add_action( 'elementor/elements/categories_registered', array( __CLASS__, 'category' ) );
 		add_action( 'elementor/widgets/register', array( __CLASS__, 'register' ) );
@@ -105,9 +106,34 @@ class TF_El {
 		self::$module = $module;
 	}
 
+	/** Widgets the site owner has already seen in the settings (older versions had fewer). */
+	const KNOWN = 'tf_el_known';
+
+	/** What 0.45.0 had, for sites that updated from it before this list was kept. */
+	const FIRST = array( 'info-box', 'flip-box', 'dual-heading', 'button', 'feature-list', 'team-member', 'testimonial', 'cta', 'pricing-table', 'countdown', 'counter', 'progress', 'fancy-text', 'divider', 'accordion', 'tabs', 'content-toggle', 'tooltip', 'breadcrumbs' );
+
 	public static function enabled( $id ) {
 		$on = self::$module ? self::$module->get( 'widgets', array_keys( self::widgets() ) ) : array();
-		return in_array( $id, (array) $on, true );
+		if ( in_array( $id, (array) $on, true ) ) {
+			return true;
+		}
+		// A widget added in an update is on until the owner switches it off.
+		return ! in_array( $id, (array) get_option( self::KNOWN, self::FIRST ), true );
+	}
+
+	/** After an update: tick the new widgets in the settings, so saving the form doesn't switch them off. */
+	public static function adopt_new_widgets() {
+		$all   = array_keys( self::widgets() );
+		$known = (array) get_option( self::KNOWN, self::FIRST );
+		if ( ! array_diff( $all, $known ) ) {
+			return;
+		}
+		if ( self::$module && current_user_can( 'manage_options' ) ) {
+			$on  = (array) self::$module->get( 'widgets', $all );
+			$new = array_diff( $all, $known );
+			TF_Settings::save_module( 'elementor_widgets', array( 'widgets' => array_values( array_unique( array_merge( $on, $new ) ) ) ) );
+			update_option( self::KNOWN, $all, false );
+		}
 	}
 
 	public static function register_assets() {
