@@ -23,6 +23,7 @@ class TF_Mod_Forms_Flow extends TF_Forms_Module {
 			array( 'key' => 's_entry', 'type' => 'section', 'label' => __( 'Entry details on a thank-you page', 'terra-firma' ), 'description' => __( 'With “Entry details on the redirect page” on, the page the form redirects to can use merge tags like {Name:1} or [tf_entry field="3"].', 'terra-firma' ) ),
 			array( 'key' => 's_popup', 'type' => 'section', 'label' => __( 'Forms in a popup', 'terra-firma' ), 'description' => __( '[tf_form_popup form="1" button="Get in touch"] adds a button that opens the form in a popup. Options: delay="10" (seconds), exit="yes" (when the mouse leaves the page), scroll="50" (% scrolled), once="yes" (open automatically only once per visitor). Any link to #tf-popup-1 opens it too.', 'terra-firma' ) ),
 			array( 'key' => 'draft_days', 'type' => 'number', 'label' => __( 'Keep auto-saved answers in the visitor’s browser for (days)', 'terra-firma' ), 'default' => 7 ),
+			array( 'key' => 'entry_link_days', 'type' => 'number', 'label' => __( 'Thank-you page entry links work for (days)', 'terra-firma' ), 'default' => 7 ),
 			array( 'key' => 's_pass', 'type' => 'section', 'label' => __( 'Carry answers to another form', 'terra-firma' ), 'description' => __( 'Works automatically in the same browser. To continue on another device, put ?{tf_passthrough_url} on a link in a notification.', 'terra-firma' ) ),
 		);
 	}
@@ -66,7 +67,9 @@ class TF_Mod_Forms_Flow extends TF_Forms_Module {
 	public function confirmation( $confirmation, $form, $entry, $ajax ) {
 		if ( is_array( $confirmation ) && isset( $confirmation['redirect'] ) ) {
 			if ( TF_GF::form_on( $form, 'tfEntryInPage' ) && ! empty( $entry['id'] ) ) {
-				$confirmation['redirect'] = add_query_arg( 'tf_eid', rawurlencode( TF_GF::token( $entry['id'], 'eid' ) ), $confirmation['redirect'] );
+				// Signed with an expiry so a shared or bookmarked thank-you link stops showing the answers.
+				$exp                      = time() + max( 1, (int) $this->get( 'entry_link_days', 7 ) ) * DAY_IN_SECONDS;
+				$confirmation['redirect'] = add_query_arg( 'tf_eid', rawurlencode( TF_GF::token( $entry['id'] . '.' . $exp, 'eid' ) ), $confirmation['redirect'] );
 			}
 			return $confirmation;
 		}
@@ -344,7 +347,9 @@ class TF_Mod_Forms_Flow extends TF_Forms_Module {
 		}
 		$cache = false;
 		$t     = isset( $_GET['tf_eid'] ) ? sanitize_text_field( wp_unslash( $_GET['tf_eid'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- signed token.
-		$id    = $t ? TF_GF::verify( $t, 'eid' ) : 0;
+		$raw   = $t ? TF_GF::verify_raw( $t, 'eid' ) : '';
+		$parts = explode( '.', $raw );
+		$id    = 2 === count( $parts ) && (int) $parts[1] >= time() ? (int) $parts[0] : 0;
 		if ( $id ) {
 			$entry = GFAPI::get_entry( $id );
 			if ( ! is_wp_error( $entry ) ) {

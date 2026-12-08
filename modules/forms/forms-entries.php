@@ -16,6 +16,9 @@ class TF_Mod_Forms_Entries extends TF_Forms_Module {
 	/** Set while restoring, so the restore itself is recorded once with a clear note. */
 	private static $note = '';
 
+	/** "X entries changed", shown on the Entries screen after a bulk change. */
+	private static $bulk_msg = '';
+
 	public function title() {
 		return __( 'Entry Tools', 'terra-firma' );
 	}
@@ -224,6 +227,10 @@ class TF_Mod_Forms_Entries extends TF_Forms_Module {
 			return;
 		}
 		$fields = $this->editable_fields( $form );
+		if ( '' !== self::$bulk_msg ) {
+			// Gravity Forms has already drawn its messages by the time list actions run, so add ours to the page here.
+			echo '<script>(function(){var n=document.createElement("div");n.className="notice notice-success is-dismissible";n.innerHTML="<p></p>";n.firstChild.textContent=' . wp_json_encode( self::$bulk_msg ) . ';var at=document.getElementById("entry_list_form");if(at){at.parentNode.insertBefore(n,at);}})();</script>';
+		}
 		$i18n   = array(
 			'field' => __( 'Field to change', 'terra-firma' ),
 			'value' => __( 'New value (blank clears it). For checkboxes, separate choices with commas.', 'terra-firma' ),
@@ -278,7 +285,7 @@ class TF_Mod_Forms_Entries extends TF_Forms_Module {
 		}
 		self::$note = '';
 		/* translators: %d: number of entries */
-		GFCommon::add_message( sprintf( _n( '%d entry changed.', '%d entries changed.', $done, 'terra-firma' ), $done ) );
+		self::$bulk_msg = sprintf( _n( '%d entry changed.', '%d entries changed.', $done, 'terra-firma' ), $done );
 	}
 
 	/* =================== CSV import =================== */

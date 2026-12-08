@@ -24,6 +24,7 @@ class TF_Mod_Forms_Populate extends TF_Forms_Module {
 	public function fields() {
 		return array(
 			array( 'key' => 'users_public', 'type' => 'checkbox', 'label' => __( 'Allow user lists in forms that logged-out visitors can see', 'terra-firma' ), 'default' => false, 'description' => __( 'Off: user-based choices only fill in for logged-in visitors. Email addresses and logins are never shown either way.', 'terra-firma' ) ),
+			array( 'key' => 'entries_public', 'type' => 'checkbox', 'label' => __( 'Allow “Everyone’s entries” in forms that logged-out visitors can open', 'terra-firma' ), 'default' => false, 'description' => __( 'Off: on forms that don’t require login, “Everyone’s entries” only fills in for logged-in visitors, so strangers never see other people’s answers.', 'terra-firma' ) ),
 			array( 'key' => 'max', 'type' => 'number', 'label' => __( 'Most choices a field can load', 'terra-firma' ), 'default' => 200 ),
 			array(
 				'key'         => 's_help',
@@ -73,6 +74,7 @@ class TF_Mod_Forms_Populate extends TF_Forms_Module {
 					'mine' => __( 'Only the visitor’s own (logged-in) entries', 'terra-firma' ),
 					'all'  => __( 'Everyone’s entries — only for data that’s fine to show publicly', 'terra-firma' ),
 				),
+				'help'    => __( 'Everyone’s entries shows other people’s answers to whoever fills in this form. On forms that don’t require login it only works for logged-in visitors unless you allow it in the module settings.', 'terra-firma' ),
 			)
 		);
 
@@ -165,7 +167,11 @@ class TF_Mod_Forms_Populate extends TF_Forms_Module {
 				}
 				break;
 			case 'entry':
-				$objs = $this->entries( (int) $type, $filt, $by, $dir, $limit, TF_GF::prop( $field, 'tfPopScope', 'mine' ) );
+				$scope = TF_GF::prop( $field, 'tfPopScope', 'mine' );
+				if ( 'all' === $scope && empty( $form['requireLogin'] ) && ! is_user_logged_in() && ! $this->get( 'entries_public', false ) ) {
+					break; // Public form, logged-out visitor: don't show other people's answers.
+				}
+				$objs = $this->entries( (int) $type, $filt, $by, $dir, $limit, $scope );
 				break;
 		}
 		$defaults = array(

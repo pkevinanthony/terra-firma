@@ -673,9 +673,11 @@ JS;
 			return $cache[ $key ];
 		}
 		$args = array(
-			'status' => wc_get_is_paid_statuses(),
-			'limit'  => 500,
-			'type'   => 'shop_order',
+			'status'  => wc_get_is_paid_statuses(),
+			'limit'   => 200,
+			'orderby' => 'ID',
+			'order'   => 'ASC',
+			'type'    => 'shop_order',
 		);
 		if ( $customer_id ) {
 			$args['customer_id'] = $customer_id;
@@ -684,14 +686,19 @@ JS;
 		} else {
 			return 0;
 		}
-		$n = 0;
-		foreach ( wc_get_orders( $args ) as $o ) {
-			foreach ( $o->get_items() as $item ) {
-				if ( (int) $item->get_product_id() === (int) $product_id ) {
-					$n += (int) $item->get_quantity() - abs( (int) $o->get_qty_refunded_for_item( $item->get_id() ) );
+		$n    = 0;
+		$page = 1;
+		do {
+			$args['page'] = $page++;
+			$orders       = wc_get_orders( $args );
+			foreach ( $orders as $o ) {
+				foreach ( $o->get_items() as $item ) {
+					if ( (int) $item->get_product_id() === (int) $product_id ) {
+						$n += (int) $item->get_quantity() - abs( (int) $o->get_qty_refunded_for_item( $item->get_id() ) );
+					}
 				}
 			}
-		}
+		} while ( count( $orders ) === 200 ); // Every past order, 200 at a time.
 		$cache[ $key ] = $n;
 		return $n;
 	}

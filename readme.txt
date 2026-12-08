@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.31.2
+Stable tag: 0.31.3
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,13 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.31.3 =
+* Form Flow & Content: "Entry details on the redirect page" links now stop working after 7 days (adjustable).
+* Form Reports: a new or changed scheduled export starts at its next send time instead of sending the period just gone.
+* Cart & Checkout: the lifetime purchase limit now counts all of a customer's past orders (it stopped at 500).
+* Entry Tools: "Change a field" now shows how many entries it changed.
+* Dynamic Choices & Values: "Everyone's entries" no longer shows other people's answers to logged-out visitors on forms that don't require login, unless you allow it.
 
 = 0.31.2 =
 * Fix: Gravity Forms stock limits no longer count entries whose payment failed, was cancelled, refunded or voided. Pending payments hold stock for an hour, then release it.

@@ -340,7 +340,13 @@ class TF_FR_Extras {
 		$sent = (array) get_option( self::SENT_OPT, array() );
 		foreach ( (array) TF_FR::opt( 'exports', array() ) as $i => $row ) {
 			$key  = md5( wp_json_encode( $row ) );
-			$last = isset( $sent[ $key ] ) ? (int) $sent[ $key ] : 0;
+			if ( ! isset( $sent[ $key ] ) ) {
+				// A new (or changed) schedule starts from its next send time, not by sending the period just gone.
+				$sent[ $key ] = time();
+				update_option( self::SENT_OPT, $sent, false );
+				continue;
+			}
+			$last = (int) $sent[ $key ];
 			$span = self::due( $row, $last );
 			if ( ! $span || empty( $row['form'] ) || empty( $row['to'] ) ) {
 				continue;
