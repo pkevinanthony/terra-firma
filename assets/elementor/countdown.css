@@ -1,0 +1,9 @@
+.tf-cd{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.tf-cd-unit{display:flex;flex-direction:column;align-items:center;min-width:80px;flex:0 1 auto;padding:14px 10px;border-radius:8px;background:#f4f1ea}
+.tf-cd-num{font-size:2.4em;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.tf-cd-label{margin-top:.35em;font-size:.75em;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.tf-cd-inline{gap:0}.tf-cd-inline .tf-cd-unit{min-width:0;padding:0 .15em;background:none;flex-direction:row;align-items:baseline;gap:.2em}
+.tf-cd-inline .tf-cd-unit:not(:last-child)::after{content:":";font-size:2.2em;font-weight:700;margin-left:.15em;opacity:.5}
+.tf-cd-inline .tf-cd-label{font-size:.7em}
+.tf-cd-msg{text-align:center}
+@media (max-width:480px){.tf-cd-boxes{gap:6px}.tf-cd-boxes .tf-cd-unit{min-width:0;flex:1 1 0;padding:10px 4px}.tf-cd-boxes .tf-cd-num{font-size:1.8em}}

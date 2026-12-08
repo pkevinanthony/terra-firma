@@ -1,0 +1,27 @@
+.tf-fb{position:relative;height:300px;perspective:1200px;outline:none}
+.tf-fb:focus-visible{outline:2px solid #5b7f6a;outline-offset:4px;border-radius:8px}
+.tf-fb-inner{position:relative;width:100%;height:100%;transition:transform .6s cubic-bezier(.2,.7,.2,1);transform-style:preserve-3d}
+.tf-fb-side{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6em;padding:28px;text-align:center;border-radius:8px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.tf-fb-front{background:#f4f1ea;color:#23302a}
+.tf-fb-back{background:#5b7f6a;color:#fff}
+.tf-fb-title{margin:0;color:inherit}
+.tf-fb-text p:last-child{margin-bottom:0}
+.tf-fb-icon{font-size:44px;line-height:1;color:#5b7f6a}
+.tf-fb-icon svg{width:1em;height:1em;fill:currentColor}
+.tf-fb-btn{display:inline-block;margin-top:.4em;padding:.6em 1.2em;border-radius:6px;background:#fff;color:#23302a;text-decoration:none}
+.tf-fb-left .tf-fb-back{transform:rotateY(180deg)}
+.tf-fb-right .tf-fb-back{transform:rotateY(-180deg)}
+.tf-fb-up .tf-fb-back{transform:rotateX(-180deg)}
+.tf-fb-down .tf-fb-back{transform:rotateX(180deg)}
+.tf-fb-left:not(.tf-fb-click):hover .tf-fb-inner,.tf-fb-left:focus-within .tf-fb-inner,.tf-fb-left.is-flipped .tf-fb-inner{transform:rotateY(-180deg)}
+.tf-fb-right:not(.tf-fb-click):hover .tf-fb-inner,.tf-fb-right:focus-within .tf-fb-inner,.tf-fb-right.is-flipped .tf-fb-inner{transform:rotateY(180deg)}
+.tf-fb-up:not(.tf-fb-click):hover .tf-fb-inner,.tf-fb-up:focus-within .tf-fb-inner,.tf-fb-up.is-flipped .tf-fb-inner{transform:rotateX(180deg)}
+.tf-fb-down:not(.tf-fb-click):hover .tf-fb-inner,.tf-fb-down:focus-within .tf-fb-inner,.tf-fb-down.is-flipped .tf-fb-inner{transform:rotateX(-180deg)}
+.tf-fb-fade .tf-fb-inner,.tf-fb-slide .tf-fb-inner{transform:none!important}
+.tf-fb-fade .tf-fb-back{opacity:0;transition:opacity .4s}
+.tf-fb-slide .tf-fb-back{transform:translateY(100%);transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+.tf-fb-fade:not(.tf-fb-click):hover .tf-fb-back,.tf-fb-fade:focus-within .tf-fb-back,.tf-fb-fade.is-flipped .tf-fb-back{opacity:1}
+.tf-fb-slide:not(.tf-fb-click):hover .tf-fb-back,.tf-fb-slide:focus-within .tf-fb-back,.tf-fb-slide.is-flipped .tf-fb-back{transform:none}
+.tf-fb-click{cursor:pointer}
+@media (hover:none){.tf-fb:not(.is-flipped):hover .tf-fb-inner{transform:none}.tf-fb-fade:not(.is-flipped):hover .tf-fb-back{opacity:0}.tf-fb-slide:not(.is-flipped):hover .tf-fb-back{transform:translateY(100%)}}
+@media (prefers-reduced-motion:reduce){.tf-fb-inner,.tf-fb-back{transition:none!important}}

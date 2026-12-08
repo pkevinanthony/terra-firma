@@ -1,0 +1,22 @@
+.tf-pt{--tf-pt-accent:#5b7f6a;position:relative;display:flex;flex-direction:column;height:100%;padding:32px 28px;border:1px solid rgba(0,0,0,.08);border-radius:14px;background:#fff}
+.tf-pt.is-featured{border:2px solid var(--tf-pt-accent);box-shadow:0 18px 40px -20px rgba(0,0,0,.25)}
+.tf-pt-badge{position:absolute;top:0;left:50%;transform:translate(-50%,-50%);padding:.35em .9em;border-radius:999px;background:var(--tf-pt-accent);color:#fff;font-size:.78em;font-weight:700;letter-spacing:.03em;white-space:nowrap}
+.tf-pt-head{display:flex;flex-direction:column;align-items:center;gap:.35em;text-align:center}
+.tf-pt-icon{font-size:36px;line-height:1;color:var(--tf-pt-accent)}.tf-pt-icon svg{width:1em;height:1em;fill:currentColor}
+.tf-pt-title{margin:0}
+.tf-pt-sub,.tf-pt-note,.tf-pt-footnote{font-size:.9em;opacity:.7}
+.tf-pt-price{margin:.4em 0 0;display:flex;align-items:baseline;flex-wrap:wrap;gap:.25em;justify-content:inherit}
+.tf-pt-amount{font-size:2.8em;font-weight:800;line-height:1}
+.tf-pt-cur{font-size:.5em;vertical-align:.7em;margin-right:.05em}
+.tf-pt-cents{font-size:.4em}
+.tf-pt-period{opacity:.7}
+.tf-pt-was{opacity:.55;font-size:1.1em}
+.tf-pt-features{list-style:none;margin:24px 0;padding:0;display:flex;flex-direction:column;gap:.7em;flex:1 1 auto}
+.tf-pt-features li{display:flex;gap:.6em;align-items:flex-start}
+.tf-pt-mark{flex:0 0 auto;font-weight:700;color:var(--tf-pt-accent)}
+.tf-pt-features .is-out{opacity:.5}.tf-pt-features .is-out .tf-pt-mark{color:inherit}.tf-pt-features .is-out .tf-pt-ftext{text-decoration:line-through}
+.tf-pt-ftext[title]{text-decoration:underline dotted;cursor:help}
+.tf-pt-foot{display:flex;flex-direction:column;align-items:center;gap:.5em;text-align:center}
+.tf-pt-btn{display:block;width:100%;padding:.85em 1.2em;border-radius:8px;background:var(--tf-pt-accent);color:#fff;font-weight:700;text-align:center;text-decoration:none;transition:filter .2s}
+.tf-pt-btn:hover,.tf-pt-btn:focus-visible{filter:brightness(.92);color:#fff}
+.tf-pt .screen-reader-text{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(1px,1px,1px,1px);white-space:nowrap}

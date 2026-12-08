@@ -16,6 +16,7 @@ class TF_Plugin {
 	public static function categories() {
 		return array(
 			'content'   => __( 'Content', 'terra-firma' ),
+			'elementor' => __( 'Elementor', 'terra-firma' ),
 			'admin'     => __( 'Admin Interface', 'terra-firma' ),
 			'login'     => __( 'Login & Logout', 'terra-firma' ),
 			'code'      => __( 'Custom Code', 'terra-firma' ),

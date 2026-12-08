@@ -1,0 +1,10 @@
+.tf-dv-wrap{display:flex;justify-content:center;padding-block:15px}
+.tf-dv{--tf-dv-c:rgba(0,0,0,.15);--tf-dv-w:2px;display:flex;align-items:center;gap:14px;width:100%}
+.tf-dv-line{flex:1 1 auto;min-width:10px;height:0;border-top:var(--tf-dv-w) solid var(--tf-dv-c)}
+.tf-dv-dashed .tf-dv-line{border-top-style:dashed}.tf-dv-dotted .tf-dv-line{border-top-style:dotted}
+.tf-dv-double .tf-dv-line{height:calc(var(--tf-dv-w)*3);border-bottom:var(--tf-dv-w) solid var(--tf-dv-c)}
+.tf-dv-fade .tf-dv-line{border:0;height:var(--tf-dv-w);background:linear-gradient(90deg,transparent,var(--tf-dv-c))}.tf-dv-fade .tf-dv-line:last-child:not(:first-child){background:linear-gradient(90deg,var(--tf-dv-c),transparent)}.tf-dv-fade .tf-dv-line:only-child{background:linear-gradient(90deg,transparent,var(--tf-dv-c),transparent)}
+.tf-dv-wave .tf-dv-line,.tf-dv-zigzag .tf-dv-line{border:0;height:calc(var(--tf-dv-w)*5);background-color:var(--tf-dv-c);-webkit-mask-repeat:repeat-x;mask-repeat:repeat-x;-webkit-mask-size:auto 100%;mask-size:auto 100%}
+.tf-dv-wave .tf-dv-line{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 20 10'%3E%3Cpath d='M0 5 Q5 0 10 5 T20 5' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 20 10'%3E%3Cpath d='M0 5 Q5 0 10 5 T20 5' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E")}
+.tf-dv-zigzag .tf-dv-line{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10' viewBox='0 0 12 10'%3E%3Cpath d='M0 8 L6 2 L12 8' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10' viewBox='0 0 12 10'%3E%3Cpath d='M0 8 L6 2 L12 8' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E")}
+.tf-dv-mid{flex:0 0 auto;line-height:1;color:#5b7f6a}.tf-dv-icon svg{width:1.2em;height:1.2em;fill:currentColor}

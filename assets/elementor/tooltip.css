@@ -1,0 +1,21 @@
+.tf-tt-wrap{text-align:left}
+.tf-tt{--tf-tt-bg:#23302a;position:relative;display:inline-block}
+.tf-tt-trigger{display:inline-flex;align-items:center;gap:.3em;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:help;text-decoration:underline dotted;text-underline-offset:3px}
+a.tf-tt-trigger{cursor:pointer}
+.tf-tt-icon{display:inline-flex;font-size:20px;line-height:1;color:#5b7f6a}.tf-tt-icon svg{width:1em;height:1em;fill:currentColor}
+.tf-tt-trigger:has(.tf-tt-icon),.tf-tt-trigger:has(img){text-decoration:none}
+.tf-tt-trigger img{display:block;max-width:100%;height:auto}
+.tf-tt-trigger:focus-visible{outline:2px solid #5b7f6a;outline-offset:3px;border-radius:3px}
+.tf-tt-tip{position:absolute;z-index:999;width:220px;max-width:80vw;padding:8px 12px;border-radius:6px;background:var(--tf-tt-bg);color:#fff;font-size:.875rem;line-height:1.45;text-align:center;text-decoration:none;box-shadow:0 8px 24px -8px rgba(0,0,0,.35);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility .2s,transform .2s}
+.tf-tt-tip::after{content:"";position:absolute;width:10px;height:10px;background:inherit;transform:rotate(45deg)}
+.tf-tt-top .tf-tt-tip{bottom:calc(100% + 10px);left:50%;transform:translate(-50%,4px)}.tf-tt-top .tf-tt-tip::after{top:100%;left:50%;margin:-5px 0 0 -5px}
+.tf-tt-bottom .tf-tt-tip{top:calc(100% + 10px);left:50%;transform:translate(-50%,-4px)}.tf-tt-bottom .tf-tt-tip::after{bottom:100%;left:50%;margin:0 0 -5px -5px}
+.tf-tt-left .tf-tt-tip{right:calc(100% + 10px);top:50%;transform:translate(4px,-50%)}.tf-tt-left .tf-tt-tip::after{left:100%;top:50%;margin:-5px 0 0 -5px}
+.tf-tt-right .tf-tt-tip{left:calc(100% + 10px);top:50%;transform:translate(-4px,-50%)}.tf-tt-right .tf-tt-tip::after{right:100%;top:50%;margin:-5px -5px 0 0}
+.tf-tt-on-hover:hover .tf-tt-tip,.tf-tt-on-hover:focus-within .tf-tt-tip,.tf-tt.is-open .tf-tt-tip{opacity:1;visibility:visible}
+.tf-tt-top:hover .tf-tt-tip,.tf-tt-top:focus-within .tf-tt-tip,.tf-tt-top.is-open .tf-tt-tip,.tf-tt-bottom:hover .tf-tt-tip,.tf-tt-bottom:focus-within .tf-tt-tip,.tf-tt-bottom.is-open .tf-tt-tip{transform:translate(-50%,0)}
+.tf-tt-left:hover .tf-tt-tip,.tf-tt-left:focus-within .tf-tt-tip,.tf-tt-left.is-open .tf-tt-tip,.tf-tt-right:hover .tf-tt-tip,.tf-tt-right:focus-within .tf-tt-tip,.tf-tt-right.is-open .tf-tt-tip{transform:translate(0,-50%)}
+.tf-tt-on-click:not(.is-open):hover .tf-tt-tip,.tf-tt-on-click:not(.is-open):focus-within .tf-tt-tip{opacity:0;visibility:hidden}
+.tf-tt.is-hidden .tf-tt-tip{opacity:0!important;visibility:hidden!important}
+.tf-tt .screen-reader-text{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(1px,1px,1px,1px);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.tf-tt-tip{transition:none}}

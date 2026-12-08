@@ -1,0 +1,4 @@
+.tf-ct{display:flex;flex-direction:column;align-items:center;gap:.4em;text-align:center}
+.tf-ct-icon{font-size:36px;line-height:1;color:#5b7f6a}.tf-ct-icon svg{width:1em;height:1em;fill:currentColor}
+.tf-ct-number{font-size:3em;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.tf-ct-title{opacity:.8}

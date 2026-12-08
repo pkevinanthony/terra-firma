@@ -1,0 +1,7 @@
+.tf-bc ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:.4em}
+.tf-bc li{display:inline-flex;align-items:center;gap:.4em;margin:0}
+.tf-bc a{color:inherit;text-decoration:none;opacity:.75}.tf-bc a:hover,.tf-bc a:focus-visible{opacity:1;text-decoration:underline}
+.tf-bc [aria-current]{font-weight:600}
+.tf-bc-sep{opacity:.45}
+.tf-bc-home{display:inline-flex;line-height:1}.tf-bc-home svg{width:1em;height:1em;fill:currentColor}
+.tf-bc .screen-reader-text{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(1px,1px,1px,1px);white-space:nowrap}
