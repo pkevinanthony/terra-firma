@@ -52,6 +52,7 @@ $GLOBALS['wpdb']->query( "DROP TABLE IF EXISTS {$GLOBALS['wpdb']->prefix}tf_wpf_
 delete_option( 'tf_wpf_db' );
 wp_clear_scheduled_hook( 'tf_wpf_prune' );
 wp_unschedule_hook( 'tf_wpf_send' );
+wp_clear_scheduled_hook( 'tf_wpf_draft_prune' );
 $tf_wpf_up = wp_upload_dir( null, false );
 $tf_wpf_up = trailingslashit( $tf_wpf_up['basedir'] ) . 'tf-wpf-uploads';
 if ( is_dir( $tf_wpf_up ) ) {

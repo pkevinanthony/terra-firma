@@ -42,6 +42,7 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 		add_action( 'admin_post_tf_wpf_entry', array( $this, 'action' ) );
 		add_action( 'admin_post_tf_wpf_export', array( $this, 'export' ) );
 		add_shortcode( 'tf_wpf_math', array( $this, 'sc_math' ) );
+		add_filter( 'wpforms_frontend_confirmation_message', array( $this, 'poll_results' ), 20, 4 );
 		add_action( 'tf_wpf_prune', array( $this, 'prune' ) );
 		add_action( 'admin_post_tf_wpf_pdf', array( $this, 'pdf_download' ) );
 		add_action( 'admin_post_tf_wpf_file', array( $this, 'file_download' ) );
@@ -57,6 +58,8 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 	public function builder( $form_data ) {
 		TF_WPF::note( __( 'Terra Firma keeps each submission under WPForms → Saved Entries.', 'terra-firma' ) );
 		TF_WPF::field( 'toggle', 'tf_no_store', $form_data, __( 'Don’t save entries for this form', 'terra-firma' ), array( 'tooltip' => __( 'Notifications still go out. Limits still count submissions, without keeping the answers.', 'terra-firma' ) ) );
+		TF_WPF::note( __( 'After someone sends the form, show them how everyone has answered so far — for polls and quick surveys. Uses saved entries.', 'terra-firma' ), __( 'Poll results', 'terra-firma' ) );
+		TF_WPF::field( 'text', 'tf_poll_fields', $form_data, __( 'Show results for field ids (comma separated)', 'terra-firma' ), array( 'placeholder' => '3, 5' ) );
 		TF_WPF::field( 'text', 'tf_keep_days', $form_data, __( 'Delete this form’s entries after (days)', 'terra-firma' ), array( 'tooltip' => __( 'Blank uses the site-wide setting in Terra Firma. 0 keeps them for ever.', 'terra-firma' ) ) );
 	}
 
@@ -111,7 +114,7 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only filters.
 		return array(
 			'form'   => isset( $_GET['form'] ) ? absint( $_GET['form'] ) : 0,
-			'status' => isset( $_GET['status'] ) && 'trash' === $_GET['status'] ? 'trash' : 'active',
+			'status' => isset( $_GET['status'] ) && in_array( $_GET['status'], array( 'trash', 'partial' ), true ) ? sanitize_key( $_GET['status'] ) : 'active',
 			's'      => isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '',
 			'from'   => isset( $_GET['from'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', wp_unslash( $_GET['from'] ) ) ? sanitize_text_field( wp_unslash( $_GET['from'] ) ) : '',
 			'to'     => isset( $_GET['to'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', wp_unslash( $_GET['to'] ) ) ? sanitize_text_field( wp_unslash( $_GET['to'] ) ) : '',
@@ -201,6 +204,7 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 		$rows     = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t} WHERE {$where} ORDER BY created DESC, id DESC LIMIT %d OFFSET %d", array_merge( $vals, array( $per, ( $f['paged'] - 1 ) * $per ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB
 		$trash    = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t} WHERE form_id = %d AND status = 'trash'", $f['form'] ) ); // phpcs:ignore WordPress.DB
 		$active   = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t} WHERE form_id = %d AND status = 'active'", $f['form'] ) ); // phpcs:ignore WordPress.DB
+		$partial  = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t} WHERE form_id = %d AND status = 'partial'", $f['form'] ) ); // phpcs:ignore WordPress.DB
 		$labels   = TF_WPF::field_labels( TF_WPF::form_data( $f['form'] ) );
 		$cols     = array_slice( $labels, 0, max( 1, min( 6, (int) $this->get( 'columns', 3 ) ) ), true );
 		$base     = array( 'form' => $f['form'] );
@@ -234,6 +238,9 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 		</form>
 		<ul class="subsubsub" style="float:none;margin:0 0 8px">
 			<li><a href="<?php echo esc_url( self::url( $base ) ); ?>" class="<?php echo 'active' === $f['status'] ? 'current' : ''; ?>"><?php esc_html_e( 'Entries', 'terra-firma' ); ?> <span class="count">(<?php echo (int) $active; ?>)</span></a> |</li>
+			<?php if ( $partial || 'partial' === $f['status'] ) : ?>
+				<li><a href="<?php echo esc_url( self::url( $base + array( 'status' => 'partial' ) ) ); ?>" class="<?php echo 'partial' === $f['status'] ? 'current' : ''; ?>"><?php esc_html_e( 'Partial (not sent)', 'terra-firma' ); ?> <span class="count">(<?php echo (int) $partial; ?>)</span></a> |</li>
+			<?php endif; ?>
 			<li><a href="<?php echo esc_url( self::url( $base + array( 'status' => 'trash' ) ) ); ?>" class="<?php echo 'trash' === $f['status'] ? 'current' : ''; ?>"><?php esc_html_e( 'Trash', 'terra-firma' ); ?> <span class="count">(<?php echo (int) $trash; ?>)</span></a></li>
 			<li> | <a href="<?php echo esc_url( self::url( $base + array( 'summary' => 1 ) ) ); ?>"><?php esc_html_e( 'Summary', 'terra-firma' ); ?></a></li>
 			<?php if ( 'trash' === $f['status'] && $trash ) : ?>
@@ -303,7 +310,7 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 
 	private function view( $id ) {
 		$row = TF_WPF::get( $id );
-		if ( ! $row || 'count' === $row['status'] ) {
+		if ( ! $row || in_array( $row['status'], array( 'count', 'draft' ), true ) ) {
 			echo '<h1>' . esc_html__( 'Entry not found', 'terra-firma' ) . '</h1>';
 			return;
 		}
@@ -319,7 +326,15 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 				<input type="hidden" name="do" value="save">
 				<input type="hidden" name="id" value="<?php echo (int) $row['id']; ?>">
 				<?php wp_nonce_field( 'tf_wpf_entry' ); ?>
-				<?php foreach ( $row['fields'] as $fid => $fv ) : ?>
+				<?php if ( 'partial' === $row['status'] ) : ?>
+					<p class="notice notice-info" style="padding:8px 12px"><?php esc_html_e( 'This person started the form but didn’t send it. These are the answers they had typed.', 'terra-firma' ); ?></p>
+				<?php endif; ?>
+				<?php
+				foreach ( $row['fields'] as $fid => $fv ) :
+					if ( '_' === substr( (string) $fid, 0, 1 ) || ! is_array( $fv ) || ! isset( $fv['value'] ) ) {
+						continue;
+					}
+					?>
 					<p style="margin:0 0 14px">
 						<label style="display:block;font-weight:600;margin-bottom:4px" for="tfwf-<?php echo esc_attr( $fid ); ?>"><?php echo esc_html( $fv['name'] ? $fv['name'] : '#' . $fid ); ?></label>
 						<?php if ( ! empty( $fv['file'] ) ) : ?>
@@ -372,7 +387,7 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 				if ( $row && 'count' !== $row['status'] ) {
 					$in = isset( $_POST['tf_fields'] ) && is_array( $_POST['tf_fields'] ) ? wp_unslash( $_POST['tf_fields'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 					foreach ( $row['fields'] as $fid => $fv ) {
-						if ( isset( $in[ $fid ] ) && empty( $fv['file'] ) ) {
+						if ( isset( $in[ $fid ] ) && empty( $fv['file'] ) && '_' !== substr( (string) $fid, 0, 1 ) ) {
 							$row['fields'][ $fid ]['value'] = sanitize_textarea_field( (string) $in[ $fid ] );
 						}
 					}
@@ -528,6 +543,22 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 		return '<span class="tf-form-math">' . esc_html( $a['prefix'] . number_format_i18n( (float) $n, max( 0, min( 6, (int) $a['decimals'] ) ) ) . $a['suffix'] ) . '</span>';
 	}
 
+	/** Results after the confirmation message, for the fields the form chose. */
+	public function poll_results( $message, $form_data, $fields = array(), $entry_id = 0 ) {
+		$ids = array_filter( array_map( 'absint', explode( ',', (string) TF_WPF::setting( $form_data, 'tf_poll_fields', '' ) ) ) );
+		if ( ! $ids ) {
+			return $message;
+		}
+		$answers = self::answers( (int) ( $form_data['id'] ?? 0 ) );
+		$out     = '';
+		foreach ( $ids as $id ) {
+			$label = wp_strip_all_tags( (string) ( $form_data['fields'][ $id ]['label'] ?? '' ) );
+			$out  .= self::chart_html( $answers, (string) $id, $label );
+		}
+		/* translators: %s: number of entries */
+		return $message . '<div class="tf-wpf-poll" style="margin-top:1em">' . $out . '<p style="font-size:.85em;opacity:.7">' . esc_html( sprintf( _n( '%s response so far', '%s responses so far', count( $answers ), 'terra-firma' ), number_format_i18n( count( $answers ) ) ) ) . '</p></div>';
+	}
+
 	/** Bars for one field's answers, or entries per day. */
 	public static function chart_html( $answers, $field_id, $title = '', $color = '#2b44c4', $days = 30 ) {
 		$html = '<figure class="tf-form-chart" style="margin:1em 0">' . ( '' !== $title ? '<figcaption style="font-weight:600;margin-bottom:.5em">' . esc_html( $title ) . '</figcaption>' : '' );
@@ -609,7 +640,7 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 		}
 		check_admin_referer( 'tf_wpf_pdf' );
 		$row = TF_WPF::get( isset( $_GET['entry'] ) ? absint( $_GET['entry'] ) : 0 );
-		if ( ! $row || 'count' === $row['status'] ) {
+		if ( ! $row || in_array( $row['status'], array( 'count', 'draft' ), true ) ) {
 			wp_die( esc_html__( 'Entry not found.', 'terra-firma' ) );
 		}
 		$forms = TF_WPF::forms();
@@ -671,7 +702,7 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 		// Columns: the form's fields now, plus any that only old entries have.
 		foreach ( $rows as $r ) {
 			foreach ( (array) json_decode( (string) $r['fields'], true ) as $fid => $fv ) {
-				if ( ! isset( $labels[ $fid ] ) ) {
+				if ( ! isset( $labels[ $fid ] ) && '_' !== substr( (string) $fid, 0, 1 ) ) {
 					$labels[ $fid ] = $fv['name'] ?? '#' . $fid;
 				}
 			}

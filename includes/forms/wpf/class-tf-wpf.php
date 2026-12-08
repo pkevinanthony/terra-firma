@@ -226,8 +226,8 @@ class TF_WPF {
 		$y   += 8;
 		$pdf->line( $m, $y, $m + $w, $y, 0.6, '#dddddd' );
 		$y += 22;
-		foreach ( (array) $fields as $f ) {
-			if ( ! is_array( $f ) || in_array( $f['type'] ?? '', array( 'tf-html', 'html', 'divider', 'pagebreak', 'content' ), true ) ) {
+		foreach ( (array) $fields as $k => $f ) {
+			if ( '_' === substr( (string) $k, 0, 1 ) || ! is_array( $f ) || ! isset( $f['name'] ) || in_array( $f['type'] ?? '', array( 'tf-html', 'html', 'divider', 'pagebreak', 'content' ), true ) ) {
 				continue;
 			}
 			$v     = trim( (string) ( $f['value'] ?? '' ) );

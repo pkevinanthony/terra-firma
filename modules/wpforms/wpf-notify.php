@@ -37,6 +37,8 @@ class TF_Mod_Wpf_Notify extends TF_WPF_Module {
 	protected function hooks() {
 		TF_WPF::section( 'tf_notify', __( 'Extra notifications', 'terra-firma' ), array( $this, 'builder' ) );
 		TF_WPF::section( 'tf_webhooks', __( 'Webhooks', 'terra-firma' ), array( $this, 'builder_hooks' ) );
+		TF_WPF::section( 'tf_slack', __( 'Slack', 'terra-firma' ), array( $this, 'builder_slack' ) );
+		add_action( 'wpforms_process_complete', array( $this, 'slack' ), 41, 4 );
 		add_action( 'wpforms_process_complete', array( $this, 'send' ), 30, 4 );
 		add_action( 'tf_wpf_send', array( $this, 'send_later' ), 10, 3 );
 		add_action( 'wpforms_process_complete', array( $this, 'webhooks' ), 40, 4 );
@@ -359,6 +361,55 @@ class TF_Mod_Wpf_Notify extends TF_WPF_Module {
 				)
 			);
 		}
+	}
+
+
+	/* ------------------------------------------------------------------ */
+	/* Slack                                                               */
+	/* ------------------------------------------------------------------ */
+
+	public function builder_slack( $form_data ) {
+		TF_WPF::note( __( 'Posts each entry to a Slack channel. In Slack, add the “Incoming Webhooks” app to the channel and paste its address here (it starts with https://hooks.slack.com/).', 'terra-firma' ) );
+		TF_WPF::field( 'toggle', 'tf_slack_on', $form_data, __( 'Post entries to Slack', 'terra-firma' ) );
+		TF_WPF::field( 'text', 'tf_slack_url', $form_data, __( 'Slack webhook address', 'terra-firma' ), array( 'placeholder' => 'https://hooks.slack.com/services/…' ) );
+		TF_WPF::field( 'textarea', 'tf_slack_msg', $form_data, __( 'Message', 'terra-firma' ), array( 'default' => "*New entry: {form_name}*\n{all_fields}", 'rows' => 4 ) );
+		TF_WPF::field( 'text', 'tf_slack_if', $form_data, __( 'Only when', 'terra-firma' ), array( 'placeholder' => '{3} = "Yes"' ) );
+	}
+
+	/** The Slack message for an entry: smart tags, with {all_fields} as "*Label:* value" lines. */
+	public static function slack_text( $template, $form_data, $fields ) {
+		$lines = array();
+		foreach ( (array) $fields as $f ) {
+			$v = trim( (string) ( $f['value'] ?? '' ) );
+			if ( '' !== $v ) {
+				$lines[] = '*' . ( $f['name'] ?? '' ) . ':* ' . str_replace( "\n", ', ', $v );
+			}
+		}
+		$text = str_replace( '{all_fields}', implode( "\n", $lines ), (string) $template );
+		if ( function_exists( 'wpforms_process_smart_tags' ) ) {
+			$text = wpforms_process_smart_tags( $text, $form_data, $fields, '', 'notification' );
+		}
+		// Slack's own markup: escape &, < and > so answers can't add links or mentions.
+		return str_replace( array( '&', '<', '>' ), array( '&amp;', '&lt;', '&gt;' ), wp_strip_all_tags( html_entity_decode( $text, ENT_QUOTES ) ) );
+	}
+
+	public function slack( $fields, $entry, $form_data, $entry_id ) {
+		if ( ! TF_WPF::setting( $form_data, 'tf_slack_on', '' ) || ! TF_WPF::passes( TF_WPF::setting( $form_data, 'tf_slack_if', '' ), $fields ) ) {
+			return;
+		}
+		$url = trim( (string) TF_WPF::setting( $form_data, 'tf_slack_url', '' ) );
+		if ( ! preg_match( '#^https://hooks\.slack\.com/#', $url ) ) {
+			return;
+		}
+		wp_safe_remote_post(
+			esc_url_raw( $url ),
+			array(
+				'body'     => wp_json_encode( array( 'text' => self::slack_text( TF_WPF::setting( $form_data, 'tf_slack_msg', "*New entry: {form_name}*\n{all_fields}" ), $form_data, $fields ) ) ),
+				'headers'  => array( 'Content-Type' => 'application/json' ),
+				'timeout'  => 8,
+				'blocking' => false,
+			)
+		);
 	}
 
 }

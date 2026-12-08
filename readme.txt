@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.35.1
+Stable tag: 0.36.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,12 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.36.0 =
+* New: WPForms Posts & Accounts — turn entries into posts or pages waiting for review, and create WordPress accounts from a form (only roles that can't edit the site).
+* New: WPForms Save & Resume — a "Save and finish later" button with a private link back, and (opt-in, with a notice) keeping answers from forms that weren't sent, under Saved Entries → Partial.
+* WPForms Notifications: post entries to a Slack channel.
+* WPForms Saved Entries: show poll results after someone sends the form.
 
 = 0.35.1 =
 * The WPForms modules now have their own WPForms section on the Modules screen, after Gravity Forms.
