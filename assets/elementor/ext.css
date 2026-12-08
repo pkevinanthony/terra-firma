@@ -1,0 +1,64 @@
+/* Terra Firma Elementor extensions. */
+/* Entrance: content is only hidden once the script has started and only below the fold. */
+.tf-x-pre{opacity:0;transition:opacity var(--tf-x-ms,700ms) ease var(--tf-x-delay,0ms),translate var(--tf-x-ms,700ms) cubic-bezier(.2,.7,.2,1) var(--tf-x-delay,0ms),scale var(--tf-x-ms,700ms) cubic-bezier(.2,.7,.2,1) var(--tf-x-delay,0ms),filter var(--tf-x-ms,700ms) ease var(--tf-x-delay,0ms),rotate var(--tf-x-ms,700ms) ease var(--tf-x-delay,0ms)}
+.tf-x-pre[data-tf-x-enter=up]{translate:0 40px}.tf-x-pre[data-tf-x-enter=down]{translate:0 -40px}
+.tf-x-pre[data-tf-x-enter=left]{translate:60px 0}.tf-x-pre[data-tf-x-enter=right]{translate:-60px 0}
+.tf-x-pre[data-tf-x-enter=zoom]{scale:.88}.tf-x-pre[data-tf-x-enter=blur]{filter:blur(12px)}
+.tf-x-pre[data-tf-x-enter=flip]{transform:perspective(900px) rotateX(35deg);transform-origin:50% 100%}
+.tf-x-pre.tf-x-in{opacity:1;translate:none;scale:none;filter:none;transform:none}
+/* Looping */
+.tf-x-loop-float{animation:tf-x-float 4s ease-in-out infinite}.tf-x-loop-pulse{animation:tf-x-pulse 2.4s ease-in-out infinite}
+.tf-x-loop-sway{animation:tf-x-sway 5s ease-in-out infinite;transform-origin:50% 0}.tf-x-loop-spin{animation:tf-x-spin 18s linear infinite}
+@keyframes tf-x-float{50%{translate:0 -12px}}@keyframes tf-x-pulse{50%{scale:1.05}}@keyframes tf-x-sway{25%{rotate:2deg}75%{rotate:-2deg}}@keyframes tf-x-spin{to{rotate:360deg}}
+/* Hover */
+.tf-x-hover-lift,.tf-x-hover-grow,.tf-x-hover-shrink,.tf-x-hover-glow{transition:translate .3s,scale .3s,box-shadow .3s}
+.tf-x-hover-lift:hover{translate:0 -6px;box-shadow:0 22px 40px -20px rgba(0,0,0,.35)}
+.tf-x-hover-grow:hover{scale:1.04}.tf-x-hover-shrink:hover{scale:.97}
+.tf-x-hover-glow:hover{box-shadow:0 0 0 1px var(--tf-x-glow,#5b7f6a),0 0 32px -4px var(--tf-x-glow,#5b7f6a)}
+.tf-x-hover-tilt{transform:perspective(900px) rotateX(var(--tf-rx,0deg)) rotateY(var(--tf-ry,0deg));transition:transform .2s ease-out;will-change:transform}
+.tf-x-hover-shine{position:relative;overflow:hidden}
+.tf-x-hover-shine::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);pointer-events:none;transition:left .7s}
+.tf-x-hover-shine:hover::after{left:130%}
+/* Parallax & particles layers */
+.tf-x-layered{position:relative;isolation:isolate}
+.tf-x-plx{position:absolute;left:0;right:0;z-index:-1;background-size:cover;background-position:center;background-repeat:no-repeat;will-change:transform;pointer-events:none}
+.tf-x-ptc{position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+/* Glass */
+.tf-x-glass-on{-webkit-backdrop-filter:blur(var(--tf-x-blur,14px)) saturate(1.6);backdrop-filter:blur(var(--tf-x-blur,14px)) saturate(1.6);background-color:var(--tf-x-tint,rgba(255,255,255,.18))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,calc(.5 * var(--tf-x-edge,0))),inset 0 0 0 1px rgba(255,255,255,calc(.25 * var(--tf-x-edge,0)))}
+/* Masks */
+[class*=tf-x-mask-] img,[class*=tf-x-mask-] video{-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
+.tf-x-mask-circle img,.tf-x-mask-circle video{border-radius:50%;aspect-ratio:1/1;object-fit:cover}
+.tf-x-mask-blob img,.tf-x-mask-blob video{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M44.7-58.6C57.6-48 67-31.8 70.7-14.3 74.4 3.2 72.4 22 63.5 37.3 54.6 52.5 38.9 64.2 20.9 70.8 2.9 77.4-17.4 78.9-35.6 71.6-53.8 64.4-69.9 48.4-76.2 29.4-82.5 10.3-79 -11.8-69 -29.3-59 -46.8-42.6-59.7-25.6-68.7-8.6-77.7 9-82.8 23.9-77.6 38.8-72.4 31.8-69.2 44.7-58.6Z' transform='translate(100 100)'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M44.7-58.6C57.6-48 67-31.8 70.7-14.3 74.4 3.2 72.4 22 63.5 37.3 54.6 52.5 38.9 64.2 20.9 70.8 2.9 77.4-17.4 78.9-35.6 71.6-53.8 64.4-69.9 48.4-76.2 29.4-82.5 10.3-79 -11.8-69 -29.3-59 -46.8-42.6-59.7-25.6-68.7-8.6-77.7 9-82.8 23.9-77.6 38.8-72.4 31.8-69.2 44.7-58.6Z' transform='translate(100 100)'/%3E%3C/svg%3E")}
+.tf-x-mask-hexagon img,.tf-x-mask-hexagon video{clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%)}
+.tf-x-mask-arch img,.tf-x-mask-arch video{border-radius:999px 999px 0 0}
+.tf-x-mask-diamond img,.tf-x-mask-diamond video{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.tf-x-mask-triangle img,.tf-x-mask-triangle video{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.tf-x-mask-wave img,.tf-x-mask-wave video{-webkit-mask-image:radial-gradient(14px at 50% calc(100% - 14px),#000 99%,#0000 101%) calc(50% - 20px) 0/40px 100%,radial-gradient(14px at 50% calc(100% + 0px),#0000 99%,#000 101%) 50% calc(100% - 14px)/40px 100% repeat-x;mask-image:radial-gradient(14px at 50% calc(100% - 14px),#000 99%,#0000 101%) calc(50% - 20px) 0/40px 100%,radial-gradient(14px at 50% calc(100% + 0px),#0000 99%,#000 101%) 50% calc(100% - 14px)/40px 100% repeat-x;-webkit-mask-size:auto;mask-size:auto;-webkit-mask-repeat:repeat-x;mask-repeat:repeat-x}
+/* Vertical text */
+.tf-x-vt-down .elementor-widget-container,.tf-x-vt-down>*:not(.elementor-element-overlay){writing-mode:vertical-rl}
+.tf-x-vt-up .elementor-widget-container,.tf-x-vt-up>*:not(.elementor-element-overlay){writing-mode:vertical-rl;transform:rotate(180deg)}
+.tf-x-vt-upright .elementor-widget-container,.tf-x-vt-upright>*:not(.elementor-element-overlay){writing-mode:vertical-rl;text-orientation:upright;letter-spacing:.05em}
+/* Tooltip */
+.tf-x-tipbox{position:fixed;z-index:99999;max-width:260px;padding:7px 11px;border-radius:7px;background:#1f2a24;color:#fff;font-size:13px;line-height:1.45;box-shadow:0 8px 20px -8px rgba(0,0,0,.4);pointer-events:none;opacity:0;transition:opacity .15s}
+.tf-x-tipbox.is-on{opacity:1}
+/* Container slider */
+.tf-x-slider{position:relative;--tf-xs-pv:1;--tf-xs-gap:var(--gap,20px)}
+.tf-x-slider .tf-xs-track{display:flex!important;flex-wrap:nowrap!important;flex-direction:row!important;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;gap:var(--tf-xs-gap)}
+.tf-x-slider .tf-xs-track::-webkit-scrollbar{display:none}
+.tf-x-slider .tf-xs-track>.elementor-element{flex:0 0 calc((100% - (var(--tf-xs-pv) - 1) * var(--tf-xs-gap)) / var(--tf-xs-pv))!important;max-width:none!important;scroll-snap-align:start}
+.tf-xs-btn{position:absolute;top:50%;z-index:3;width:42px;height:42px;margin-top:-21px;border:0;border-radius:50%;background:#fff;color:#23302a;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.tf-xs-btn svg{width:20px;height:20px;fill:currentColor}.tf-xs-prev{left:10px}.tf-xs-next{right:10px}
+.tf-xs-btn:disabled{opacity:.35;cursor:default}
+.tf-xs-btn:focus-visible,.tf-xs-dots button:focus-visible,.tf-xs-pause:focus-visible{outline:2px solid #2f4b3c;outline-offset:2px}
+.tf-xs-dots{display:flex;justify-content:center;gap:8px;margin-top:14px}
+.tf-xs-dots button{width:10px;height:10px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.25);cursor:pointer}
+.tf-xs-dots button[aria-current=true]{background:#2f4b3c;transform:scale(1.25)}
+.tf-xs-pause{position:absolute;bottom:10px;right:10px;z-index:3;width:32px;height:32px;border:0;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.tf-xs-pause svg{width:14px;height:14px;fill:currentColor}.tf-xs-pause .i-play{display:none}.tf-xs-pause.is-paused .i-play{display:block}.tf-xs-pause.is-paused .i-pause{display:none}
+/* Cursor */
+.tf-x-cur-dot,.tf-x-cur-ring{position:fixed;top:0;left:0;z-index:100000;pointer-events:none;border-radius:50%;opacity:0;transition:opacity .2s}
+.tf-x-cur-dot{width:8px;height:8px;margin:-4px 0 0 -4px}.tf-x-cur-ring{width:36px;height:36px;margin:-18px 0 0 -18px;border:2px solid;transition:opacity .2s,width .2s,height .2s,margin .2s}
+.tf-x-cur-ring.is-link{width:56px;height:56px;margin:-28px 0 0 -28px}
+.tf-x-cur-blend{width:80px;height:80px;margin:-40px 0 0 -40px;border:0;background:#fff;mix-blend-mode:difference}
+.tf-x-cur-on{opacity:1}
+@media (prefers-reduced-motion:reduce){.tf-x-pre{transition:none}[class*=tf-x-loop-]{animation:none}.tf-x-hover-tilt{transform:none}.tf-x-hover-shine::after{display:none}}

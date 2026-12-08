@@ -2,6 +2,7 @@
 defined( 'ABSPATH' ) || exit;
 
 require_once TF_DIR . 'includes/elementor/class-tf-el.php';
+require_once TF_DIR . 'includes/elementor/class-tf-el-ext.php';
 
 class TF_Mod_Elementor_Widgets extends TF_Module {
 
@@ -13,7 +14,7 @@ class TF_Mod_Elementor_Widgets extends TF_Module {
 	}
 
 	public function description() {
-		return __( 'Adds 77 Terra Firma widgets to Elementor – info boxes, pricing tables, countdowns, accordions with FAQ schema, tabs, carousels, galleries, popups, charts, post grids, tables, event calendars, maps, menus, live search, tables of contents, protected content, WooCommerce product grids, form styling, social feeds and more – in their own “Terra Firma” group. Each widget’s styles and scripts load only on pages that use it. Also: link a whole section, a back-to-top button and a reading progress bar.', 'terra-firma' );
+		return __( 'Adds 77 Terra Firma widgets to Elementor – info boxes, pricing tables, countdowns, accordions with FAQ schema, tabs, carousels, galleries, popups, charts, post grids, tables, event calendars, maps, menus, live search, tables of contents, protected content, WooCommerce product grids, form styling, social feeds and more – plus extensions for every section and widget (conditional display, animations, parallax, particles, glass, tooltips, dynamic tags) and a site header and footer builder – in their own “Terra Firma” group. Each widget’s styles and scripts load only on pages that use it. Also: link a whole section, a back-to-top button and a reading progress bar.', 'terra-firma' );
 	}
 
 	public function fields() {
@@ -22,8 +23,21 @@ class TF_Mod_Elementor_Widgets extends TF_Module {
 			$need        = TF_El::needs_label( $w );
 			$opts[ $id ] = $need ? $w[1] . ' (' . $need . ')' : $w[1];
 		}
+		$tpls = array( '0' => __( '— The theme’s own —', 'terra-firma' ) );
+		if ( post_type_exists( 'elementor_library' ) ) {
+			foreach ( get_posts( array( 'post_type' => 'elementor_library', 'posts_per_page' => 200, 'post_status' => 'publish', 'orderby' => 'title', 'order' => 'ASC', 'no_found_rows' => true ) ) as $t ) {
+				$tpls[ (string) $t->ID ] = $t->post_title ? $t->post_title : '#' . $t->ID;
+			}
+		}
+		if ( defined( 'ELEMENTOR_PRO_VERSION' ) ) {
+			$tpls = array( '0' => __( '— Elementor Pro’s Theme Builder is active; use it instead —', 'terra-firma' ) );
+		}
 		return array(
 			array( 'key' => 'widgets', 'type' => 'multicheck', 'label' => __( 'Widgets', 'terra-firma' ), 'options' => $opts, 'default' => array_keys( $opts ), 'description' => __( 'Switched-off widgets disappear from the Elementor panel. Pages that already use one show nothing in its place until it’s switched back on.', 'terra-firma' ) ),
+			array( 'key' => 'extensions', 'type' => 'multicheck', 'label' => __( 'Extensions', 'terra-firma' ), 'options' => TF_El_Ext::all(), 'default' => array_keys( TF_El_Ext::all() ), 'description' => __( 'Settings added to Elementor’s own sections, containers and widgets (Advanced tab). Switch off any you don’t use to keep the editor tidy.', 'terra-firma' ) ),
+			array( 'key' => 'header_tpl', 'type' => 'select', 'label' => __( 'Site header', 'terra-firma' ), 'options' => $tpls, 'default' => '0', 'description' => __( 'Design a header as an Elementor template (Templates › Saved Templates), then pick it here to use it on every page. Works with themes made for Elementor, such as Hello, Astra, GeneratePress, OceanWP and Kadence.', 'terra-firma' ) ),
+			array( 'key' => 'footer_tpl', 'type' => 'select', 'label' => __( 'Site footer', 'terra-firma' ), 'options' => $tpls, 'default' => '0' ),
+			array( 'key' => 'hf_exclude', 'type' => 'text', 'label' => __( 'Keep the theme’s own header and footer on these pages (IDs, comma separated)', 'terra-firma' ), 'default' => '' ),
 			array( 'key' => 'wrapper_link', 'type' => 'checkbox', 'label' => __( 'Let sections, containers and columns be links (Advanced › Link)', 'terra-firma' ), 'default' => true ),
 			array( 'key' => 'scroll_top', 'type' => 'checkbox', 'label' => __( 'Show a back-to-top button', 'terra-firma' ), 'default' => false ),
 			array( 'key' => 'scroll_top_side', 'type' => 'select', 'label' => __( 'Back-to-top button side', 'terra-firma' ), 'options' => array( 'right' => __( 'Right', 'terra-firma' ), 'left' => __( 'Left', 'terra-firma' ) ), 'default' => 'right' ),

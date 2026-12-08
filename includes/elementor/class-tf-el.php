@@ -154,6 +154,8 @@ class TF_El {
 		if ( $module->get( 'wrapper_link', true ) ) {
 			self::wrapper_link_hooks();
 		}
+		require_once __DIR__ . '/class-tf-el-ext.php';
+		TF_El_Ext::boot( $module );
 	}
 
 	/** Cookie value that unlocks one Protected Content widget (changes when its password does). */

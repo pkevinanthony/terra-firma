@@ -103,6 +103,15 @@ Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Modu
 
 == Changelog ==
 
+= 0.49.0 =
+* Elementor extensions: new settings on Elementor's own sections, containers and widgets (Advanced tab). Each can be switched off in the module's settings.
+* Conditional display: show or hide anything by sign-in, role, dates, days, hours, an address parameter or device. Checked on the server, so hidden content is never sent.
+* Motion: entrance animations, looping float/pulse/sway/spin, moves while scrolling, and hover effects (lift, grow, 3D tilt, glow, shine). All of it stops for visitors who ask for less motion.
+* Parallax and particle backgrounds, frosted glass, image masks, vertical text, tooltips on any widget, custom cursors and a container slider.
+* Custom JavaScript per page (only runs when an administrator saved the page).
+* Dynamic tags: post title, excerpt, date, author, categories, custom fields, site name, today's date, the visitor's name, address parameters, post links, featured image and product price.
+* Site header and footer from an Elementor template, for themes made for Elementor (Hello, Astra, GeneratePress, OceanWP, Kadence…), without Elementor Pro.
+
 = 0.48.1 =
 * Form Styler no longer shows script errors from the form plugin inside the Elementor editor.
 
