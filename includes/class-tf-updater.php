@@ -118,7 +118,9 @@ class TF_Updater {
 		if ( ! is_object( $transient ) || empty( $transient->checked ) || ! self::active() ) {
 			return $transient;
 		}
-		$rel = self::release();
+		// Dashboard › Updates › "Check again" should really check again, not reuse a 12-hour-old answer.
+		$force = is_admin() && ! empty( $_GET['force-check'] ) && current_user_can( 'update_plugins' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$rel   = self::release( $force );
 		if ( ! $rel ) {
 			return $transient;
 		}
