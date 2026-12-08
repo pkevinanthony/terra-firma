@@ -265,21 +265,30 @@ class TF_Mod_Store_Cost_Of_Goods extends TF_Store_Module {
 			'cost'    => 0.0,
 			'missing' => 0,
 		);
-		$orders = wc_get_orders(
-			array(
-				'limit'        => 1000,
-				'status'       => wc_get_is_paid_statuses(),
-				'date_created' => '>' . ( time() - $days * DAY_IN_SECONDS ),
-				'type'         => 'shop_order',
-			)
-		);
-		foreach ( $orders as $order ) {
-			list( $rev, $cost, $missing ) = $this->order_figures( $order );
-			++$out['orders'];
-			$out['revenue'] += $rev;
-			$out['cost']    += $cost;
-			$out['missing'] += $missing;
-		}
+		// Every paid order in the period, 250 at a time (the result is cached for 10 minutes).
+		$page = 1;
+		do {
+			$orders = wc_get_orders(
+				array(
+					'limit'        => 250,
+					'page'         => $page,
+					'paginate'     => false,
+					'orderby'      => 'ID',
+					'order'        => 'ASC',
+					'status'       => wc_get_is_paid_statuses(),
+					'date_created' => '>' . ( time() - $days * DAY_IN_SECONDS ),
+					'type'         => 'shop_order',
+				)
+			);
+			foreach ( $orders as $order ) {
+				list( $rev, $cost, $missing ) = $this->order_figures( $order );
+				++$out['orders'];
+				$out['revenue'] += $rev;
+				$out['cost']    += $cost;
+				$out['missing'] += $missing;
+			}
+			++$page;
+		} while ( count( $orders ) === 250 );
 		set_transient( $key, $out, 10 * MINUTE_IN_SECONDS );
 		return $out;
 	}

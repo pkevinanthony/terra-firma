@@ -67,7 +67,7 @@ class TF_Mod_Forms_Commerce extends TF_Forms_Module {
 				'type'        => 'textarea',
 				'types'       => array_merge( $choice_types, $product_types ),
 				'placeholder' => "20\nor per choice:\nMorning = 12\nAfternoon = 8",
-				'help'        => __( 'A single number limits the product (or each choice). Lines “Choice = number” set each choice. Counted from entries that aren’t trashed or spam.', 'terra-firma' ),
+				'help'        => __( 'A single number limits the product (or each choice). Lines “Choice = number” set each choice. Counted from entries that aren’t trashed or spam; on forms that take payment, only paid entries count (pending ones hold stock for an hour).', 'terra-firma' ),
 			)
 		);
 		TF_GF::field_setting( 'tfStockShow', array( 'label' => __( 'Show how many are left', 'terra-firma' ), 'type' => 'checkbox', 'types' => array_merge( $choice_types, $product_types ) ) );
@@ -301,8 +301,11 @@ class TF_Mod_Forms_Commerce extends TF_Forms_Module {
 		$table = GFFormsModel::get_entry_table_name();
 		$rows  = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$wpdb->prepare(
-				"SELECT m.entry_id, m.meta_key, m.meta_value FROM {$meta} m INNER JOIN {$table} e ON e.id = m.entry_id WHERE e.form_id = %d AND e.status = 'active' AND ( m.meta_key = %s OR m.meta_key LIKE %s )", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				// Entries without a payment always count. Paid ones count. Pending ones count for an hour (the visitor
+				// may still be paying), then stop holding stock. Failed, cancelled, refunded or voided ones never count.
+				"SELECT m.entry_id, m.meta_key, m.meta_value FROM {$meta} m INNER JOIN {$table} e ON e.id = m.entry_id WHERE e.form_id = %d AND e.status = 'active' AND ( e.payment_status IS NULL OR e.payment_status = '' OR e.payment_status IN ('Paid','Active','Authorized','Approved','Completed') OR ( e.payment_status IN ('Pending','Processing') AND e.date_created > %s ) ) AND ( m.meta_key = %s OR m.meta_key LIKE %s )", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$form['id'],
+				gmdate( 'Y-m-d H:i:s', time() - (int) apply_filters( 'tf_gf_stock_pending_hold', HOUR_IN_SECONDS ) ),
 				(string) $field->id,
 				$wpdb->esc_like( $field->id . '.' ) . '%'
 			),
