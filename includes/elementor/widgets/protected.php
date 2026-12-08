@@ -33,7 +33,7 @@ class TF_El_Protected extends TF_El_Widget {
 		foreach ( self::content_source_fields() as $f ) {
 			$name = $f['name'];
 			unset( $f['name'] );
-			if ( 'text' === $name ) {
+			if ( 'content' === $name ) {
 				$f['default'] = __( 'Only people who are allowed in see this. Replace it with your own content, or pick a saved template.', 'terra-firma' );
 			}
 			$this->add_control( $name, $f );
@@ -79,7 +79,7 @@ class TF_El_Protected extends TF_El_Widget {
 		}
 		$edit = \Elementor\Plugin::$instance->editor->is_edit_mode();
 		if ( ( $edit && self::on( $s, 'preview' ) ) || ( ! $edit && $this->allowed( $s ) ) ) {
-			echo '<div class="tf-prot-content">' . self::panel_content( $s['source'], $s['text'], $s['template'] ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+			echo '<div class="tf-prot-content">' . self::panel_content( $s['source'], $s['content'], $s['template'] ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 			return;
 		}
 		if ( self::on( $s, 'hide_locked' ) && ! $edit ) {

@@ -103,6 +103,9 @@ Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Modu
 
 == Changelog ==
 
+= 0.47.3 =
+* Fixed: Protected Content showed an empty box instead of the text typed into it.
+
 = 0.47.2 =
 * Fixed: some sliders in the new widgets (map height, code size, menu spacing and others) wrote a broken default into the page's CSS and logged PHP warnings.
 * Nav Menu and Mega Menu alignment now lines up the menu items.
