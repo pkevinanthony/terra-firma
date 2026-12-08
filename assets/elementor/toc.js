@@ -16,7 +16,7 @@
 		var c = JSON.parse(el.getAttribute('data-tf-toc') || '{}'), body = el.querySelector('.tf-toc-body'), btn = el.querySelector('.tf-toc-toggle');
 		var root = scopeFor(el, c.scope), used = {}, sel = (c.levels || ['h2', 'h3']).join(',');
 		var hs = Array.prototype.filter.call(root.querySelectorAll(sel), function (h) {
-			if (el.contains(h) || h.closest('header,footer,nav,[data-elementor-type="header"],[data-elementor-type="footer"],.tf-toc,[aria-hidden="true"]')) { return false; }
+			if (el.contains(h) || h.closest('header,footer,nav,[data-elementor-type="header"],[data-elementor-type="footer"],.tf-toc,.tf-cal,.tf-prot-locked,.tf-login,.tf-search,.tf-ps,[aria-hidden="true"]')) { return false; }
 			if (c.exclude) { try { if (h.matches(c.exclude) || h.closest(c.exclude)) { return false; } } catch (e) {} }
 			return h.textContent.trim() !== '' && h.offsetParent !== null;
 		});

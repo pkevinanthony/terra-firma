@@ -98,4 +98,5 @@
 	BOOT('tf-team-carousel', init);
 	BOOT('tf-logo-carousel', init);
 	BOOT('tf-flip-carousel', init);
+	BOOT('tf-post-carousel', init);
 })();

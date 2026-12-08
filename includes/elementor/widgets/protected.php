@@ -33,6 +33,9 @@ class TF_El_Protected extends TF_El_Widget {
 		foreach ( self::content_source_fields() as $f ) {
 			$name = $f['name'];
 			unset( $f['name'] );
+			if ( 'text' === $name ) {
+				$f['default'] = __( 'Only people who are allowed in see this. Replace it with your own content, or pick a saved template.', 'terra-firma' );
+			}
 			$this->add_control( $name, $f );
 		}
 		$this->end();

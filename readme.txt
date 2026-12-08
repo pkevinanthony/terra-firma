@@ -103,6 +103,11 @@ Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Modu
 
 == Changelog ==
 
+= 0.47.1 =
+* Post Carousel now starts in the Elementor editor as well as on the page.
+* Protected Content has sample text, so it shows something while editing.
+* Table of Contents skips headings that belong to other widgets, such as the calendar's month title.
+
 = 0.47.0 =
 * 23 more Elementor widgets (posts, data and menus): Post Grid, Post Block, Post Carousel, Post Timeline, Smart Post List (with category tabs), News Ticker, Content Timeline, Data Table, Advanced Table (paste CSV; sort, search and pages), Event Calendar (month grid and list; can read The Events Calendar), Map (several locations, optional click-to-load), Nav Menu, Mega Menu, One-Page Navigation, Live Search, Price Menu, Pricing Comparison, Pricing Slider, Code Block (copy button, line numbers, colors), Product Card (can read a WooCommerce product), Protected Content (password or role), Login Form and Table of Contents.
 * Protected Content is checked on the server: locked content is never sent to the browser. Password tries are limited to 10 per 15 minutes.
