@@ -38,6 +38,26 @@ class TF_Mod_Slick_Cart extends TF_Module {
 			array( 'key' => 'empty_text', 'type' => 'text', 'label' => __( 'Empty cart message', 'terra-firma' ), 'default' => __( 'Your cart is empty', 'terra-firma' ) ),
 			array( 'key' => 'empty_button_url', 'type' => 'url', 'label' => __( '“Start shopping” goes to (blank = shop page)', 'terra-firma' ), 'default' => '' ),
 
+			array( 'key' => 's_checkout', 'type' => 'section', 'label' => __( 'Checkout', 'terra-firma' ), 'description' => __( 'Take payment with a Gravity Forms form (Stripe, Square, PayPal…) instead of WooCommerce’s checkout. Products, the cart and orders stay in WooCommerce: when the payment goes through, the order is created and marked paid.', 'terra-firma' ) ),
+			array(
+				'key'     => 'checkout_mode',
+				'type'    => 'select',
+				'label'   => __( 'Checkout with', 'terra-firma' ),
+				'options' => array(
+					'woocommerce'  => __( 'WooCommerce checkout', 'terra-firma' ),
+					'gravityforms' => __( 'A Gravity Forms form', 'terra-firma' ),
+				),
+				'default' => 'woocommerce',
+			),
+			array(
+				'key'         => 'gf_form',
+				'type'        => 'select',
+				'label'       => __( 'Checkout form', 'terra-firma' ),
+				'options'     => $this->gf_forms(),
+				'default'     => '0',
+				'description' => __( 'Shown on your checkout page with an order summary. See “Setting up the checkout form” below.', 'terra-firma' ),
+			),
+
 			array( 'key' => 's_look', 'type' => 'section', 'label' => __( 'Look', 'terra-firma' ) ),
 			array( 'key' => 'accent_color', 'type' => 'color', 'label' => __( 'Button colour', 'terra-firma' ), 'default' => '#111111' ),
 			array( 'key' => 'accent_text_color', 'type' => 'color', 'label' => __( 'Button text colour', 'terra-firma' ), 'default' => '#ffffff' ),
@@ -66,6 +86,16 @@ class TF_Mod_Slick_Cart extends TF_Module {
 		return $f;
 	}
 
+	private function gf_forms() {
+		$out = array( '0' => __( '— Choose a form —', 'terra-firma' ) );
+		if ( class_exists( 'GFAPI' ) ) {
+			foreach ( (array) GFAPI::get_forms( true, false, 'title' ) as $form ) {
+				$out[ (string) $form['id'] ] = $form['title'] . ' (#' . $form['id'] . ')';
+			}
+		}
+		return $out;
+	}
+
 	private function standalone_active() {
 		$active = TF_Meta::active_plugins();
 		foreach ( array_keys( $active ) as $file ) {
@@ -86,6 +116,15 @@ class TF_Mod_Slick_Cart extends TF_Module {
 		if ( TF_Settings::is_enabled( $this->id ) ) {
 			echo '<p class="tf-muted tf-small">' . esc_html__( 'Shortcode for menus and headers: [slick_cart_button label="Cart"]', 'terra-firma' ) . '</p>';
 		}
+		echo '<details class="tf-small"><summary><strong>' . esc_html__( 'Setting up the checkout form (Gravity Forms)', 'terra-firma' ) . '</strong></summary><ol>';
+		echo '<li>' . esc_html__( 'Make a form with Name, Email and your payment field (e.g. Stripe). Add an Address field only if you need one.', 'terra-firma' ) . '</li>';
+		echo '<li>' . esc_html__( 'Add one Product field (Single product, any name) and a Total field. The price is replaced with the cart’s total when people pay, so whatever price you give it doesn’t matter, and it can’t be changed in the browser.', 'terra-firma' ) . '</li>';
+		echo '<li>' . esc_html__( 'Add a Hidden field and, under Advanced, tick “Allow field to be populated dynamically” with the parameter name billing. It is set to “yearly” when every item in the cart is a yearly license, otherwise “once”.', 'terra-firma' ) . '</li>';
+		echo '<li>' . esc_html__( 'Payment feeds: a Subscription feed (Recurring amount: Form total, every 1 year) with the condition billing is yearly, and a Products and services feed (Payment amount: Form total) with the condition billing is once.', 'terra-firma' ) . '</li>';
+		echo '<li>' . esc_html__( 'Optional: a Single line text field with the parameter name license_key lets customers renew an existing key; a renewal link with ?license_key=… fills it in.', 'terra-firma' ) . '</li>';
+		echo '<li>' . esc_html__( 'Choose the form above and set “Checkout with” to Gravity Forms. Your WooCommerce checkout page now shows the summary and this form; after paying, customers land on WooCommerce’s thank-you page with any license keys.', 'terra-firma' ) . '</li>';
+		echo '<li>' . esc_html__( 'Don’t also add this form under Licenses › Settings › Sales forms in Simple License Server: the WooCommerce order issues the keys.', 'terra-firma' ) . '</li>';
+		echo '</ol></details>';
 	}
 
 	public function init() {
@@ -118,7 +157,9 @@ class TF_Mod_Slick_Cart extends TF_Module {
 		require_once $dir . 'class-slick-product.php';
 		require_once $dir . 'elementor/class-slick-elementor.php';
 		require_once $dir . 'class-slick-cart.php';
+		require_once $dir . 'class-slick-gf-checkout.php';
 		Slick_Cart::instance();
+		Slick_GF_Checkout::init();
 		add_action( 'update_option_' . TF_OPTION, array( 'Slick_Cart_Settings', 'flush' ) );
 		add_action( 'update_option_' . TF_OPTION, array( 'Slick_Cart', 'flush_threshold' ) );
 	}

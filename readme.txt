@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.39.1
+Stable tag: 0.40.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -102,6 +102,9 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.40.0 =
+* Slick Cart: checkout with a Gravity Forms form instead of WooCommerce's checkout. Products, cart and orders stay in WooCommerce; the checkout page shows an order summary and your form, the amount charged always comes from the cart, and the WooCommerce order is created and marked paid when the payment goes through. Carts of yearly licenses can be charged as a yearly Gravity Forms subscription that renews the keys (with Simple License Server 1.7).
 
 = 0.39.1 =
 * Backups › Cloud: the Google Drive, Dropbox and FTP cards show just the name in bold, without the letter tiles.
