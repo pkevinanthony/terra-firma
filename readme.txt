@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.33.0
+Stable tag: 0.34.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,12 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.34.0 =
+* New: WPForms Logic & Dynamic Values — show or hide fields based on earlier answers, fill fields from the link, the logged-in person or a cookie, and hide fields that only carry data (field → Advanced in the builder).
+* WPForms Notifications: webhooks (JSON or form fields, optional HMAC signature, condition) under Settings → Webhooks.
+* WPForms Limits, Access & Spam: blocklist for all WPForms forms and a custom spam question per form.
+* WPForms Saved Entries: a Summary of each form's answers, and [tf_wpf_math] / [tf_wpf_chart] for totals and charts on pages (only for forms you allow).
 
 = 0.33.0 =
 * New: WPForms Saved Entries — every WPForms submission kept in WordPress (WPForms → Saved Entries) with search, dates, view, edit, trash and CSV / Excel export. A form can opt out.

@@ -14,13 +14,14 @@ class TF_Mod_Wpf_Notify extends TF_WPF_Module {
 	public $id = 'forms_wpf_notify';
 
 	const SLOTS = 3;
+	const HOOKS = 2;
 
 	public function title() {
 		return __( 'WPForms Notifications', 'terra-firma' );
 	}
 
 	public function description() {
-		return __( 'Up to three extra notifications per WPForms form — to the person who filled it in, your team, or anyone else — each with its own CC, BCC, reply-to, subject, message and condition. Also adds a condition and BCC to WPForms’ own notification.', 'terra-firma' );
+		return __( 'Up to three extra notifications per WPForms form — to the person who filled it in, your team, or anyone else — each with its own CC, BCC, reply-to, subject, message and condition. Also adds a condition and BCC to WPForms’ own notification, and webhooks that send each entry to another app (Zapier, Make, a CRM).', 'terra-firma' );
 	}
 
 	public function fields() {
@@ -30,12 +31,14 @@ class TF_Mod_Wpf_Notify extends TF_WPF_Module {
 	}
 
 	protected function card_note() {
-		return __( 'Set them up in the form builder under Settings → Extra notifications. With Branded Emails on for WPForms, they use your email design too.', 'terra-firma' );
+		return __( 'Set them up in the form builder under Settings → Extra notifications and Settings → Webhooks. With Branded Emails on for WPForms, notifications use your email design too.', 'terra-firma' );
 	}
 
 	protected function hooks() {
 		TF_WPF::section( 'tf_notify', __( 'Extra notifications', 'terra-firma' ), array( $this, 'builder' ) );
+		TF_WPF::section( 'tf_webhooks', __( 'Webhooks', 'terra-firma' ), array( $this, 'builder_hooks' ) );
 		add_action( 'wpforms_process_complete', array( $this, 'send' ), 30, 4 );
+		add_action( 'wpforms_process_complete', array( $this, 'webhooks' ), 40, 4 );
 		add_filter( 'wpforms_entry_email_process', array( $this, 'own_condition' ), 20, 5 );
 		add_filter( 'wpforms_emails_mailer_get_headers', array( $this, 'own_bcc' ), 20, 2 );
 	}
@@ -151,6 +154,101 @@ class TF_Mod_Wpf_Notify extends TF_WPF_Module {
 			add_filter( 'wp_mail_from_name', $name, 999 );
 			wp_mail( $to, $subject, $html, $heads );
 			remove_filter( 'wp_mail_from_name', $name, 999 );
+		}
+	}
+
+
+	/* ------------------------------------------------------------------ */
+	/* Webhooks                                                            */
+	/* ------------------------------------------------------------------ */
+
+	public function builder_hooks( $form_data ) {
+		TF_WPF::note( __( 'Each entry is sent to the address as JSON: the form, the time, and the answers by label and by field id. With a signing secret, the body’s HMAC-SHA256 is in the X-TF-Signature header so the other app can check it came from you. Addresses on this server or a private network are refused.', 'terra-firma' ) );
+		for ( $i = 1; $i <= self::HOOKS; $i++ ) {
+			/* translators: %d: webhook number */
+			TF_WPF::note( '', sprintf( __( 'Webhook %d', 'terra-firma' ), $i ) );
+			TF_WPF::field( 'toggle', "tf_w{$i}_on", $form_data, __( 'Send entries to this webhook', 'terra-firma' ) );
+			TF_WPF::field( 'text', "tf_w{$i}_url", $form_data, __( 'Webhook URL', 'terra-firma' ), array( 'placeholder' => 'https://hooks.zapier.com/…' ) );
+			TF_WPF::field(
+				'select',
+				"tf_w{$i}_format",
+				$form_data,
+				__( 'Send as', 'terra-firma' ),
+				array(
+					'default' => 'json',
+					'options' => array(
+						'json' => __( 'JSON', 'terra-firma' ),
+						'form' => __( 'Form fields (application/x-www-form-urlencoded)', 'terra-firma' ),
+					),
+				)
+			);
+			TF_WPF::field( 'text', "tf_w{$i}_secret", $form_data, __( 'Signing secret (optional)', 'terra-firma' ) );
+			TF_WPF::field( 'text', "tf_w{$i}_if", $form_data, __( 'Only send when', 'terra-firma' ), array( 'placeholder' => '{3} = "Yes"' ) );
+		}
+	}
+
+	/** What a webhook sends for one entry. */
+	public static function payload( $fields, $form_data ) {
+		$by_label = array();
+		$by_id    = array();
+		foreach ( (array) $fields as $id => $f ) {
+			if ( ! is_array( $f ) ) {
+				continue;
+			}
+			$label = '' !== trim( (string) ( $f['name'] ?? '' ) ) ? (string) $f['name'] : 'field_' . $id;
+			$key   = $label;
+			$n     = 2;
+			while ( isset( $by_label[ $key ] ) ) {
+				$key = $label . ' (' . $n++ . ')';
+			}
+			$by_label[ $key ]      = (string) ( $f['value'] ?? '' );
+			$by_id[ (string) $id ] = array(
+				'label' => (string) ( $f['name'] ?? '' ),
+				'type'  => (string) ( $f['type'] ?? '' ),
+				'value' => (string) ( $f['value'] ?? '' ),
+			);
+		}
+		$id = (int) ( $form_data['id'] ?? 0 );
+		return array(
+			'form_id'   => $id,
+			'form_name' => (string) ( $form_data['settings']['form_title'] ?? get_the_title( $id ) ),
+			'entry_id'  => isset( TF_WPF::$saved[ $id ] ) ? (int) TF_WPF::$saved[ $id ] : null,
+			'submitted' => gmdate( 'c' ),
+			'site'      => home_url( '/' ),
+			'answers'   => $by_label,
+			'fields'    => $by_id,
+		);
+	}
+
+	public function webhooks( $fields, $entry, $form_data, $entry_id ) {
+		for ( $i = 1; $i <= self::HOOKS; $i++ ) {
+			if ( ! TF_WPF::setting( $form_data, "tf_w{$i}_on", '' ) ) {
+				continue;
+			}
+			$url = esc_url_raw( trim( (string) TF_WPF::setting( $form_data, "tf_w{$i}_url", '' ) ), array( 'https', 'http' ) );
+			if ( ! $url || ! wp_http_validate_url( $url ) || ! TF_WPF::passes( TF_WPF::setting( $form_data, "tf_w{$i}_if", '' ), $fields ) ) {
+				continue;
+			}
+			$data   = self::payload( $fields, $form_data );
+			$json   = 'form' !== TF_WPF::setting( $form_data, "tf_w{$i}_format", 'json' );
+			$body   = $json ? wp_json_encode( $data ) : http_build_query( array_merge( array_diff_key( $data, array( 'answers' => 1, 'fields' => 1 ) ), $data['answers'] ) );
+			$heads  = array(
+				'Content-Type' => $json ? 'application/json' : 'application/x-www-form-urlencoded',
+				'User-Agent'   => 'Terra Firma/' . ( defined( 'TF_VERSION' ) ? TF_VERSION : '' ) . '; ' . home_url( '/' ),
+			);
+			$secret = (string) TF_WPF::setting( $form_data, "tf_w{$i}_secret", '' );
+			if ( '' !== $secret ) {
+				$heads['X-TF-Signature'] = 'sha256=' . hash_hmac( 'sha256', (string) $body, $secret );
+			}
+			wp_safe_remote_post(
+				$url,
+				array(
+					'body'     => $body,
+					'headers'  => $heads,
+					'timeout'  => 8,
+					'blocking' => false,
+				)
+			);
 		}
 	}
 

@@ -22,16 +22,20 @@ class TF_Mod_Wpf_Limits extends TF_WPF_Module {
 	private $wrong = array();
 
 	public function title() {
-		return __( 'WPForms Limits & Access', 'terra-firma' );
+		return __( 'WPForms Limits, Access & Spam', 'terra-firma' );
 	}
 
 	public function description() {
-		return __( 'Close a WPForms form after a number of entries (in total, per person, per IP or per email address, all time or each day, week, month or year), open and close it on set dates, and show it only to logged-in people or to people with a password.', 'terra-firma' );
+		return __( 'Close a WPForms form after a number of entries (in total, per person, per IP or per email address, all time or each day, week, month or year), open and close it on set dates, show it only to logged-in people or to people with a password, block spam words and addresses, and add your own question as a simple captcha.', 'terra-firma' );
 	}
 
 	public function fields() {
 		return array(
 			array( 'key' => 'login_link', 'type' => 'checkbox', 'label' => __( 'Add a “Log in” link under the logged-in-only message', 'terra-firma' ), 'default' => true ),
+			array( 'key' => 's_block', 'type' => 'section', 'label' => __( 'Blocklist (all WPForms forms)', 'terra-firma' ) ),
+			array( 'key' => 'block_wp', 'type' => 'checkbox', 'label' => __( 'Use WordPress’s “Disallowed comment keys” list (Settings → Discussion)', 'terra-firma' ), 'default' => true ),
+			array( 'key' => 'block_words', 'type' => 'textarea', 'rows' => 3, 'label' => __( 'Also refuse submissions containing (words, email addresses, @domains or IP addresses, one per line)', 'terra-firma' ), 'default' => '' ),
+			array( 'key' => 'block_msg', 'type' => 'text', 'label' => __( 'Message when something is blocked', 'terra-firma' ), 'default' => __( 'Sorry, we couldn’t accept this submission.', 'terra-firma' ) ),
 		);
 	}
 
@@ -44,6 +48,8 @@ class TF_Mod_Wpf_Limits extends TF_WPF_Module {
 		add_filter( 'wpforms_frontend_load', array( $this, 'can_load' ), 20, 2 );
 		add_action( 'wpforms_frontend_not_loaded', array( $this, 'not_loaded' ), 20, 2 );
 		add_action( 'wpforms_process_before', array( $this, 'check_submit' ), 5, 2 );
+		add_action( 'wpforms_process_before', array( $this, 'check_spam' ), 6, 2 );
+		add_action( 'wpforms_display_submit_before', array( $this, 'question' ), 20, 1 );
 		add_action( 'wpforms_process_complete', array( $this, 'count' ), 20, 4 );
 	}
 
@@ -95,6 +101,86 @@ class TF_Mod_Wpf_Limits extends TF_WPF_Module {
 		TF_WPF::field( 'textarea', 'tf_login_msg', $form_data, __( 'Message for people who aren’t logged in', 'terra-firma' ), array( 'default' => __( 'Please log in to use this form.', 'terra-firma' ), 'rows' => 2 ) );
 		TF_WPF::field( 'text', 'tf_password', $form_data, __( 'Password', 'terra-firma' ), array( 'tooltip' => __( 'People must type this before the form shows. Leave blank for no password.', 'terra-firma' ) ) );
 		TF_WPF::field( 'textarea', 'tf_password_msg', $form_data, __( 'Message above the password box', 'terra-firma' ), array( 'default' => __( 'This form is protected. Enter the password to continue.', 'terra-firma' ), 'rows' => 2 ) );
+
+		TF_WPF::note( __( 'A question people answer before sending, such as “What colour is the sky?”. Several accepted answers can be separated with | — case and spaces don’t matter. The blocklist for all forms is in Terra Firma’s module settings.', 'terra-firma' ), __( 'Spam question', 'terra-firma' ) );
+		TF_WPF::field( 'text', 'tf_q', $form_data, __( 'Question', 'terra-firma' ), array( 'placeholder' => __( 'What is 3 + 4?', 'terra-firma' ) ) );
+		TF_WPF::field( 'text', 'tf_a', $form_data, __( 'Accepted answers', 'terra-firma' ), array( 'placeholder' => '7|seven' ) );
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Spam                                                                */
+	/* ------------------------------------------------------------------ */
+
+	public function question( $form_data ) {
+		$q = trim( (string) TF_WPF::setting( $form_data, 'tf_q', '' ) );
+		if ( '' === $q || '' === trim( (string) TF_WPF::setting( $form_data, 'tf_a', '' ) ) ) {
+			return;
+		}
+		$id = (int) ( $form_data['id'] ?? 0 );
+		echo '<div class="wpforms-field wpforms-field-text tf-wpf-question" id="wpforms-' . (int) $id . '-field_tfq-container"><label class="wpforms-field-label" for="wpforms-' . (int) $id . '-field_tfq">' . esc_html( $q ) . ' <span class="wpforms-required-label">*</span></label><input type="text" id="wpforms-' . (int) $id . '-field_tfq" name="tf_wpf_q" class="wpforms-field-medium wpforms-field-required" required autocomplete="off"></div>';
+	}
+
+	private static function norm( $v ) {
+		return strtolower( preg_replace( '/\s+/', ' ', trim( (string) $v ) ) );
+	}
+
+	/** Every scalar the visitor sent, joined, for the blocklist. */
+	private static function posted_text( $entry ) {
+		$bits = array();
+		array_walk_recursive(
+			$entry['fields'],
+			function ( $v ) use ( &$bits ) {
+				if ( is_scalar( $v ) ) {
+					$bits[] = (string) $v;
+				}
+			}
+		);
+		return strtolower( implode( "\n", $bits ) );
+	}
+
+	private function blocked( $entry ) {
+		$list = preg_split( '/\r\n|\r|\n/', (string) $this->get( 'block_words', '' ) );
+		if ( $this->get( 'block_wp', true ) ) {
+			$list = array_merge( $list, preg_split( '/\r\n|\r|\n/', (string) get_option( 'disallowed_keys', '' ) ) );
+		}
+		$list = array_filter( array_map( 'trim', $list ) );
+		if ( ! $list ) {
+			return false;
+		}
+		$text = self::posted_text( $entry );
+		$ip   = TF_WPF::ip();
+		foreach ( $list as $w ) {
+			$w = strtolower( $w );
+			if ( $w === strtolower( $ip ) ) {
+				return true;
+			}
+			// Whole words and addresses, so "ass" doesn't block "class".
+			if ( preg_match( '/(^|[^\p{L}\p{N}])' . preg_quote( $w, '/' ) . '($|[^\p{L}\p{N}])/u', $text ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public function check_spam( $entry, $form_data ) {
+		$id = (int) ( $form_data['id'] ?? 0 );
+		if ( ! $id ) {
+			return;
+		}
+		$q = trim( (string) TF_WPF::setting( $form_data, 'tf_q', '' ) );
+		$a = trim( (string) TF_WPF::setting( $form_data, 'tf_a', '' ) );
+		if ( '' !== $q && '' !== $a ) {
+			$given = isset( $_POST['tf_wpf_q'] ) ? self::norm( sanitize_text_field( wp_unslash( $_POST['tf_wpf_q'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- WPForms checks its own token.
+			$ok    = array_map( array( __CLASS__, 'norm' ), explode( '|', $a ) );
+			if ( '' === $given || ! in_array( $given, $ok, true ) ) {
+				/* translators: %s: the question */
+				TF_WPF::block( $id, sprintf( __( 'Please answer “%s” correctly.', 'terra-firma' ), $q ) );
+				return;
+			}
+		}
+		if ( $this->blocked( $entry ) ) {
+			TF_WPF::block( $id, (string) $this->get( 'block_msg', __( 'Sorry, we couldn’t accept this submission.', 'terra-firma' ) ) );
+		}
 	}
 
 	/* ------------------------------------------------------------------ */

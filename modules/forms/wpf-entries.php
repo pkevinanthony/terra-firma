@@ -20,11 +20,12 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 	}
 
 	public function description() {
-		return __( 'Keep every WPForms submission in WordPress — the free version only emails them. Search, read, correct and export entries (CSV or Excel) under WPForms → Saved Entries.', 'terra-firma' );
+		return __( 'Keep every WPForms submission in WordPress — the free version only emails them. Search, read, correct and export entries (CSV or Excel) under WPForms → Saved Entries, see a summary of the answers, and show totals and charts on pages with [tf_wpf_math] and [tf_wpf_chart].', 'terra-firma' );
 	}
 
 	public function fields() {
 		return array(
+			array( 'key' => 'public_forms', 'type' => 'multicheck', 'label' => __( 'Forms whose totals and charts may appear on pages', 'terra-firma' ), 'options' => TF_WPF::forms(), 'default' => array(), 'description' => __( '[tf_wpf_math form="12" field="5" op="sum"] and [tf_wpf_chart form="12" field="3"] only show numbers for the forms ticked here — never individual answers.', 'terra-firma' ) ),
 			array( 'key' => 'per_page', 'type' => 'number', 'label' => __( 'Entries per page', 'terra-firma' ), 'default' => 25, 'min' => 10, 'max' => 200 ),
 			array( 'key' => 'columns', 'type' => 'number', 'label' => __( 'Answers shown as columns in the list', 'terra-firma' ), 'default' => 3, 'min' => 1, 'max' => 6 ),
 		);
@@ -39,6 +40,8 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 		add_action( 'admin_menu', array( $this, 'menu' ), 20 );
 		add_action( 'admin_post_tf_wpf_entry', array( $this, 'action' ) );
 		add_action( 'admin_post_tf_wpf_export', array( $this, 'export' ) );
+		add_shortcode( 'tf_wpf_math', array( $this, 'sc_math' ) );
+		add_shortcode( 'tf_wpf_chart', array( $this, 'sc_chart' ) );
 		if ( ! TF_WPF::is_pro() ) {
 			add_action( 'wpforms_process_complete', array( $this, 'store' ), 5, 4 );
 		}
@@ -118,6 +121,8 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 		$this->notice();
 		if ( $view ) {
 			$this->view( $view );
+		} elseif ( ! empty( $_GET['summary'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$this->summary();
 		} else {
 			$this->listing();
 		}
@@ -196,6 +201,7 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 		<ul class="subsubsub" style="float:none;margin:0 0 8px">
 			<li><a href="<?php echo esc_url( self::url( $base ) ); ?>" class="<?php echo 'active' === $f['status'] ? 'current' : ''; ?>"><?php esc_html_e( 'Entries', 'terra-firma' ); ?> <span class="count">(<?php echo (int) $active; ?>)</span></a> |</li>
 			<li><a href="<?php echo esc_url( self::url( $base + array( 'status' => 'trash' ) ) ); ?>" class="<?php echo 'trash' === $f['status'] ? 'current' : ''; ?>"><?php esc_html_e( 'Trash', 'terra-firma' ); ?> <span class="count">(<?php echo (int) $trash; ?>)</span></a></li>
+			<li> | <a href="<?php echo esc_url( self::url( $base + array( 'summary' => 1 ) ) ); ?>"><?php esc_html_e( 'Summary', 'terra-firma' ); ?></a></li>
 			<?php if ( 'trash' === $f['status'] && $trash ) : ?>
 				<li> | <a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tf_wpf_entry&do=empty&form=' . $f['form'] ), 'tf_wpf_entry' ) ); ?>" onclick="return confirm('<?php echo esc_js( __( 'Delete every entry in the trash for good?', 'terra-firma' ) ); ?>')"><?php esc_html_e( 'Empty trash', 'terra-firma' ); ?></a></li>
 			<?php endif; ?>
@@ -356,6 +362,199 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 		}
 		wp_safe_redirect( self::url( $args + array( 'tf_msg' => $msg ) ) );
 		exit;
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Summary, totals and charts                                          */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * Saved answers for a form, newest last, optionally filtered by an expression and dates.
+	 *
+	 * @return array[] Each entry's fields, plus '_created' (GMT).
+	 */
+	public static function answers( $form_id, $filter = '', $from = '', $to = '', $days = 0 ) {
+		if ( ! TF_WPF::table_exists() ) {
+			return array();
+		}
+		global $wpdb;
+		$t = TF_WPF::table();
+		$w = array( 'form_id = %d', "status = 'active'" );
+		$v = array( (int) $form_id );
+		if ( $days > 0 ) {
+			$w[] = 'created >= %s';
+			$v[] = gmdate( 'Y-m-d H:i:s', time() - (int) $days * DAY_IN_SECONDS );
+		}
+		if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $from ) ) {
+			$w[] = 'created >= %s';
+			$v[] = get_gmt_from_date( $from . ' 00:00:00' );
+		}
+		if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $to ) ) {
+			$w[] = 'created <= %s';
+			$v[] = get_gmt_from_date( $to . ' 23:59:59' );
+		}
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT created, fields FROM {$t} WHERE " . implode( ' AND ', $w ) . ' ORDER BY created ASC LIMIT 20000', $v ), ARRAY_A ); // phpcs:ignore WordPress.DB
+		$out  = array();
+		foreach ( $rows as $r ) {
+			$f = json_decode( (string) $r['fields'], true );
+			$f = is_array( $f ) ? $f : array();
+			if ( '' !== trim( (string) $filter ) && ! TF_WPF::passes( $filter, $f ) ) {
+				continue;
+			}
+			$f['_created'] = $r['created'];
+			$out[]         = $f;
+		}
+		return $out;
+	}
+
+	private static function num( $v ) {
+		$c = preg_replace( '/[^0-9.\-]/', '', str_replace( ',', '', (string) $v ) );
+		return is_numeric( $c ) ? (float) $c : null;
+	}
+
+	/** Count of each answer to a field. Checkbox answers count once per choice. */
+	public static function breakdown( $answers, $field_id ) {
+		$counts   = array();
+		$answered = 0;
+		foreach ( $answers as $a ) {
+			$v = trim( (string) ( $a[ $field_id ]['value'] ?? '' ) );
+			if ( '' === $v ) {
+				continue;
+			}
+			++$answered;
+			foreach ( array_map( 'trim', explode( "\n", $v ) ) as $one ) {
+				$counts[ $one ] = ( $counts[ $one ] ?? 0 ) + 1;
+			}
+		}
+		arsort( $counts );
+		return array( $counts, $answered );
+	}
+
+	private function public_ok( $form_id ) {
+		return in_array( (string) $form_id, array_map( 'strval', (array) $this->get( 'public_forms', array() ) ), true ) || current_user_can( TF_WPF::cap() );
+	}
+
+	public function sc_math( $atts ) {
+		$a = shortcode_atts( array( 'form' => 0, 'field' => '', 'op' => 'count', 'filter' => '', 'days' => 0, 'from' => '', 'to' => '', 'decimals' => 0, 'prefix' => '', 'suffix' => '' ), $atts, 'tf_wpf_math' );
+		$id = absint( $a['form'] );
+		if ( ! $id || ! $this->public_ok( $id ) ) {
+			return '';
+		}
+		$rows = self::answers( $id, $a['filter'], $a['from'], $a['to'], (int) $a['days'] );
+		$op   = strtolower( (string) $a['op'] );
+		$fid  = preg_replace( '/[^0-9]/', '', (string) $a['field'] );
+		if ( 'count' === $op || '' === $fid ) {
+			$n = count( $rows );
+		} else {
+			$nums = array();
+			$ans  = 0;
+			foreach ( $rows as $r ) {
+				$raw = (string) ( $r[ $fid ]['value'] ?? '' );
+				if ( '' !== trim( $raw ) ) {
+					++$ans;
+				}
+				$x = self::num( $raw );
+				if ( null !== $x ) {
+					$nums[] = $x;
+				}
+			}
+			switch ( $op ) {
+				case 'sum':
+					$n = array_sum( $nums );
+					break;
+				case 'avg':
+				case 'average':
+					$n = $nums ? array_sum( $nums ) / count( $nums ) : 0;
+					break;
+				case 'min':
+					$n = $nums ? min( $nums ) : 0;
+					break;
+				case 'max':
+					$n = $nums ? max( $nums ) : 0;
+					break;
+				case 'answered':
+					$n = $ans;
+					break;
+				default:
+					return '';
+			}
+		}
+		return '<span class="tf-form-math">' . esc_html( $a['prefix'] . number_format_i18n( (float) $n, max( 0, min( 6, (int) $a['decimals'] ) ) ) . $a['suffix'] ) . '</span>';
+	}
+
+	/** Bars for one field's answers, or entries per day. */
+	public static function chart_html( $answers, $field_id, $title = '', $color = '#2b44c4', $days = 30 ) {
+		$html = '<figure class="tf-form-chart" style="margin:1em 0">' . ( '' !== $title ? '<figcaption style="font-weight:600;margin-bottom:.5em">' . esc_html( $title ) . '</figcaption>' : '' );
+		if ( '' !== (string) $field_id ) {
+			list( $counts, $answered ) = self::breakdown( $answers, (string) $field_id );
+			if ( ! $counts ) {
+				return $html . '<p>' . esc_html__( 'No answers yet.', 'terra-firma' ) . '</p></figure>';
+			}
+			$max   = max( 1, max( $counts ) );
+			$html .= '<table style="width:100%;border-collapse:collapse"><tbody>';
+			foreach ( array_slice( $counts, 0, 25, true ) as $label => $c ) {
+				$pct   = $answered ? round( $c / $answered * 100 ) : 0;
+				$html .= '<tr><th scope="row" style="text-align:left;font-weight:400;padding:4px 10px 4px 0;width:34%">' . esc_html( (string) $label ) . '</th><td style="padding:4px 0"><span style="display:block;height:10px;border-radius:5px;background:' . esc_attr( $color ) . ';width:' . max( 2, round( $c / $max * 100 ) ) . '%"></span></td><td style="text-align:right;padding:4px 0 4px 10px;white-space:nowrap;font-variant-numeric:tabular-nums">' . esc_html( number_format_i18n( $c ) . ' · ' . $pct . '%' ) . '</td></tr>';
+			}
+			return $html . '</tbody></table></figure>';
+		}
+		$days   = max( 7, min( 365, (int) $days ) );
+		$series = array();
+		for ( $i = $days - 1; $i >= 0; $i-- ) {
+			$series[ wp_date( 'Y-m-d', time() - $i * DAY_IN_SECONDS ) ] = 0;
+		}
+		foreach ( $answers as $a ) {
+			$d = get_date_from_gmt( $a['_created'], 'Y-m-d' );
+			if ( isset( $series[ $d ] ) ) {
+				++$series[ $d ];
+			}
+		}
+		$max   = max( 1, max( $series ) );
+		$total = array_sum( $series );
+		/* translators: 1: entries 2: days */
+		$label = sprintf( __( '%1$s entries over %2$d days', 'terra-firma' ), number_format_i18n( $total ), $days );
+		$html .= '<div role="img" aria-label="' . esc_attr( $label ) . '" style="display:flex;align-items:flex-end;gap:2px;height:120px">';
+		foreach ( $series as $d => $c ) {
+			$html .= '<span title="' . esc_attr( wp_date( get_option( 'date_format' ), strtotime( $d . ' 12:00:00' ) ) . ': ' . $c ) . '" style="flex:1 1 0;min-width:2px;height:' . ( $c ? max( 3, round( $c / $max * 100 ) ) : 1 ) . '%;border-radius:2px 2px 0 0;background:' . esc_attr( $c ? $color : '#dcdfe6' ) . '"></span>';
+		}
+		$keys  = array_keys( $series );
+		$html .= '</div><div style="display:flex;justify-content:space-between;font-size:.85em;opacity:.7;margin-top:4px"><span>' . esc_html( wp_date( 'M j', strtotime( reset( $keys ) . ' 12:00:00' ) ) ) . '</span><span>' . esc_html( $label ) . '</span><span>' . esc_html( wp_date( 'M j', strtotime( end( $keys ) . ' 12:00:00' ) ) ) . '</span></div>';
+		return $html . '</figure>';
+	}
+
+	public function sc_chart( $atts ) {
+		$a  = shortcode_atts( array( 'form' => 0, 'field' => '', 'filter' => '', 'days' => 30, 'from' => '', 'to' => '', 'title' => '', 'color' => '' ), $atts, 'tf_wpf_chart' );
+		$id = absint( $a['form'] );
+		if ( ! $id || ! $this->public_ok( $id ) ) {
+			return '';
+		}
+		$fid   = preg_replace( '/[^0-9]/', '', (string) $a['field'] );
+		$days  = '' === $fid && ! $a['from'] ? max( 7, (int) $a['days'] ) : 0;
+		$color = sanitize_hex_color( $a['color'] ) ? sanitize_hex_color( $a['color'] ) : '#2b44c4';
+		return self::chart_html( self::answers( $id, $a['filter'], $a['from'], $a['to'], $days ), $fid, $a['title'], $color, (int) $a['days'] );
+	}
+
+	private function summary() {
+		$forms = TF_WPF::forms();
+		$f     = $this->filters();
+		if ( ! $f['form'] && $forms ) {
+			$f['form'] = (int) array_key_first( $forms );
+		}
+		$data    = TF_WPF::form_data( $f['form'] );
+		$answers = self::answers( $f['form'] );
+		echo '<h1>' . esc_html( sprintf( /* translators: %s: form */ __( 'Summary — %s', 'terra-firma' ), $forms[ $f['form'] ] ?? '' ) ) . '</h1>';
+		echo '<p><a href="' . esc_url( self::url( array( 'form' => $f['form'] ) ) ) . '">← ' . esc_html__( 'All entries', 'terra-firma' ) . '</a> · ' . esc_html( sprintf( /* translators: %s: count */ _n( '%s entry', '%s entries', count( $answers ), 'terra-firma' ), number_format_i18n( count( $answers ) ) ) ) . '</p>';
+		echo '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px">';
+		echo '<div style="background:#fff;border:1px solid #dcdcde;border-radius:6px;padding:14px 18px">' . self::chart_html( $answers, '', __( 'Entries, last 30 days', 'terra-firma' ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		$choice = array( 'select', 'radio', 'checkbox', 'payment-select', 'payment-multiple', 'payment-checkbox', 'rating', 'number-slider' );
+		foreach ( isset( $data['fields'] ) ? (array) $data['fields'] : array() as $fld ) {
+			if ( ! in_array( $fld['type'] ?? '', $choice, true ) ) {
+				continue;
+			}
+			echo '<div style="background:#fff;border:1px solid #dcdcde;border-radius:6px;padding:14px 18px">' . self::chart_html( $answers, (string) $fld['id'], wp_strip_all_tags( (string) ( $fld['label'] ?? '' ) ) ) . '<p class="description"><code>[tf_wpf_chart form="' . (int) $f['form'] . '" field="' . (int) $fld['id'] . '"]</code></p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+		echo '</div>';
+		echo '<p class="description" style="margin-top:16px">' . esc_html__( 'Totals on pages:', 'terra-firma' ) . ' <code>[tf_wpf_math form="' . (int) $f['form'] . '"]</code> ' . esc_html__( 'counts entries;', 'terra-firma' ) . ' <code>op="sum" field="ID"</code>, <code>avg</code>, <code>min</code>, <code>max</code> ' . esc_html__( 'work on number fields, and', 'terra-firma' ) . ' <code>filter=\'{3} = "Yes"\'</code> ' . esc_html__( 'narrows them. Tick the form under the module’s settings first.', 'terra-firma' ) . '</p>';
 	}
 
 	/* ------------------------------------------------------------------ */
