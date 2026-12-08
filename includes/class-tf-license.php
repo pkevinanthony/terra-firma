@@ -66,6 +66,7 @@ class TF_License {
 			'expires'    => null,
 			'renew_url'  => '',
 			'checked_at' => 0,
+			'on_expiry'  => 'lock', // From the license server: 'keep' (keeps working, no updates) or 'lock'.
 			'last_error' => '',
 		);
 	}
@@ -94,8 +95,26 @@ class TF_License {
 		return strtotime( $data['expires'] . ' 23:59:59 UTC' ) + ( self::is_trial( $data ) ? 0 : self::GRACE_DAYS * DAY_IN_SECONDS );
 	}
 
+	/** Does an expired (non-trial) license keep everything running, with updates paused? Set on the license server. */
+	public static function keeps_working( $data = null ) {
+		$data = $data ? $data : self::data();
+		return 'keep' === ( $data['on_expiry'] ?? 'lock' ) && ! self::is_trial( $data );
+	}
+
+	/** Past its expiry date (or reported expired by the server). */
+	public static function is_expired( $data = null ) {
+		$data = $data ? $data : self::data();
+		if ( 'expired' === $data['status'] ) {
+			return true;
+		}
+		return ! empty( $data['expires'] ) && 'lifetime' !== $data['term'] && strtotime( $data['expires'] . ' 23:59:59 UTC' ) < time();
+	}
+
 	public static function in_grace( $data = null ) {
 		$data = $data ? $data : self::data();
+		if ( self::keeps_working( $data ) ) {
+			return false; // No countdown: nothing switches off.
+		}
 		if ( empty( $data['expires'] ) || 'lifetime' === $data['term'] || self::is_trial( $data ) || ! in_array( $data['status'], array( 'valid', 'expired' ), true ) ) {
 			return false;
 		}
@@ -109,6 +128,9 @@ class TF_License {
 		$data = $data ? $data : self::data();
 		if ( '' === $data['key'] || ! in_array( $data['status'], array( 'valid', 'expired' ), true ) ) {
 			return false;
+		}
+		if ( self::keeps_working( $data ) ) {
+			return true; // Expired keys keep working; only updates stop.
 		}
 		$ends = self::grace_ends( $data );
 		if ( $ends && time() > $ends ) {
@@ -199,6 +221,8 @@ class TF_License {
 			$data['sites']   = (int) ( $l['sites'] ?? 0 );
 			$data['used']    = (int) ( $l['used'] ?? 0 );
 			$data['expires'] = ! empty( $l['expires'] ) ? (string) $l['expires'] : null;
+			// Older license servers don't say; they always switched off.
+			$data['on_expiry'] = 'keep' === ( $l['on_expiry'] ?? '' ) ? 'keep' : 'lock';
 		}
 		return $data;
 	}
@@ -341,7 +365,13 @@ class TF_License {
 		$open   = ' <a href="' . esc_url( self::url() ) . '">' . esc_html__( 'Open License', 'terra-firma' ) . '</a>';
 		if ( ! self::is_licensed( $data ) ) {
 			// Shown everywhere in wp-admin: protection such as the firewall is off.
-			$why = self::is_trial( $data ) && in_array( $data['status'], array( 'valid', 'expired' ), true ) ? __( 'your free trial has ended, so every module is switched off, including the page cache, firewall and login protection.', 'terra-firma' ) : __( 'every module is switched off until a license is activated, including the page cache, firewall and login protection.', 'terra-firma' );
+			if ( self::is_trial( $data ) && in_array( $data['status'], array( 'valid', 'expired' ), true ) ) {
+				$why = __( 'your free trial has ended, so every module is switched off, including the page cache, firewall and login protection.', 'terra-firma' );
+			} elseif ( '' !== $data['key'] && in_array( $data['status'], array( 'valid', 'expired' ), true ) ) {
+				$why = __( 'your license has expired, so every module is switched off, including the page cache, firewall and login protection, until it’s renewed.', 'terra-firma' );
+			} else {
+				$why = __( 'every module is switched off until a license is activated, including the page cache, firewall and login protection.', 'terra-firma' );
+			}
 			echo '<div class="notice notice-error"><p><strong>Terra Firma:</strong> ' . esc_html( $why ) . ' ' . esc_html__( 'Your settings are kept and come back on activation.', 'terra-firma' ) . self::buy_link( $data, __( 'Buy a license', 'terra-firma' ) ) . $open . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 			return;
 		}
@@ -349,6 +379,12 @@ class TF_License {
 			$left = max( 0, (int) ceil( ( self::grace_ends( $data ) - time() ) / DAY_IN_SECONDS ) );
 			/* translators: %d: days */
 			echo '<div class="notice notice-warning"><p><strong>Terra Firma:</strong> ' . esc_html( sprintf( _n( 'your license has expired. Every module switches off in %d day unless it is renewed.', 'your license has expired. Every module switches off in %d days unless it is renewed.', $left, 'terra-firma' ), $left ) ) . self::buy_link( $data, __( 'Renew now', 'terra-firma' ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+			return;
+		}
+		if ( self::keeps_working( $data ) && self::is_expired( $data ) ) {
+			if ( $ours ) {
+				echo '<div class="notice notice-warning"><p><strong>Terra Firma:</strong> ' . esc_html__( 'your license has expired. Everything keeps working, but updates are paused until it’s renewed.', 'terra-firma' ) . self::buy_link( $data, __( 'Renew now', 'terra-firma' ) ) . $open . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+			}
 			return;
 		}
 		$days = self::days_left( $data );
@@ -384,6 +420,9 @@ class TF_License {
 		}
 		if ( self::in_grace( $data ) ) {
 			return array( 'is-medium', __( 'Expired: grace period', 'terra-firma' ) );
+		}
+		if ( self::keeps_working( $data ) && self::is_expired( $data ) && in_array( $data['status'], array( 'valid', 'expired' ), true ) ) {
+			return array( 'is-medium', __( 'Expired: updates paused', 'terra-firma' ) );
 		}
 		if ( self::is_trial( $data ) && in_array( $data['status'], array( 'valid', 'expired' ), true ) ) {
 			if ( ! self::is_licensed( $data ) ) {
@@ -497,7 +536,11 @@ class TF_License {
 				<ul class="tf-license-help">
 					<li><strong><?php esc_html_e( 'With an active license:', 'terra-firma' ); ?></strong> <?php esc_html_e( 'every module you switch on works, and Terra Firma updates itself from Dashboard → Updates (you can turn on automatic updates on the Plugins page).', 'terra-firma' ); ?></li>
 					<li><strong><?php esc_html_e( 'Without one:', 'terra-firma' ); ?></strong> <?php esc_html_e( 'every module is switched off, including the page cache, firewall, login protection and the AI connection. Your settings are kept and come back the moment a license is activated.', 'terra-firma' ); ?></li>
-					<li><strong><?php echo esc_html( sprintf( /* translators: %d: days */ __( '%d-day grace period:', 'terra-firma' ), self::GRACE_DAYS ) ); ?></strong> <?php esc_html_e( 'when an annual license expires, everything keeps working for two more weeks so there’s time to renew.', 'terra-firma' ); ?></li>
+					<?php if ( self::keeps_working( $data ) ) : ?>
+						<li><strong><?php esc_html_e( 'If an annual license expires:', 'terra-firma' ); ?></strong> <?php esc_html_e( 'everything keeps working, but Terra Firma stops updating until the license is renewed.', 'terra-firma' ); ?></li>
+					<?php else : ?>
+						<li><strong><?php echo esc_html( sprintf( /* translators: %d: days */ __( '%d-day grace period:', 'terra-firma' ), self::GRACE_DAYS ) ); ?></strong> <?php esc_html_e( 'when an annual license expires, everything keeps working for two more weeks so there’s time to renew.', 'terra-firma' ); ?></li>
+					<?php endif; ?>
 					<li><strong><?php esc_html_e( 'Free trials:', 'terra-firma' ); ?></strong> <?php esc_html_e( 'a trial key works from the day it’s activated until the trial ends, then modules switch off right away (no grace period).', 'terra-firma' ); ?></li>
 					<li><strong><?php esc_html_e( 'If the license server can’t be reached:', 'terra-firma' ); ?></strong> <?php esc_html_e( 'the last answer is kept, so a brief outage never switches your site off.', 'terra-firma' ); ?></li>
 					<li><strong><?php esc_html_e( 'Moving sites:', 'terra-firma' ); ?></strong> <?php esc_html_e( 'click Deactivate here first to free the site, then activate on the new one. Local and staging sites don’t count toward your limit.', 'terra-firma' ); ?></li>
@@ -555,7 +598,8 @@ class TF_License {
 			'requires'     => (string) ( $info['requires'] ?? '' ),
 			'requires_php' => (string) ( $info['requires_php'] ?? '' ),
 		);
-		if ( version_compare( $item->new_version, TF_VERSION, '>' ) ) {
+		$paused = self::keeps_working() && self::is_expired();
+		if ( version_compare( $item->new_version, TF_VERSION, '>' ) && ! $paused ) {
 			if ( '' === $item->package ) {
 				$item->upgrade_notice = __( 'Activate or renew your Terra Firma license to update.', 'terra-firma' );
 			}
