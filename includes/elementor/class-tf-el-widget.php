@@ -151,7 +151,7 @@ abstract class TF_El_Widget extends \Elementor\Widget_Base {
 			'selectors'  => array( $selector => $prop . ': {{SIZE}}{{UNIT}};' ),
 		);
 		if ( null !== $default ) {
-			$args['default'] = array( 'size' => $default, 'unit' => $units[0] );
+			$args['default'] = is_array( $default ) ? $default + array( 'unit' => $units[0] ) : array( 'size' => $default, 'unit' => $units[0] );
 		}
 		$this->add_responsive_control( $id, $args );
 	}

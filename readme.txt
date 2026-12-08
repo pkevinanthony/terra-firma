@@ -103,6 +103,10 @@ Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Modu
 
 == Changelog ==
 
+= 0.47.2 =
+* Fixed: some sliders in the new widgets (map height, code size, menu spacing and others) wrote a broken default into the page's CSS and logged PHP warnings.
+* Nav Menu and Mega Menu alignment now lines up the menu items.
+
 = 0.47.1 =
 * Post Carousel now starts in the Elementor editor as well as on the page.
 * Protected Content has sample text, so it shows something while editing.

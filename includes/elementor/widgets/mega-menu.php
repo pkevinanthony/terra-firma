@@ -48,7 +48,7 @@ class TF_El_Mega_Menu extends TF_El_Nav_Menu {
 			)
 		);
 		$this->text( 'nav_label', __( 'Name for screen readers', 'terra-firma' ), __( 'Main', 'terra-firma' ) );
-		$this->align_ctl( 'align', '{{WRAPPER}} .tf-nm-list', 'flex-start', 'justify-content', true );
+		$this->add_responsive_control( 'align', array( 'label' => __( 'Alignment', 'terra-firma' ), 'type' => CM::CHOOSE, 'options' => array( 'flex-start' => array( 'title' => __( 'Left', 'terra-firma' ), 'icon' => 'eicon-h-align-left' ), 'center' => array( 'title' => __( 'Center', 'terra-firma' ), 'icon' => 'eicon-h-align-center' ), 'flex-end' => array( 'title' => __( 'Right', 'terra-firma' ), 'icon' => 'eicon-h-align-right' ), 'space-between' => array( 'title' => __( 'Spread out', 'terra-firma' ), 'icon' => 'eicon-h-align-stretch' ) ), 'default' => 'flex-start', 'selectors' => array( '{{WRAPPER}} .tf-nm:not(.is-mobile) > .tf-nm-list' => 'justify-content: {{VALUE}};' ) ) );
 		$this->select( 'submenu', __( 'Open panels on', 'terra-firma' ), array( 'hover' => __( 'Hover or click', 'terra-firma' ), 'click' => __( 'Click only', 'terra-firma' ) ), 'hover' );
 		$this->select( 'bp', __( 'Switch to a menu button below', 'terra-firma' ), array( '1024' => __( 'Tablet width', 'terra-firma' ), '767' => __( 'Phone width', 'terra-firma' ), '0' => __( 'Never', 'terra-firma' ) ), '1024' );
 		$this->text( 'toggle_label', __( 'Menu button text', 'terra-firma' ), __( 'Menu', 'terra-firma' ) );
