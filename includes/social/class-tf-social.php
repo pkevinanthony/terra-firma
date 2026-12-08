@@ -242,6 +242,8 @@ class TF_Social {
 			'facebook'  => 'Facebook',
 			'youtube'   => 'YouTube',
 			'woo'       => __( 'Reviews', 'terra-firma' ),
+			'google'    => __( 'Google reviews', 'terra-firma' ),
+			'links'     => __( 'Hand-picked', 'terra-firma' ),
 		);
 		$name = $acc['username'] ? '@' . $acc['username'] : $acc['name'];
 		return ( $n[ $acc['network'] ] ?? '' ) . ' – ' . $name;
@@ -468,7 +470,11 @@ class TF_Social {
 	}
 
 	public static function refresh_all() {
-		foreach ( array_keys( self::accounts() ) as $key ) {
+		foreach ( self::accounts() as $key => $acc ) {
+			// Google bills per call: every 6 hours is plenty for reviews.
+			if ( 'google' === $acc['network'] && ! $acc['error'] && time() - (int) $acc['fetched'] < 6 * HOUR_IN_SECONDS ) {
+				continue;
+			}
 			self::refresh( $key );
 		}
 	}
@@ -499,6 +505,12 @@ class TF_Social {
 				break;
 			case 'woo':
 				$posts = self::fetch_woo();
+				break;
+			case 'google':
+				$posts = self::fetch_google( $key, $acc );
+				break;
+			case 'links':
+				$posts = self::fetch_links( $acc );
 				break;
 			default:
 				$posts = new WP_Error( 'network', 'Unknown network.' );
@@ -736,6 +748,333 @@ class TF_Social {
 				'rating'   => $rating,
 				'verified' => (bool) get_comment_meta( $c->comment_ID, 'verified', true ),
 			);
+		}
+		return $out;
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Google reviews (the site's own Google Maps Platform key)            */
+	/* ------------------------------------------------------------------ */
+
+	const GOOGLE = 'tf_social_google';
+
+	public static function google_key() {
+		return self::unseal( (string) get_option( self::GOOGLE, '' ) );
+	}
+
+	public static function set_google_key( $key ) {
+		$key = preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $key );
+		if ( '' === $key ) {
+			delete_option( self::GOOGLE );
+		} else {
+			update_option( self::GOOGLE, self::seal( $key ), false );
+		}
+	}
+
+	private static function google( $method, $path, $mask, $body = null ) {
+		$key = self::google_key();
+		if ( '' === $key ) {
+			return new WP_Error( 'google', __( 'Add a Google API key first.', 'terra-firma' ) );
+		}
+		$args = array(
+			'timeout' => 20,
+			'method'  => $method,
+			'headers' => array(
+				'X-Goog-Api-Key'   => $key,
+				'X-Goog-FieldMask' => $mask,
+				'Content-Type'     => 'application/json',
+				'Referer'          => home_url( '/' ),
+			),
+		);
+		if ( null !== $body ) {
+			$args['body'] = wp_json_encode( $body );
+		}
+		$r = wp_remote_request( 'https://places.googleapis.com/v1/' . $path, $args );
+		if ( is_wp_error( $r ) ) {
+			return $r;
+		}
+		$j = json_decode( (string) wp_remote_retrieve_body( $r ), true );
+		if ( ! is_array( $j ) ) {
+			return new WP_Error( 'google', __( 'Google gave an unexpected answer.', 'terra-firma' ) );
+		}
+		if ( isset( $j['error'] ) ) {
+			$msg = (string) ( $j['error']['message'] ?? '' );
+			if ( 403 === (int) ( $j['error']['code'] ?? 0 ) ) {
+				$msg = __( 'Google refused the key. Check that “Places API (New)” is enabled for it and billing is set up on the project.', 'terra-firma' ) . ' (' . $msg . ')';
+			}
+			return new WP_Error( 'google', $msg );
+		}
+		return $j;
+	}
+
+	/** Find a business by name and town. Returns a list of id, name, address. */
+	public static function google_search( $q ) {
+		$j = self::google( 'POST', 'places:searchText', 'places.id,places.displayName,places.formattedAddress,places.rating,places.userRatingCount', array( 'textQuery' => (string) $q, 'pageSize' => 8 ) );
+		if ( is_wp_error( $j ) ) {
+			return $j;
+		}
+		$out = array();
+		foreach ( (array) ( $j['places'] ?? array() ) as $p ) {
+			$out[] = array(
+				'id'      => (string) $p['id'],
+				'name'    => (string) ( $p['displayName']['text'] ?? '' ),
+				'address' => (string) ( $p['formattedAddress'] ?? '' ),
+				'rating'  => (float) ( $p['rating'] ?? 0 ),
+				'count'   => (int) ( $p['userRatingCount'] ?? 0 ),
+			);
+		}
+		return $out;
+	}
+
+	public static function add_google( $place ) {
+		$place = preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $place );
+		if ( '' === $place ) {
+			return new WP_Error( 'google', __( 'Choose a business.', 'terra-firma' ) );
+		}
+		$key = 'gg_' . $place;
+		self::save_account( $key, array( 'network' => 'google', 'id' => $place, 'error' => '' ) );
+		$r = self::refresh( $key );
+		if ( is_wp_error( $r ) ) {
+			self::remove_account( $key );
+			return $r;
+		}
+		return $key;
+	}
+
+	/**
+	 * Google gives the 5 most relevant reviews. New ones are added as they appear; each is kept while
+	 * Google still lists it and for 30 days after (Google's terms don't allow keeping its content longer).
+	 */
+	private static function fetch_google( $key, $acc ) {
+		$j = self::google( 'GET', 'places/' . rawurlencode( $acc['id'] ), 'id,displayName,rating,userRatingCount,googleMapsUri,reviews' );
+		if ( is_wp_error( $j ) ) {
+			return $j;
+		}
+		self::save_account(
+			$key,
+			array(
+				'name'   => (string) ( $j['displayName']['text'] ?? $acc['name'] ),
+				'link'   => (string) ( $j['googleMapsUri'] ?? '' ),
+				'rating' => (float) ( $j['rating'] ?? 0 ),
+				'count'  => (int) ( $j['userRatingCount'] ?? 0 ),
+				'review' => 'https://search.google.com/local/writereview?placeid=' . rawurlencode( $acc['id'] ),
+			)
+		);
+		$now  = time();
+		$have = array();
+		foreach ( self::posts( $key ) as $p ) {
+			if ( $now - (int) ( $p['seen'] ?? $now ) < 30 * DAY_IN_SECONDS ) {
+				$have[ $p['id'] ] = $p;
+			}
+		}
+		foreach ( (array) ( $j['reviews'] ?? array() ) as $r ) {
+			$id          = substr( md5( (string) ( $r['name'] ?? wp_json_encode( $r ) ) ), 0, 16 );
+			$text        = (string) ( $r['originalText']['text'] ?? ( $r['text']['text'] ?? '' ) );
+			$have[ $id ] = array(
+				'id'       => $id,
+				'network'  => 'google',
+				'type'     => 'review',
+				'title'    => '',
+				'text'     => $text,
+				'thumb'    => '',
+				'image'    => (string) ( $r['authorAttribution']['photoUri'] ?? '' ),
+				'video'    => '',
+				'embed'    => '',
+				'link'     => (string) ( $r['googleMapsUri'] ?? ( $r['authorAttribution']['uri'] ?? '' ) ),
+				'time'     => strtotime( (string) ( $r['publishTime'] ?? '' ) ) ? strtotime( (string) $r['publishTime'] ) : $now,
+				'likes'    => null,
+				'comments' => null,
+				'views'    => null,
+				'author'   => (string) ( $r['authorAttribution']['displayName'] ?? '' ),
+				'rating'   => (int) ( $r['rating'] ?? 0 ),
+				'seen'     => $now,
+			);
+		}
+		$out = array_values( $have );
+		usort(
+			$out,
+			function ( $a, $b ) {
+				return (int) $b['time'] - (int) $a['time'];
+			}
+		);
+		return $out;
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Hand-picked posts: links pasted by the site owner                   */
+	/* ------------------------------------------------------------------ */
+
+	public static function save_links( $text ) {
+		$old  = self::account( 'links' );
+		$prev = array();
+		foreach ( (array) ( $old['urls'] ?? array() ) as $u ) {
+			$prev[ $u['url'] ] = $u['added'];
+		}
+		$urls = array();
+		$i    = 0;
+		foreach ( preg_split( '/\s+/', (string) $text ) as $u ) {
+			$u = esc_url_raw( trim( $u ) );
+			if ( ! $u || ! wp_http_validate_url( $u ) || isset( $urls[ $u ] ) ) {
+				continue;
+			}
+			// Keep the order pasted: first line shows first.
+			$urls[ $u ] = array( 'url' => $u, 'added' => $prev[ $u ] ?? ( time() - $i ) );
+			$i++;
+			if ( count( $urls ) >= 60 ) {
+				break;
+			}
+		}
+		if ( ! $urls ) {
+			if ( $old ) {
+				self::remove_account( 'links' );
+			}
+			return null;
+		}
+		self::save_account(
+			'links',
+			array(
+				'network' => 'links',
+				'id'      => 'links',
+				'name'    => __( 'Posts', 'terra-firma' ),
+				'urls'    => array_values( $urls ),
+				'error'   => '',
+			)
+		);
+		self::refresh( 'links' );
+		return 'links';
+	}
+
+	private static function oembed( $endpoint, $url ) {
+		$r = wp_remote_get( add_query_arg( array( 'url' => rawurlencode( $url ), 'format' => 'json' ), $endpoint ), array( 'timeout' => 15 ) );
+		$j = json_decode( (string) wp_remote_retrieve_body( $r ), true );
+		return is_array( $j ) ? $j : null;
+	}
+
+	/** One pasted link → one post. */
+	public static function link_post( $url, $added ) {
+		$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+		$host = preg_replace( '/^(www|m|vm|mobile)\./', '', $host );
+		$p    = array(
+			'id'       => substr( md5( $url ), 0, 16 ),
+			'network'  => 'web',
+			'type'     => 'image',
+			'title'    => '',
+			'text'     => '',
+			'thumb'    => '',
+			'video'    => '',
+			'embed'    => '',
+			'link'     => $url,
+			'time'     => (int) $added,
+			'likes'    => null,
+			'comments' => null,
+			'views'    => null,
+			'author'   => '',
+			'rating'   => 0,
+			'picked'   => 1,
+			'posted'   => 0, // Real date when the network tells us; otherwise no date is shown.
+		);
+		if ( 'tiktok.com' === $host ) {
+			$j = self::oembed( 'https://www.tiktok.com/oembed', $url );
+			if ( $j ) {
+				$p['network'] = 'tiktok';
+				$p['type']    = 'video';
+				$p['text']    = (string) ( $j['title'] ?? '' );
+				$p['thumb']   = (string) ( $j['thumbnail_url'] ?? '' );
+				$p['author']  = (string) ( $j['author_name'] ?? '' );
+				$id           = (string) ( $j['embed_product_id'] ?? '' );
+				if ( ! $id && preg_match( '~/video/(\d+)~', $url, $m ) ) {
+					$id = $m[1];
+				}
+				$p['embed'] = $id ? 'https://www.tiktok.com/embed/v2/' . rawurlencode( $id ) : '';
+				return $p;
+			}
+		} elseif ( in_array( $host, array( 'x.com', 'twitter.com' ), true ) ) {
+			$j = self::oembed( 'https://publish.twitter.com/oembed', str_replace( 'x.com/', 'twitter.com/', $url ) );
+			if ( $j && ! empty( $j['html'] ) ) {
+				$p['network'] = 'x';
+				$p['type']    = 'text';
+				$text         = preg_match( '~<p[^>]*>(.*?)</p>~s', (string) $j['html'], $m ) ? $m[1] : '';
+				$p['text']    = html_entity_decode( wp_strip_all_tags( str_replace( '<br>', "\n", $text ) ), ENT_QUOTES, 'UTF-8' );
+				$p['author']  = (string) ( $j['author_name'] ?? '' );
+				if ( preg_match( '~(?:—|&mdash;)\s*[^<]*\(@[^)]*\)\s*<a[^>]*>([^<]+)</a>~u', (string) $j['html'], $m ) && strtotime( $m[1] ) ) {
+					$p['posted'] = strtotime( $m[1] );
+				}
+				return $p;
+			}
+		} elseif ( in_array( $host, array( 'youtube.com', 'youtu.be' ), true ) ) {
+			$j = self::oembed( 'https://www.youtube.com/oembed', $url );
+			if ( $j && preg_match( '~(?:v=|youtu\.be/|shorts/|embed/|live/)([A-Za-z0-9_-]{11})~', $url, $m ) ) {
+				$p['network'] = 'youtube';
+				$p['type']    = false !== strpos( $url, '/shorts/' ) ? 'short' : 'video';
+				$p['title']   = (string) ( $j['title'] ?? '' );
+				$p['thumb']   = 'https://i.ytimg.com/vi/' . $m[1] . '/hqdefault.jpg';
+				$p['author']  = (string) ( $j['author_name'] ?? '' );
+				$p['embed']   = 'https://www.youtube-nocookie.com/embed/' . $m[1] . '?autoplay=1&rel=0';
+				return $p;
+			}
+		} elseif ( 'vimeo.com' === $host ) {
+			$j = self::oembed( 'https://vimeo.com/api/oembed.json', $url );
+			if ( $j && ! empty( $j['video_id'] ) ) {
+				$p['network'] = 'vimeo';
+				$p['type']    = 'video';
+				$p['title']   = (string) ( $j['title'] ?? '' );
+				$p['text']    = (string) ( $j['description'] ?? '' );
+				$p['thumb']   = (string) ( $j['thumbnail_url'] ?? '' );
+				$p['author']  = (string) ( $j['author_name'] ?? '' );
+				$p['embed']   = 'https://player.vimeo.com/video/' . (int) $j['video_id'] . '?autoplay=1&dnt=1';
+				return $p;
+			}
+		}
+		// Anything else (Threads, Pinterest, a blog post…): the page's own preview picture and text.
+		$r = wp_remote_get( $url, array( 'timeout' => 15, 'limit_response_size' => 600000, 'user-agent' => 'Mozilla/5.0 (compatible; TerraFirma; +' . home_url( '/' ) . ')' ) );
+		$b = (string) wp_remote_retrieve_body( $r );
+		$meta = function ( $prop ) use ( $b ) {
+			if ( preg_match( '~<meta[^>]+(?:property|name)=["\']' . preg_quote( $prop, '~' ) . '["\'][^>]*content=["\']([^"\']*)~i', $b, $m ) || preg_match( '~<meta[^>]+content=["\']([^"\']*)["\'][^>]*(?:property|name)=["\']' . preg_quote( $prop, '~' ) . '["\']~i', $b, $m ) ) {
+				return html_entity_decode( $m[1], ENT_QUOTES, 'UTF-8' );
+			}
+			return '';
+		};
+		$p['network'] = false !== strpos( $host, 'threads.' ) ? 'threads' : ( false !== strpos( $host, 'pinterest.' ) ? 'pinterest' : 'web' );
+		$p['title']   = $meta( 'og:title' );
+		$p['text']    = $meta( 'og:description' );
+		$p['thumb']   = $meta( 'og:image' );
+		$p['author']  = $meta( 'og:site_name' );
+		if ( ! $p['thumb'] ) {
+			$p['type'] = 'text';
+		}
+		if ( ! $p['title'] && ! $p['text'] && ! $p['thumb'] ) {
+			return new WP_Error( 'link', $url );
+		}
+		return $p;
+	}
+
+	private static function fetch_links( $acc ) {
+		$old = array();
+		foreach ( self::posts( 'links' ) as $p ) {
+			$old[ $p['link'] ] = $p;
+		}
+		$out  = array();
+		$bad  = array();
+		foreach ( (array) ( $acc['urls'] ?? array() ) as $u ) {
+			// Links don't change; fetch each once (and again only if it failed before).
+			if ( isset( $old[ $u['url'] ] ) ) {
+				$p          = $old[ $u['url'] ];
+				$p['time']  = (int) $u['added']; // Pasted order.
+				$p['thumb'] = $p['thumb_src'] ?? $p['thumb'];
+				$out[]      = $p;
+				continue;
+			}
+			$p = self::link_post( $u['url'], $u['added'] );
+			if ( is_wp_error( $p ) ) {
+				$bad[] = $u['url'];
+				continue;
+			}
+			$p['thumb_src'] = $p['thumb'];
+			$out[]          = $p;
+		}
+		self::save_account( 'links', array( 'bad' => $bad ) );
+		if ( $bad && ! $out ) {
+			return new WP_Error( 'link', __( 'None of the links could be read.', 'terra-firma' ) );
 		}
 		return $out;
 	}

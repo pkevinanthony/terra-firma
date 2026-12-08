@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.41.0
+Stable tag: 0.42.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -102,6 +102,11 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.42.0 =
+* Social Feeds: Google reviews. Add your Google API key, find your business and add it; shows your rating, review count, reviewer names and photos, and a "Review us on Google" button. New reviews are collected as Google lists them; each is kept up to 30 days after Google stops listing it, as Google's terms require. Checked every 6 hours to stay in Google's free allowance.
+* Social Feeds: hand-picked posts. Paste links to TikTok, X, YouTube, Vimeo, Threads, Pinterest or any page; each becomes a post with its picture and text, and TikTok, YouTube and Vimeo videos play in the lightbox.
+* Social Feeds: the minimum-stars setting now applies to every kind of review.
 
 = 0.41.0 =
 * New module: Social Feeds (Content). Show Instagram, Facebook Page and YouTube posts, and WooCommerce reviews, as a grid, masonry wall, carousel or list, with a lightbox. Instagram and Facebook connect in one click through Terra Firma's approved app – no developer app to make. Mix several accounts in one feed, hide posts, link posts to products, live preview while editing. Pictures are kept on your own site, feeds keep their last posts if a network is down, Instagram sign-ins renew themselves, and you get an email if an account stops updating. Social Feed block and [tf_feed id="…"] shortcode.

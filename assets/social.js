@@ -10,7 +10,7 @@
 	function safe(u) {
 		return /^https?:\/\//i.test(u || '') ? u : '';
 	}
-	var names = { instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', woo: '' };
+	var names = { instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', tiktok: 'TikTok', x: 'X', vimeo: 'Vimeo', threads: 'Threads', pinterest: 'Pinterest', google: 'Google', woo: '', web: '' };
 
 	function setup(feed) {
 		if (feed.__tf) { return; }
@@ -81,7 +81,8 @@
 		lb._i = i;
 		var p = data[i], m = '';
 		if (p.embed) {
-			m = '<iframe src="' + esc(safe(p.embed)) + '" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title="' + esc(p.title || 'Video') + '"></iframe>';
+			var tall = p.n === 'tiktok' || p.t === 'short';
+			m = '<iframe' + (tall ? ' class="tf-lb-tall"' : '') + ' src="' + esc(safe(p.embed)) + '" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title="' + esc(p.title || 'Video') + '"></iframe>';
 		} else if (p.video && safe(p.video)) {
 			m = '<video src="' + esc(p.video) + '" poster="' + esc(safe(p.img)) + '" controls autoplay playsinline></video>';
 		} else if (p.img) {
@@ -89,10 +90,10 @@
 		}
 		var stars = '';
 		if (p.rating) { stars = '<div class="tf-lb-meta" aria-label="' + p.rating + '/5">' + '★★★★★'.slice(0, p.rating) + '☆☆☆☆☆'.slice(0, 5 - p.rating) + '</div>'; }
-		var site = names[p.n] ? 'View on ' + names[p.n] : 'View';
+		var site = names[p.n] ? 'View on ' + names[p.n] : 'Open';
 		lb.innerHTML = '<div class="tf-lb-box">' + (m ? '<div class="tf-lb-media">' + m + '</div>' : '') +
 			'<div class="tf-lb-side">' + (p.title ? '<h3>' + esc(p.title) + '</h3>' : '') + stars +
-			'<p>' + esc(p.text) + '</p><div class="tf-lb-meta">' + esc(p.author) + (p.author ? ' · ' : '') + esc(p.date) + '</div>' +
+			'<p>' + esc(p.text) + '</p><div class="tf-lb-meta">' + (safe(p.face) ? '<img src="' + esc(p.face) + '" alt="" referrerpolicy="no-referrer" style="width:24px;height:24px;border-radius:50%;vertical-align:middle;margin-right:6px">' : '') + esc(p.author) + (p.author && p.date ? ' · ' : '') + esc(p.date) + '</div>' +
 			'<div class="tf-lb-links">' + (safe(p.shop) ? '<a href="' + esc(p.shop) + '">' + esc(lb._shop) + '</a>' : '') +
 			(safe(p.link) ? '<a class="alt" href="' + esc(p.link) + '" target="_blank" rel="noopener">' + esc(site) + '</a>' : '') + '</div></div></div>' +
 			'<button type="button" class="tf-lb-x" aria-label="Close">×</button>' +

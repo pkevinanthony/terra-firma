@@ -31,7 +31,7 @@ class TF_Social_Render {
 		$all = array();
 		foreach ( $f['sources'] as $key ) {
 			foreach ( TF_Social::posts( $key ) as $p ) {
-				if ( 'woo' === $p['network'] && (int) $p['rating'] < $f['min_stars'] ) {
+				if ( 'review' === $p['type'] && (int) $p['rating'] < $f['min_stars'] ) {
 					continue;
 				}
 				$p['hidden'] = in_array( $p['uid'], $f['hidden'], true );
@@ -87,6 +87,12 @@ class TF_Social_Render {
 		return $out . '</span>';
 	}
 
+	/** Hand-picked posts show their real date only when the network gave one. */
+	private static function when( $p ) {
+		$t = ! empty( $p['picked'] ) ? (int) ( $p['posted'] ?? 0 ) : (int) $p['time'];
+		return $t ? array( $t, wp_date( get_option( 'date_format' ), $t ) ) : array( 0, '' );
+	}
+
 	private static function excerpt( $t, $words = 22 ) {
 		return wp_trim_words( wp_strip_all_tags( (string) $t ), $words, '…' );
 	}
@@ -108,13 +114,20 @@ class TF_Social_Render {
 			return current_user_can( TF_Social::cap() ) ? '<div class="tf-feed-empty">' . esc_html__( 'No posts yet. They appear after the first check, usually within a minute of connecting.', 'terra-firma' ) . '</div>' : '';
 		}
 
+		$wide = true;
+		foreach ( $posts as $p ) {
+			if ( ! in_array( $p['network'], array( 'youtube', 'vimeo' ), true ) || 'short' === $p['type'] ) {
+				$wide = false;
+				break;
+			}
+		}
 		$style = sprintf( '--tf-cols:%d;--tf-cols-t:%d;--tf-cols-m:%d;--tf-gap:%dpx;--tf-radius:%dpx', $f['cols'][0], $f['cols'][1], $f['cols'][2], $f['gap'], $f['radius'] );
-		$cls   = 'tf-feed tf-feed--' . $f['layout'] . ' tf-feed--cap-' . $f['caption'];
+		$cls   = 'tf-feed tf-feed--' . $f['layout'] . ' tf-feed--cap-' . $f['caption'] . ( $wide ? ' tf-feed--wide' : '' );
 		$html  = '<div id="' . esc_attr( $dom ) . '" class="' . esc_attr( $cls ) . '" style="' . esc_attr( $style ) . '" data-count="' . (int) $f['count'] . '" data-shop="' . esc_attr( $f['shop_text'] ) . '"' . ( $f['lightbox'] ? ' data-lightbox="1"' : '' ) . ( 'carousel' === $f['layout'] && $f['autoplay'] ? ' data-autoplay="' . (int) $f['autoplay'] . '"' : '' ) . '>';
 
 		// Header: the first account in the feed.
 		$acc = TF_Social::account( $f['sources'][0] );
-		if ( $f['header'] && $acc ) {
+		if ( $f['header'] && $acc && 'links' !== $acc['network'] ) {
 			$html .= '<div class="tf-feed-head">';
 			if ( $acc['avatar'] ) {
 				$html .= '<img class="tf-feed-avatar" src="' . esc_url( $acc['avatar'] ) . '" alt="" width="56" height="56" loading="lazy">';
@@ -122,6 +135,8 @@ class TF_Social_Render {
 			$html .= '<div class="tf-feed-who"><strong>' . esc_html( $acc['name'] ? $acc['name'] : $acc['username'] ) . '</strong>';
 			if ( $acc['username'] ) {
 				$html .= '<span>@' . esc_html( $acc['username'] ) . '</span>';
+			} elseif ( 'google' === $acc['network'] && ! empty( $acc['rating'] ) ) {
+				$html .= '<span class="tf-feed-score">' . esc_html( number_format_i18n( (float) $acc['rating'], 1 ) ) . ' ' . self::stars( (int) round( (float) $acc['rating'] ) ) . ' ' . esc_html( sprintf( /* translators: %s: number of reviews */ _n( '%s review on Google', '%s reviews on Google', (int) $acc['count'], 'terra-firma' ), number_format_i18n( (int) $acc['count'] ) ) ) . '</span>';
 			}
 			$html .= '</div>';
 			if ( $f['follow'] && $acc['link'] ) {
@@ -130,14 +145,20 @@ class TF_Social_Render {
 					'facebook'  => __( 'Follow on Facebook', 'terra-firma' ),
 					'youtube'   => __( 'Subscribe on YouTube', 'terra-firma' ),
 					'woo'       => __( 'Visit the shop', 'terra-firma' ),
+					'google'    => __( 'Review us on Google', 'terra-firma' ),
 				);
-				$html .= '<a class="tf-feed-follow" href="' . esc_url( $acc['link'] ) . '" target="_blank" rel="noopener">' . esc_html( $labels[ $acc['network'] ] ?? __( 'Follow', 'terra-firma' ) ) . '</a>';
+				if ( 'links' === $acc['network'] ) {
+					$labels['links'] = '';
+				}
+				$href  = 'google' === $acc['network'] && ! empty( $acc['review'] ) ? $acc['review'] : $acc['link'];
+				$html .= ( isset( $labels[ $acc['network'] ] ) && '' === $labels[ $acc['network'] ] ) ? '' : '<a class="tf-feed-follow" href="' . esc_url( $href ) . '" target="_blank" rel="noopener">' . esc_html( $labels[ $acc['network'] ] ?? __( 'Follow', 'terra-firma' ) ) . '</a>';
 			}
 			$html .= '</div>';
 		}
 
-		$html .= '<div class="tf-feed-items">';
-		$data  = array();
+		$html  .= '<div class="tf-feed-items">';
+		$data   = array();
+		$google = false;
 		foreach ( $posts as $i => $p ) {
 			$img    = $p['thumb'] ? $p['thumb'] : ( $p['image'] ?? '' );
 			$shop   = $f['shop'][ $p['uid'] ] ?? '';
@@ -145,16 +166,17 @@ class TF_Social_Render {
 			$review = 'review' === $p['type'];
 			$text   = $p['title'] && 'youtube' === $p['network'] ? $p['title'] : $p['text'];
 			$data[] = array(
+				'face'   => 'google' === $p['network'] ? $img : '',
 				'n'      => $p['network'],
 				't'      => $p['type'],
-				'img'    => $img,
+				'img'    => $review ? '' : $img,
 				'video'  => $p['video'],
 				'embed'  => $p['embed'],
 				'link'   => $p['link'],
 				'title'  => $p['title'] ?? '',
 				'text'   => $review ? $p['text'] : wp_strip_all_tags( (string) $p['text'] ),
 				'author' => $p['author'],
-				'date'   => wp_date( get_option( 'date_format' ), (int) $p['time'] ),
+				'date'   => self::when( $p )[1],
 				'rating' => (int) $p['rating'],
 				'shop'   => $shop,
 			);
@@ -163,7 +185,13 @@ class TF_Social_Render {
 				$html .= '<a class="tf-feed-card" href="' . esc_url( $p['link'] ) . '" data-i="' . (int) $i . '">';
 				$html .= self::stars( (int) $p['rating'] );
 				$html .= '<p>' . esc_html( self::excerpt( $p['text'], 40 ) ) . '</p>';
-				$html .= '<span class="tf-feed-by">' . esc_html( $p['author'] ) . ( ! empty( $p['verified'] ) ? ' · ' . esc_html__( 'Verified buyer', 'terra-firma' ) : '' ) . '</span>';
+				if ( 'google' === $p['network'] ) {
+					$google = true;
+					$html  .= '<span class="tf-feed-by">' . ( $img ? '<img src="' . esc_url( $img ) . '" alt="" loading="lazy" width="28" height="28" referrerpolicy="no-referrer">' : '' ) . esc_html( $p['author'] ) . '<small>' . esc_html( wp_date( get_option( 'date_format' ), (int) $p['time'] ) ) . '</small></span>';
+					$img    = '';
+				} else {
+					$html .= '<span class="tf-feed-by">' . esc_html( $p['author'] ) . ( ! empty( $p['verified'] ) ? ' · ' . esc_html__( 'Verified buyer', 'terra-firma' ) : '' ) . '</span>';
+				}
 				if ( $p['title'] ) {
 					$html .= '<span class="tf-feed-product">' . ( $img ? '<img src="' . esc_url( $img ) . '" alt="" loading="lazy" width="40" height="40">' : '' ) . esc_html( $p['title'] ) . '</span>';
 				}
@@ -174,7 +202,13 @@ class TF_Social_Render {
 				if ( $img ) {
 					$html .= '<img src="' . esc_url( $img ) . '" alt="' . esc_attr( $alt ) . '" loading="lazy" decoding="async">';
 				} else {
-					$html .= '<span class="tf-feed-textonly">' . esc_html( self::excerpt( $text, 30 ) ) . '</span>';
+					$nets  = array(
+						'tiktok'    => __( 'TikTok video', 'terra-firma' ),
+						'x'         => __( 'Post on X', 'terra-firma' ),
+						'threads'   => __( 'Post on Threads', 'terra-firma' ),
+						'pinterest' => __( 'Pin on Pinterest', 'terra-firma' ),
+					);
+					$html .= '<span class="tf-feed-textonly tf-feed-net-' . esc_attr( $p['network'] ) . '">' . esc_html( $text ? self::excerpt( $text, 30 ) : ( $nets[ $p['network'] ] ?? __( 'Open post', 'terra-firma' ) ) ) . '</span>';
 				}
 				if ( in_array( $p['type'], array( 'video', 'reel', 'short' ), true ) ) {
 					$html .= '<span class="tf-feed-badge">' . self::icon( 'play' ) . '</span>';
@@ -194,10 +228,11 @@ class TF_Social_Render {
 				$html .= '</a>';
 				if ( 'below' === $f['caption'] || 'list' === $f['layout'] ) {
 					$html .= '<div class="tf-feed-below">';
-					if ( $text ) {
+					if ( $text && ( $img || 'list' === $f['layout'] ) ) {
 						$html .= '<p>' . esc_html( self::excerpt( $text, 'list' === $f['layout'] ? 50 : 22 ) ) . '</p>';
 					}
-					$html .= '<div class="tf-feed-meta"><time datetime="' . esc_attr( gmdate( 'c', (int) $p['time'] ) ) . '">' . esc_html( wp_date( get_option( 'date_format' ), (int) $p['time'] ) ) . '</time>' . ( $f['stats'] ? self::stats( $p ) : '' ) . '</div>';
+					$when  = self::when( $p );
+					$html .= '<div class="tf-feed-meta">' . ( $when[0] ? '<time datetime="' . esc_attr( gmdate( 'c', $when[0] ) ) . '">' . esc_html( $when[1] ) . '</time>' : '' ) . ( $f['stats'] ? self::stats( $p ) : '' ) . '</div>';
 					$html .= '</div>';
 				}
 				if ( $shop ) {
@@ -207,6 +242,9 @@ class TF_Social_Render {
 			$html .= '</div>';
 		}
 		$html .= '</div>';
+		if ( $google ) {
+			$html .= '<p class="tf-feed-attr">' . esc_html__( 'Reviews from Google', 'terra-firma' ) . '</p>';
+		}
 
 		if ( 'carousel' === $f['layout'] ) {
 			$html .= '<button type="button" class="tf-feed-nav tf-feed-prev" aria-label="' . esc_attr__( 'Previous', 'terra-firma' ) . '">‹</button><button type="button" class="tf-feed-nav tf-feed-next" aria-label="' . esc_attr__( 'Next', 'terra-firma' ) . '">›</button>';

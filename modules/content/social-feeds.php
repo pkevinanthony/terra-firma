@@ -18,7 +18,7 @@ class TF_Mod_Social extends TF_Module {
 	}
 
 	public function description() {
-		return __( 'Show your Instagram, Facebook Page and YouTube posts, and your WooCommerce reviews, on any page – as a grid, masonry wall, carousel or list, with a lightbox. Connect with one click; pictures are kept on your own site so feeds load fast and keep working if a network is down.', 'terra-firma' );
+		return __( 'Show your Instagram, Facebook Page and YouTube posts, Google and WooCommerce reviews, and hand-picked TikTok, X or other posts, on any page – as a grid, masonry wall, carousel or list, with a lightbox. Connect with one click; pictures are kept on your own site so feeds load fast and keep working if a network is down.', 'terra-firma' );
 	}
 
 	public function fields() {
@@ -82,7 +82,7 @@ class TF_Mod_Social extends TF_Module {
 	public function card_extra() {
 		echo '<div class="tf-hero-how">';
 		echo '<p><strong>' . esc_html__( 'How to use it', 'terra-firma' ) . '</strong></p><ol>';
-		echo '<li>' . esc_html__( 'Switch this on, then go to Terra Firma › Social Accounts and connect Instagram or a Facebook Page, add a YouTube channel, or add your WooCommerce reviews.', 'terra-firma' ) . '</li>';
+		echo '<li>' . esc_html__( 'Switch this on, then go to Terra Firma › Social Accounts and connect Instagram or a Facebook Page, add a YouTube channel, your Google or WooCommerce reviews, or paste links to TikTok, X and other posts.', 'terra-firma' ) . '</li>';
 		echo '<li>' . esc_html__( 'Under Terra Firma › Social Feeds, add a feed: pick one or more accounts, a layout and how many posts. The preview updates as you go. Hide any post, or link a post to a product.', 'terra-firma' ) . '</li>';
 		echo '<li>' . esc_html__( 'Put it on a page with the Social Feed block or its shortcode, e.g. [tf_feed id="123"].', 'terra-firma' ) . '</li></ol>';
 		echo '<p class="description">' . esc_html__( 'Instagram needs a Business or Creator account (free to switch in the Instagram app). Personal accounts can no longer be shown by any plugin.', 'terra-firma' ) . '</p>';

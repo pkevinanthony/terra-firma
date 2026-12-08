@@ -11,7 +11,7 @@ class TF_Social_Admin {
 
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 30 );
-		foreach ( array( 'connect', 'back', 'add_yt', 'add_woo', 'refresh', 'remove' ) as $a ) {
+		foreach ( array( 'connect', 'back', 'add_yt', 'add_woo', 'refresh', 'remove', 'google_key', 'google_search', 'add_google', 'links' ) as $a ) {
 			add_action( 'admin_post_tf_social_' . $a, array( __CLASS__, 'do_' . $a ) );
 		}
 		add_action( 'add_meta_boxes_' . TF_Social::CPT, array( __CLASS__, 'boxes' ) );
@@ -123,6 +123,58 @@ class TF_Social_Admin {
 		self::done();
 	}
 
+	public static function do_google_key() {
+		self::guard( 'google_key' );
+		$key = isset( $_POST['google_key'] ) ? sanitize_text_field( wp_unslash( $_POST['google_key'] ) ) : '';
+		if ( ! empty( $_POST['clear'] ) ) {
+			TF_Social::set_google_key( '' );
+			self::notice( 'success', __( 'Google key removed.', 'terra-firma' ) );
+		} elseif ( '' !== $key ) {
+			TF_Social::set_google_key( $key );
+			self::notice( 'success', __( 'Google key saved. Now find your business.', 'terra-firma' ) );
+		}
+		self::done();
+	}
+
+	public static function do_google_search() {
+		self::guard( 'google_search' );
+		$q = isset( $_POST['q'] ) ? sanitize_text_field( wp_unslash( $_POST['q'] ) ) : '';
+		$r = '' === $q ? array() : TF_Social::google_search( $q );
+		if ( is_wp_error( $r ) ) {
+			self::notice( 'error', $r->get_error_message() );
+		} else {
+			set_transient( 'tf_social_gsearch_' . get_current_user_id(), array( 'q' => $q, 'results' => $r ), 15 * MINUTE_IN_SECONDS );
+			if ( ! $r ) {
+				self::notice( 'warning', __( 'No businesses found. Try the name exactly as on Google Maps, plus the town.', 'terra-firma' ) );
+			}
+		}
+		self::done();
+	}
+
+	public static function do_add_google() {
+		self::guard( 'add_google' );
+		$r = TF_Social::add_google( isset( $_GET['place'] ) ? wp_unslash( $_GET['place'] ) : '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- cleaned in add_google().
+		delete_transient( 'tf_social_gsearch_' . get_current_user_id() );
+		self::notice( is_wp_error( $r ) ? 'error' : 'success', is_wp_error( $r ) ? $r->get_error_message() : sprintf( /* translators: %s: business */ __( 'Added Google reviews for %s.', 'terra-firma' ), TF_Social::account( $r )['name'] ) );
+		self::done();
+	}
+
+	public static function do_links() {
+		self::guard( 'links' );
+		$r = TF_Social::save_links( isset( $_POST['urls'] ) ? sanitize_textarea_field( wp_unslash( $_POST['urls'] ) ) : '' );
+		if ( null === $r ) {
+			self::notice( 'success', __( 'Hand-picked posts cleared.', 'terra-firma' ) );
+		} else {
+			$a   = TF_Social::account( 'links' );
+			$bad = (array) ( $a['bad'] ?? array() );
+			self::notice(
+				$bad ? 'warning' : 'success',
+				$bad ? sprintf( /* translators: %s: links */ __( 'Saved. These links couldn’t be read and are skipped: %s', 'terra-firma' ), implode( ', ', $bad ) ) : sprintf( /* translators: %d: number */ __( 'Saved %d hand-picked posts.', 'terra-firma' ), count( TF_Social::posts( 'links' ) ) )
+			);
+		}
+		self::done();
+	}
+
 	/* ------------------------------------------------------------------ */
 	/* Accounts page                                                       */
 	/* ------------------------------------------------------------------ */
@@ -183,6 +235,62 @@ class TF_Social_Admin {
 						<button class="button"><?php esc_html_e( 'Add YouTube channel', 'terra-firma' ); ?></button>
 					</form>
 					<p class="description"><?php esc_html_e( 'Any public channel – no sign-in. Shows the latest 15 videos.', 'terra-firma' ); ?></p>
+				</div>
+				<div class="tf-social-tile tf-social-google">
+					<?php
+					$gkey = '' !== TF_Social::google_key();
+					$gs   = get_transient( 'tf_social_gsearch_' . get_current_user_id() );
+					?>
+					<strong><?php esc_html_e( 'Google reviews', 'terra-firma' ); ?></strong>
+					<?php if ( ! $gkey ) : ?>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" autocomplete="off">
+							<input type="hidden" name="action" value="tf_social_google_key">
+							<?php wp_nonce_field( 'tf_social_google_key' ); ?>
+							<label for="tf-gkey" class="screen-reader-text"><?php esc_html_e( 'Google API key', 'terra-firma' ); ?></label>
+							<input type="text" id="tf-gkey" name="google_key" placeholder="<?php esc_attr_e( 'Paste your Google API key', 'terra-firma' ); ?>" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore spellcheck="false" style="-webkit-text-security:disc" required>
+							<button class="button"><?php esc_html_e( 'Save key', 'terra-firma' ); ?></button>
+						</form>
+						<p class="description"><?php esc_html_e( 'In Google Cloud Console: make a project with billing on, enable “Places API (New)”, then create an API key limited to that API. Checking every 6 hours stays inside Google’s free monthly allowance for a business or two.', 'terra-firma' ); ?></p>
+					<?php else : ?>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+							<input type="hidden" name="action" value="tf_social_google_search">
+							<?php wp_nonce_field( 'tf_social_google_search' ); ?>
+							<label for="tf-gq" class="screen-reader-text"><?php esc_html_e( 'Business name and town', 'terra-firma' ); ?></label>
+							<input type="text" id="tf-gq" name="q" value="<?php echo esc_attr( $gs['q'] ?? '' ); ?>" placeholder="<?php esc_attr_e( 'Business name and town', 'terra-firma' ); ?>" required>
+							<button class="button"><?php esc_html_e( 'Find', 'terra-firma' ); ?></button>
+						</form>
+						<?php if ( ! empty( $gs['results'] ) ) : ?>
+							<ul class="tf-social-results">
+								<?php foreach ( $gs['results'] as $g ) : ?>
+									<li><span><strong><?php echo esc_html( $g['name'] ); ?></strong><br><small><?php echo esc_html( $g['address'] ); ?><?php echo $g['count'] ? esc_html( ' · ' . number_format_i18n( $g['rating'], 1 ) . '★ (' . number_format_i18n( $g['count'] ) . ')' ) : ''; ?></small></span>
+									<a class="button button-small button-primary" href="<?php echo esc_url( self::action_url( 'add_google', array( 'place' => $g['id'] ) ) ); ?>"><?php esc_html_e( 'Add', 'terra-firma' ); ?></a></li>
+								<?php endforeach; ?>
+							</ul>
+						<?php endif; ?>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="tf-social-inline">
+							<input type="hidden" name="action" value="tf_social_google_key">
+							<input type="hidden" name="clear" value="1">
+							<?php wp_nonce_field( 'tf_social_google_key' ); ?>
+							<p class="description"><?php esc_html_e( 'Google key saved.', 'terra-firma' ); ?> <button class="button-link"><?php esc_html_e( 'Remove key', 'terra-firma' ); ?></button></p>
+						</form>
+					<?php endif; ?>
+				</div>
+				<div class="tf-social-tile tf-social-links">
+					<?php
+					$la   = $acc['links'] ?? null;
+					$urls = array();
+					foreach ( (array) ( $la['urls'] ?? array() ) as $u ) {
+						$urls[] = $u['url'];
+					}
+					?>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:block">
+						<input type="hidden" name="action" value="tf_social_links">
+						<?php wp_nonce_field( 'tf_social_links' ); ?>
+						<label for="tf-links"><strong><?php esc_html_e( 'Hand-picked posts', 'terra-firma' ); ?></strong></label>
+						<textarea id="tf-links" name="urls" rows="4" class="large-text code" placeholder="https://www.tiktok.com/@you/video/…&#10;https://x.com/you/status/…"><?php echo esc_textarea( implode( "\n", $urls ) ); ?></textarea>
+						<button class="button" style="margin-top:6px"><?php esc_html_e( 'Save links', 'terra-firma' ); ?></button>
+					</form>
+					<p class="description"><?php esc_html_e( 'One link per line: TikTok, X, YouTube, Vimeo, Threads, Pinterest or any web page. Shown in the order listed. For Instagram and Facebook, connect the account instead.', 'terra-firma' ); ?></p>
 				</div>
 				<?php if ( class_exists( 'WooCommerce' ) && ! isset( $acc['woo'] ) ) : ?>
 					<div class="tf-social-tile tf-social-woo">
@@ -252,7 +360,7 @@ class TF_Social_Admin {
 		}
 		$css = '.tf-social-add{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:24px}.tf-social-tile{background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:16px;min-width:260px;flex:1 1 260px;max-width:440px}.tf-social-tile .description{margin-top:8px}.tf-social-tile form{display:flex;gap:6px;flex-wrap:wrap}.tf-social-tile input{flex:1;min-width:180px}'
 			. '.tf-social-table td{vertical-align:middle}.tf-social-acc{display:flex;gap:10px;align-items:center}.tf-social-acc img,.tf-social-ph{width:36px;height:36px;border-radius:50%;object-fit:cover;display:inline-block;background:#dcdcde;flex:none}.tf-social-ph-youtube{background:#f00}.tf-social-ph-woo{background:#7f54b3}.tf-social-ph-facebook{background:#1877f2}'
-			. '.tf-social-ok{color:#008a20}.tf-social-bad{color:#b32d2e}.tf-social-actions{white-space:nowrap;text-align:right}';
+			. '.tf-social-ok{color:#008a20}.tf-social-bad{color:#b32d2e}.tf-social-actions{white-space:nowrap;text-align:right}.tf-social-tile>strong{display:block;margin-bottom:8px}.tf-social-results{margin:10px 0;border-top:1px solid #f0f0f1}.tf-social-results li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;margin:0;border-bottom:1px solid #f0f0f1}.tf-social-inline{display:block!important}.tf-social-ph-google{background:#34a853}.tf-social-ph-links{background:#50575e}';
 		if ( 'terra-firma_page_' . self::PAGE === $hook || ( isset( $_GET['page'] ) && self::PAGE === $_GET['page'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			wp_register_style( 'tf-social-admin', false, array(), TF_VERSION );
 			wp_enqueue_style( 'tf-social-admin' );
