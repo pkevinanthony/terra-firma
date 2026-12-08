@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.46.1
+Stable tag: 0.47.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -102,6 +102,10 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.47.0 =
+* 23 more Elementor widgets (posts, data and menus): Post Grid, Post Block, Post Carousel, Post Timeline, Smart Post List (with category tabs), News Ticker, Content Timeline, Data Table, Advanced Table (paste CSV; sort, search and pages), Event Calendar (month grid and list; can read The Events Calendar), Map (several locations, optional click-to-load), Nav Menu, Mega Menu, One-Page Navigation, Live Search, Price Menu, Pricing Comparison, Pricing Slider, Code Block (copy button, line numbers, colors), Product Card (can read a WooCommerce product), Protected Content (password or role), Login Form and Table of Contents.
+* Protected Content is checked on the server: locked content is never sent to the browser. Password tries are limited to 10 per 15 minutes.
 
 = 0.46.1 =
 * Widgets added in an update are switched on automatically on sites that already use Elementor Widgets.

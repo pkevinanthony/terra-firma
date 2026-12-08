@@ -1,0 +1,11 @@
+.tf-prot-locked{--tf-prot-accent:#2f4b3c;padding:32px 28px;border-radius:14px;background:#f7f8f6;border:1px dashed rgba(0,0,0,.18);text-align:center}
+.tf-prot-icon{width:36px;height:36px;color:var(--tf-prot-accent);margin-bottom:8px}
+.tf-prot-title{margin:0 0 6px;font-size:1.2em}
+.tf-prot-text{margin:0 0 16px;opacity:.75}
+.tf-prot-error{margin:0 auto 12px;max-width:380px;padding:8px 12px;border-radius:8px;background:#fbe9e7;color:#8c2a17;font-size:.92em}
+.tf-prot-form{display:flex;gap:8px;max-width:380px;margin:0 auto}
+.tf-prot-form input[type=password]{flex:1;min-width:0;height:44px;padding:0 12px;border:1px solid rgba(0,0,0,.2);border-radius:8px;font:inherit;background:#fff}
+.tf-prot-form input[type=password]:focus{outline:none;border-color:var(--tf-prot-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--tf-prot-accent) 20%,transparent)}
+.tf-prot-form button,.tf-prot-login{display:inline-flex;align-items:center;height:44px;padding:0 20px;border:0;border-radius:8px;background:var(--tf-prot-accent);color:#fff;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.tf-prot-form button:focus-visible,.tf-prot-login:focus-visible{outline:2px solid var(--tf-prot-accent);outline-offset:3px}
+@media (max-width:420px){.tf-prot-form{flex-direction:column}}

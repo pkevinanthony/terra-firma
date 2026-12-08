@@ -1,0 +1,19 @@
+.tf-prc{position:relative;display:flex;flex-direction:column;height:100%;overflow:hidden;border-radius:14px;background:#fff;border:1px solid rgba(0,0,0,.07);box-shadow:0 14px 34px -24px rgba(0,0,0,.35);transition:box-shadow .25s,transform .25s}
+.tf-prc:hover{box-shadow:0 22px 44px -24px rgba(0,0,0,.45);transform:translateY(-2px)}
+.tf-prc-side{flex-direction:row}.tf-prc-side .tf-prc-media{flex:0 0 42%}
+@media (max-width:540px){.tf-prc-side{flex-direction:column}}
+.tf-prc-media{position:relative;overflow:hidden;aspect-ratio:1/1;background:#f3f3f0}
+.tf-prc-img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.tf-prc-zoom:hover .tf-prc-img{transform:scale(1.06)}
+.tf-prc-badge{position:absolute;top:12px;left:12px;padding:4px 10px;border-radius:99px;background:#b5482f;color:#fff;font-size:.75em;font-weight:700}
+.tf-prc-body{display:flex;flex-direction:column;gap:6px;flex:1;padding:18px 20px 20px}
+.tf-prc-cat{margin:0;font-size:.75em;text-transform:uppercase;letter-spacing:.08em;opacity:.6}
+.tf-prc-title{margin:0;font-size:1.1em}
+.tf-prc-link{color:inherit;text-decoration:none}.tf-prc-link::after{content:"";position:absolute;inset:0;z-index:1}
+.tf-prc-link:focus-visible{outline:none}.tf-prc:has(.tf-prc-link:focus-visible){outline:2px solid #5b7f6a;outline-offset:3px}
+.tf-prc .tf-tq-stars{--tf-star:#e0a526;display:inline-flex;gap:2px;font-size:1em;line-height:1}.tf-prc .tf-star{color:rgba(0,0,0,.15)}.tf-prc .tf-star-full{color:var(--tf-star)}.tf-prc .tf-star-half{background:linear-gradient(90deg,var(--tf-star) 50%,rgba(0,0,0,.15) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tf-prc-price{margin:2px 0 0;font-size:1.15em;font-weight:700}.tf-prc-price del{font-weight:400;opacity:.5;margin-right:4px}.tf-prc-price ins{text-decoration:none}
+.tf-prc-text{margin:0;opacity:.75;font-size:.92em}
+.tf-prc-btn{align-self:flex-start;margin-top:auto;padding:9px 18px;border-radius:8px;background:#2f4b3c;color:#fff;font-weight:600;font-size:.92em}
+.tf-prc-text+.tf-prc-btn,.tf-prc-price+.tf-prc-btn{margin-top:10px}
+@media (prefers-reduced-motion:reduce){.tf-prc,.tf-prc-img{transition:none}.tf-prc:hover{transform:none}.tf-prc-zoom:hover .tf-prc-img{transform:none}}

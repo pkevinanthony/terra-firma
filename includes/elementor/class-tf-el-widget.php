@@ -290,6 +290,134 @@ abstract class TF_El_Widget extends \Elementor\Widget_Base {
 		return null;
 	}
 
+	/* ------------------------------------------------------------------ posts */
+
+	/** Query controls shared by the post widgets. */
+	protected function posts_query_controls( $count = 6 ) {
+		$types = array();
+		foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $t ) {
+			if ( ! in_array( $t->name, array( 'attachment', 'elementor_library', 'e-landing-page' ), true ) ) {
+				$types[ $t->name ] = $t->labels->name;
+			}
+		}
+		$taxes = array( '' => __( 'Any', 'terra-firma' ) );
+		foreach ( get_taxonomies( array( 'public' => true ), 'objects' ) as $t ) {
+			$taxes[ $t->name ] = $t->labels->name . ' (' . $t->name . ')';
+		}
+		$this->section( 'c_query', __( 'Which posts', 'terra-firma' ) );
+		$this->select( 'post_type', __( 'Show', 'terra-firma' ), $types ? $types : array( 'post' => __( 'Posts', 'terra-firma' ) ), 'post' );
+		$this->select( 'tax', __( 'Limit to a category, tag or term in', 'terra-firma' ), $taxes, '' );
+		$this->text( 'terms', __( 'Terms (slugs, comma separated)', 'terra-firma' ), '', array( 'condition' => array( 'tax!' => '' ), 'dynamic' => array( 'active' => false ) ) );
+		$this->number( 'count', __( 'How many', 'terra-firma' ), $count, array( 'min' => 1, 'max' => 60 ) );
+		$this->number( 'offset', __( 'Skip the first', 'terra-firma' ), 0, array( 'min' => 0, 'max' => 50 ) );
+		$this->select( 'orderby', __( 'Order', 'terra-firma' ), array( 'date' => __( 'Newest first', 'terra-firma' ), 'modified' => __( 'Recently updated', 'terra-firma' ), 'title' => __( 'Title A–Z', 'terra-firma' ), 'comment_count' => __( 'Most comments', 'terra-firma' ), 'menu_order' => __( 'Page order', 'terra-firma' ), 'rand' => __( 'Random', 'terra-firma' ) ), 'date' );
+		$this->toggle( 'exclude_current', __( 'Leave out the page being viewed', 'terra-firma' ) );
+		$this->toggle( 'sticky', __( 'Put sticky posts first', 'terra-firma' ), '' );
+		$this->end();
+	}
+
+	/** What each card shows. */
+	protected function posts_card_controls( $defaults = array() ) {
+		$d = $defaults + array( 'image' => 'yes', 'excerpt' => 'yes', 'meta' => 'yes', 'more' => 'yes' );
+		$this->section( 'c_card', __( 'Card', 'terra-firma' ) );
+		$this->toggle( 'show_image', __( 'Featured image', 'terra-firma' ), $d['image'] );
+		$this->add_control( 'ratio', array( 'label' => __( 'Image shape', 'terra-firma' ), 'type' => \Elementor\Controls_Manager::SELECT, 'options' => array( '16/9' => '16:9', '3/2' => '3:2', '4/3' => '4:3', '1/1' => __( 'Square', 'terra-firma' ), 'auto' => __( 'As uploaded', 'terra-firma' ) ), 'default' => '3/2', 'condition' => array( 'show_image' => 'yes' ), 'selectors' => array( '{{WRAPPER}} .tf-pc-img img' => 'aspect-ratio: {{VALUE}};' ) ) );
+		$this->toggle( 'show_cat', __( 'Category label', 'terra-firma' ), 'yes' );
+		$this->tag_ctl( 'title_tag', 'h3', __( 'Title tag', 'terra-firma' ) );
+		$this->toggle( 'show_meta', __( 'Date and author', 'terra-firma' ), $d['meta'] );
+		$this->toggle( 'show_excerpt', __( 'Excerpt', 'terra-firma' ), $d['excerpt'] );
+		$this->number( 'excerpt_words', __( 'Excerpt length (words)', 'terra-firma' ), 20, array( 'min' => 5, 'max' => 100, 'condition' => array( 'show_excerpt' => 'yes' ) ) );
+		$this->toggle( 'show_more', __( '“Read more” link', 'terra-firma' ), $d['more'] );
+		$this->text( 'more_text', __( '“Read more” text', 'terra-firma' ), __( 'Read more', 'terra-firma' ), array( 'condition' => array( 'show_more' => 'yes' ) ) );
+		$this->end();
+
+		$this->section( 's_cards', __( 'Cards', 'terra-firma' ), 'style' );
+		$this->box( 'card', '{{WRAPPER}} .tf-pc' );
+		$this->color( 'pc_title', __( 'Title color', 'terra-firma' ), '{{WRAPPER}} .tf-pc-title a' );
+		$this->typo( 'pc_title_typo', '{{WRAPPER}} .tf-pc-title', __( 'Title typography', 'terra-firma' ) );
+		$this->color( 'pc_meta', __( 'Date and author color', 'terra-firma' ), '{{WRAPPER}} .tf-pc-meta' );
+		$this->color( 'pc_text', __( 'Excerpt color', 'terra-firma' ), '{{WRAPPER}} .tf-pc-excerpt' );
+		$this->color( 'pc_accent', __( 'Accent (labels, links)', 'terra-firma' ), '{{WRAPPER}}', '--tf-pc-accent' );
+		$this->slider( 'pc_img_radius', __( 'Image corner radius', 'terra-firma' ), '{{WRAPPER}} .tf-pc-img img', 'border-radius', null, array( 'px' => array( 'min' => 0, 'max' => 40 ) ) );
+		$this->end();
+	}
+
+	/** Run the query from posts_query_controls(). */
+	protected static function posts_query( $s, $extra = array() ) {
+		$args = array(
+			'post_type'           => sanitize_key( (string) ( $s['post_type'] ?? 'post' ) ),
+			'posts_per_page'      => max( 1, min( 60, (int) ( $s['count'] ?? 6 ) ) ),
+			'offset'              => max( 0, (int) ( $s['offset'] ?? 0 ) ),
+			'orderby'             => in_array( $s['orderby'] ?? 'date', array( 'date', 'modified', 'title', 'comment_count', 'menu_order', 'rand' ), true ) ? $s['orderby'] : 'date',
+			'post_status'         => 'publish',
+			'ignore_sticky_posts' => ! self::on( $s, 'sticky' ),
+			'no_found_rows'       => true,
+		);
+		$args['order'] = in_array( $args['orderby'], array( 'title', 'menu_order' ), true ) ? 'ASC' : 'DESC';
+		$tax           = sanitize_key( (string) ( $s['tax'] ?? '' ) );
+		$terms         = array_filter( array_map( 'sanitize_title', explode( ',', (string) ( $s['terms'] ?? '' ) ) ) );
+		if ( $tax && $terms && taxonomy_exists( $tax ) ) {
+			$args['tax_query'] = array( array( 'taxonomy' => $tax, 'field' => 'slug', 'terms' => $terms ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+		}
+		if ( self::on( $s, 'exclude_current' ) && is_singular() ) {
+			$args['post__not_in'] = array( get_queried_object_id() );
+		}
+		return ( new WP_Query( array_merge( $args, $extra ) ) )->posts;
+	}
+
+	/** First category-like term of a post: [name, slug, url] or null. */
+	protected static function post_term( $p ) {
+		foreach ( get_object_taxonomies( $p->post_type, 'objects' ) as $tx ) {
+			if ( empty( $tx->hierarchical ) || empty( $tx->public ) ) {
+				continue;
+			}
+			$t = get_the_terms( $p, $tx->name );
+			if ( $t && ! is_wp_error( $t ) ) {
+				return array( $t[0]->name, $t[0]->slug, get_term_link( $t[0] ) );
+			}
+		}
+		return null;
+	}
+
+	/** One post card. $size: image size; $layout adds a class. */
+	protected static function post_card( $p, $s, $size = 'medium_large', $layout = '' ) {
+		$url   = get_permalink( $p );
+		$title = get_the_title( $p );
+		$tag   = self::tag( $s['title_tag'] ?? 'h3', array( 'h2', 'h3', 'h4', 'h5', 'h6', 'div', 'p' ), 'h3' );
+		$o     = '<article class="tf-pc' . ( $layout ? ' ' . esc_attr( $layout ) : '' ) . '">';
+		if ( self::on( $s, 'show_image' ) && has_post_thumbnail( $p ) ) {
+			// The title link is the one link for screen readers; the image link is a mouse convenience.
+			$o .= '<a class="tf-pc-img" href="' . esc_url( $url ) . '" tabindex="-1" aria-hidden="true">' . get_the_post_thumbnail( $p, $size, array( 'alt' => '', 'loading' => 'lazy' ) ) . '</a>';
+		}
+		$o .= '<div class="tf-pc-body">';
+		if ( self::on( $s, 'show_cat' ) ) {
+			$t = self::post_term( $p );
+			if ( $t ) {
+				$o .= '<span class="tf-pc-cat">' . esc_html( $t[0] ) . '</span>';
+			}
+		}
+		$o .= '<' . $tag . ' class="tf-pc-title"><a href="' . esc_url( $url ) . '">' . esc_html( $title ) . '</a></' . $tag . '>';
+		if ( self::on( $s, 'show_meta' ) ) {
+			$o .= '<div class="tf-pc-meta"><time datetime="' . esc_attr( get_the_date( 'c', $p ) ) . '">' . esc_html( get_the_date( '', $p ) ) . '</time><span class="tf-pc-author">' . esc_html( get_the_author_meta( 'display_name', (int) $p->post_author ) ) . '</span></div>';
+		}
+		if ( self::on( $s, 'show_excerpt' ) ) {
+			$ex = has_excerpt( $p ) ? $p->post_excerpt : wp_strip_all_tags( strip_shortcodes( $p->post_content ) );
+			$o .= '<div class="tf-pc-excerpt">' . esc_html( wp_trim_words( $ex, max( 5, (int) ( $s['excerpt_words'] ?? 20 ) ), '…' ) ) . '</div>';
+		}
+		if ( self::on( $s, 'show_more' ) ) {
+			/* translators: %s: post title */
+			$o .= '<a class="tf-pc-more" href="' . esc_url( $url ) . '" aria-label="' . esc_attr( sprintf( __( 'Read more about %s', 'terra-firma' ), $title ) ) . '">' . esc_html( $s['more_text'] ?? __( 'Read more', 'terra-firma' ) ) . ' <span aria-hidden="true">→</span></a>';
+		}
+		return $o . '</div></article>';
+	}
+
+	/** Friendly placeholder in the editor when a query finds nothing. */
+	protected static function nothing_found() {
+		if ( \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
+			echo '<p class="tf-pc-none">' . esc_html__( 'No posts match these settings yet.', 'terra-firma' ) . '</p>';
+		}
+	}
+
 	/* ------------------------------------------------------------------ render helpers */
 
 	protected function s() {

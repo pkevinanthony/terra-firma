@@ -1,0 +1,20 @@
+.tf-tk{--tf-tk-speed:30s;display:flex;align-items:stretch;overflow:hidden;border-radius:8px;background:#f4f1ea}
+.tf-tk-label{flex:0 0 auto;display:flex;align-items:center;padding:.55em 1em;background:#5b7f6a;color:#fff;font-weight:700;font-size:.85em;letter-spacing:.04em;text-transform:uppercase}
+.tf-tk-view{position:relative;flex:1 1 auto;display:flex;overflow:hidden;min-height:2.6em}
+.tf-tk-list{list-style:none;margin:0;padding:0}
+.tf-tk-item{margin:0;white-space:nowrap}
+.tf-tk-item a{color:inherit;text-decoration:none}.tf-tk-item a:hover,.tf-tk-item a:focus-visible{text-decoration:underline}
+.tf-tk-scroll .tf-tk-list{display:flex;flex:0 0 auto;gap:2.5em;padding:0 1.25em;align-items:center;animation:tf-tk-scroll var(--tf-tk-speed) linear infinite}
+.tf-tk-scroll .tf-tk-item::before{content:"•";margin-right:1.25em;opacity:.4}
+@keyframes tf-tk-scroll{to{transform:translateX(-100%)}}
+.tf-tk-scroll:hover .tf-tk-list,.tf-tk-scroll:focus-within .tf-tk-list,.tf-tk.is-paused .tf-tk-list{animation-play-state:paused}
+.tf-tk-fade .tf-tk-list,.tf-tk-slide .tf-tk-list{position:relative;flex:1 1 auto}
+.tf-tk-fade .tf-tk-item,.tf-tk-slide .tf-tk-item{position:absolute;inset:0;display:flex;align-items:center;padding:0 1em;overflow:hidden;text-overflow:ellipsis;opacity:0;visibility:hidden;transition:opacity .4s,transform .4s,visibility .4s}
+.tf-tk-slide .tf-tk-item{transform:translateY(100%)}
+.tf-tk-item.is-on{opacity:1;visibility:visible;transform:none}
+.tf-tk-fade .tf-tk-item:first-child,.tf-tk-slide .tf-tk-item:first-child{opacity:1;visibility:visible;transform:none}
+.tf-tk.is-ready .tf-tk-item:first-child:not(.is-on){opacity:0;visibility:hidden}
+.tf-tk-pause{flex:0 0 auto;width:2.6em;padding:0 .6em;border:0;background:transparent;color:inherit;cursor:pointer}
+.tf-tk-pause svg{width:100%;height:auto;fill:currentColor;opacity:.6}.tf-tk-pause .i-play,.tf-tk.is-paused .tf-tk-pause .i-pause{display:none}.tf-tk.is-paused .tf-tk-pause .i-play{display:inline}
+.tf-tk-pause:focus-visible{outline:2px solid #5b7f6a;outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){.tf-tk-scroll .tf-tk-list{animation:none;flex-wrap:wrap}.tf-tk-scroll .tf-tk-list[aria-hidden]{display:none}.tf-tk-pause{display:none}}

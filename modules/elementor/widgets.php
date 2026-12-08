@@ -13,7 +13,7 @@ class TF_Mod_Elementor_Widgets extends TF_Module {
 	}
 
 	public function description() {
-		return __( 'Adds 39 Terra Firma widgets to Elementor – info boxes, pricing tables, countdowns, accordions with FAQ schema, tabs, carousels, galleries, before & after, hotspots, popups, off-canvas panels, charts and more – in their own “Terra Firma” group. Each widget’s styles and scripts load only on pages that use it. Also: link a whole section, a back-to-top button and a reading progress bar.', 'terra-firma' );
+		return __( 'Adds 62 Terra Firma widgets to Elementor – info boxes, pricing tables, countdowns, accordions with FAQ schema, tabs, carousels, galleries, popups, charts, post grids, tables, event calendars, maps, menus, live search, tables of contents, protected content and more – in their own “Terra Firma” group. Each widget’s styles and scripts load only on pages that use it. Also: link a whole section, a back-to-top button and a reading progress bar.', 'terra-firma' );
 	}
 
 	public function fields() {

@@ -1,0 +1,15 @@
+.tf-code{margin:0;border-radius:12px;overflow:hidden;font-size:14px;--tf-c-bg:#1e2420;--tf-c-fg:#e4e8e2;--tf-c-bar:#161b18;--tf-c-mut:#8c968e;--tf-c-hl:rgba(255,255,255,.07);--tf-c-k:#d79a6d;--tf-c-s:#a8c98d;--tf-c-c:#7d8a80;--tf-c-n:#d6b46a;--tf-c-f:#8fbcd4;--tf-c-t:#d68fa8}
+.tf-code-light{--tf-c-bg:#f7f7f4;--tf-c-fg:#24292e;--tf-c-bar:#ecece7;--tf-c-mut:#6a737d;--tf-c-hl:rgba(91,127,106,.12);--tf-c-k:#a0461e;--tf-c-s:#2d6a2f;--tf-c-c:#6a737d;--tf-c-n:#8a5a00;--tf-c-f:#1f5f8b;--tf-c-t:#9a2858;border:1px solid rgba(0,0,0,.08)}
+.tf-code-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 8px 16px;background:var(--tf-c-bar);color:var(--tf-c-mut);font:600 12px/1.4 ui-sans-serif,system-ui,sans-serif;letter-spacing:.02em}
+.tf-code-copy{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid currentColor;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer}
+.tf-code-copy svg{width:14px;height:14px}.tf-code-copy:hover,.tf-code-copy:focus-visible{color:var(--tf-c-fg)}
+.tf-code pre{margin:0;padding:16px 0;overflow:auto;background:var(--tf-c-bg);color:var(--tf-c-fg);font:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;line-height:1.6;tab-size:4;border:0;border-radius:0}
+.tf-code pre:focus-visible{outline:2px solid #5b7f6a;outline-offset:-2px}
+.tf-code code{display:block;min-width:max-content;padding:0;background:none;color:inherit;font:inherit;counter-reset:tfl}
+.tf-code-line{display:block;padding:0 18px;min-height:1.6em}
+.tf-code-line.is-hl{background:var(--tf-c-hl);box-shadow:inset 3px 0 0 #5b7f6a}
+.tf-code-num .tf-code-line{padding-left:0}
+.tf-code-num .tf-code-line::before{counter-increment:tfl;content:counter(tfl);display:inline-block;width:3.2em;padding-right:1.2em;text-align:right;color:var(--tf-c-mut);opacity:.7;user-select:none;-webkit-user-select:none}
+.tf-code-wrap code{min-width:0}.tf-code-wrap .tf-code-line{white-space:pre-wrap;word-break:break-word}
+.tf-code-num.tf-code-wrap .tf-code-line{padding-left:4.4em;text-indent:-4.4em}
+.tf-code .k{color:var(--tf-c-k)}.tf-code .s{color:var(--tf-c-s)}.tf-code .c{color:var(--tf-c-c);font-style:italic}.tf-code .n{color:var(--tf-c-n)}.tf-code .f{color:var(--tf-c-f)}.tf-code .t{color:var(--tf-c-t)}

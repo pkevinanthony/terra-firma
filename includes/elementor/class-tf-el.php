@@ -55,6 +55,30 @@ class TF_El {
 			'svg-draw'           => array( 'TF_El_SVG_Draw', __( 'SVG Draw', 'terra-firma' ) ),
 			'chart'              => array( 'TF_El_Chart', __( 'Chart', 'terra-firma' ) ),
 			'viewer-360'         => array( 'TF_El_Viewer_360', __( '360° Viewer', 'terra-firma' ) ),
+			// Phase 3: posts, data & menus.
+			'post-grid'          => array( 'TF_El_Post_Grid', __( 'Post Grid', 'terra-firma' ) ),
+			'post-block'         => array( 'TF_El_Post_Block', __( 'Post Block', 'terra-firma' ) ),
+			'post-carousel'      => array( 'TF_El_Post_Carousel', __( 'Post Carousel', 'terra-firma' ) ),
+			'post-timeline'      => array( 'TF_El_Post_Timeline', __( 'Post Timeline', 'terra-firma' ) ),
+			'post-list'          => array( 'TF_El_Post_List', __( 'Smart Post List', 'terra-firma' ) ),
+			'ticker'             => array( 'TF_El_Ticker', __( 'News Ticker', 'terra-firma' ) ),
+			'timeline'           => array( 'TF_El_Timeline', __( 'Content Timeline', 'terra-firma' ) ),
+			'table'              => array( 'TF_El_Table', __( 'Data Table', 'terra-firma' ) ),
+			'adv-table'          => array( 'TF_El_Adv_Table', __( 'Advanced Data Table', 'terra-firma' ) ),
+			'calendar'           => array( 'TF_El_Calendar', __( 'Event Calendar', 'terra-firma' ) ),
+			'map'                => array( 'TF_El_Map', __( 'Map', 'terra-firma' ) ),
+			'nav-menu'           => array( 'TF_El_Nav_Menu', __( 'Nav Menu', 'terra-firma' ) ),
+			'mega-menu'          => array( 'TF_El_Mega_Menu', __( 'Mega Menu', 'terra-firma' ) ),
+			'one-page-nav'       => array( 'TF_El_One_Page_Nav', __( 'One Page Navigation', 'terra-firma' ) ),
+			'search'             => array( 'TF_El_Search', __( 'Live Search', 'terra-firma' ) ),
+			'price-menu'         => array( 'TF_El_Price_Menu', __( 'Price Menu', 'terra-firma' ) ),
+			'pricing-compare'    => array( 'TF_El_Pricing_Compare', __( 'Pricing Comparison', 'terra-firma' ) ),
+			'pricing-slider'     => array( 'TF_El_Pricing_Slider', __( 'Pricing Slider', 'terra-firma' ) ),
+			'code'               => array( 'TF_El_Code', __( 'Code Block', 'terra-firma' ) ),
+			'product-card'       => array( 'TF_El_Product_Card', __( 'Product Card', 'terra-firma' ) ),
+			'protected'          => array( 'TF_El_Protected', __( 'Protected Content', 'terra-firma' ) ),
+			'login'              => array( 'TF_El_Login', __( 'Login & Register', 'terra-firma' ) ),
+			'toc'                => array( 'TF_El_TOC', __( 'Table of Contents', 'terra-firma' ) ),
 		);
 	}
 
@@ -82,10 +106,21 @@ class TF_El {
 		'tf-el-360'       => 'viewer-360',
 		'tf-el-accordion-img' => 'image-accordion',
 		'tf-el-stack'     => 'stacked-cards',
+		'tf-el-posts'     => 'posts',        // Category tabs, load more.
+		'tf-el-ticker'    => 'ticker',
+		'tf-el-table'     => 'adv-table',
+		'tf-el-calendar'  => 'calendar',
+		'tf-el-map'       => 'map',
+		'tf-el-menu'      => 'nav-menu',
+		'tf-el-opn'       => 'one-page-nav',
+		'tf-el-search'    => 'search',
+		'tf-el-pslider'   => 'pricing-slider',
+		'tf-el-code'      => 'code',
+		'tf-el-toc'       => 'toc',
 	);
 
 	/** Stylesheets shared by several widgets. */
-	const STYLES = array( 'tf-el-carousel' => 'carousel', 'tf-el-lightbox' => 'lightbox' );
+	const STYLES = array( 'tf-el-carousel' => 'carousel', 'tf-el-lightbox' => 'lightbox', 'tf-el-cards' => 'post-cards' );
 
 	private static $module;
 
@@ -96,9 +131,80 @@ class TF_El {
 		add_action( 'elementor/elements/categories_registered', array( __CLASS__, 'category' ) );
 		add_action( 'elementor/widgets/register', array( __CLASS__, 'register' ) );
 		add_action( 'elementor/editor/after_enqueue_styles', array( __CLASS__, 'editor_style' ) );
+		add_action( 'template_redirect', array( __CLASS__, 'protected_unlock' ) );
 		if ( $module->get( 'wrapper_link', true ) ) {
 			self::wrapper_link_hooks();
 		}
+	}
+
+	/** Cookie value that unlocks one Protected Content widget (changes when its password does). */
+	public static function protected_token( $eid, $password ) {
+		$data = 'tf-prot|' . $eid . '|' . $password;
+		return class_exists( 'TF_Secrets' ) ? TF_Secrets::mac( $data ) : hash_hmac( 'sha256', $data, wp_salt( 'auth' ) );
+	}
+
+	/** A widget's settings, found by its element id inside an Elementor document. */
+	private static function find_element( $elements, $eid ) {
+		foreach ( (array) $elements as $el ) {
+			if ( isset( $el['id'] ) && (string) $el['id'] === $eid ) {
+				return $el;
+			}
+			if ( ! empty( $el['elements'] ) ) {
+				$hit = self::find_element( $el['elements'], $eid );
+				if ( $hit ) {
+					return $hit;
+				}
+			}
+		}
+		return null;
+	}
+
+	/** The Protected Content password form posts here; a right password sets a cookie and reloads the page. */
+	public static function protected_unlock() {
+		if ( empty( $_POST['tf_prot_eid'] ) || empty( $_POST['tf_prot_doc'] ) || ! isset( $_POST['tf_prot_pw'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- A public password form on cached pages; checked by rate limit and password.
+			return;
+		}
+		$eid  = preg_replace( '/[^a-z0-9]/', '', strtolower( (string) wp_unslash( $_POST['tf_prot_eid'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification,WordPress.Security.ValidatedSanitizedInput
+		$doc  = absint( $_POST['tf_prot_doc'] ); // phpcs:ignore WordPress.Security.NonceVerification
+		$pw   = (string) wp_unslash( $_POST['tf_prot_pw'] ); // phpcs:ignore WordPress.Security.NonceVerification,WordPress.Security.ValidatedSanitizedInput
+		$back = remove_query_arg( 'tf-prot', wp_get_referer() ? wp_get_referer() : home_url( '/' ) );
+		if ( '' === $eid || ! $doc || ! class_exists( '\Elementor\Plugin' ) ) {
+			return;
+		}
+		$ip   = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$key  = 'tf_prot_' . md5( $ip . '|' . $eid );
+		$hits = (int) get_transient( $key );
+		if ( $hits >= 10 ) {
+			wp_safe_redirect( add_query_arg( 'tf-prot', 'wait', $back ) . '#tf-prot-' . $eid );
+			exit;
+		}
+		$document = \Elementor\Plugin::$instance->documents->get( $doc );
+		$el       = $document ? self::find_element( $document->get_elements_data(), $eid ) : null;
+		$set      = $el['settings'] ?? array();
+		if ( ! $el || 'tf-protected' !== ( $el['widgetType'] ?? '' ) || 'password' !== ( $set['mode'] ?? 'password' ) || '' === (string) ( $set['password'] ?? '' ) ) {
+			return;
+		}
+		if ( ! hash_equals( (string) $set['password'], $pw ) ) {
+			set_transient( $key, $hits + 1, 15 * MINUTE_IN_SECONDS );
+			wp_safe_redirect( add_query_arg( 'tf-prot', 'no', $back ) . '#tf-prot-' . $eid );
+			exit;
+		}
+		delete_transient( $key );
+		$days = max( 0, (int) ( $set['remember_days'] ?? 0 ) );
+		setcookie(
+			'tf_prot_' . $eid,
+			self::protected_token( $eid, (string) $set['password'] ),
+			array(
+				'expires'  => $days ? time() + $days * DAY_IN_SECONDS : 0,
+				'path'     => COOKIEPATH ? COOKIEPATH : '/',
+				'domain'   => COOKIE_DOMAIN,
+				'secure'   => is_ssl(),
+				'httponly' => true,
+				'samesite' => 'Lax',
+			)
+		);
+		wp_safe_redirect( $back . '#tf-prot-' . $eid );
+		exit;
 	}
 
 	/** Only the footer extras (no Elementor on this site). */
