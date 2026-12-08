@@ -134,11 +134,13 @@ class TF_WPF {
 	}
 
 	/** Wrap a Terra Firma email in the Branded Emails design when that's on for WPForms, else a plain readable page. */
-	public static function email_page( $inner, $subject, $to ) {
+	public static function email_page( $inner, $subject, $to, $form_data = array() ) {
 		$plugin = class_exists( 'TF_Plugin' ) ? TF_Plugin::instance() : null;
 		$brand  = $plugin ? $plugin->module( 'memberpress_emails' ) : null;
-		if ( $brand && TF_Settings::is_enabled( 'memberpress_emails' ) && TF_Settings::get_value( 'memberpress_emails', 'wpf_on', false ) && method_exists( $brand, 'render' ) ) {
-			return $brand->render( '<h1>' . esc_html( $subject ) . '</h1>' . $inner, false );
+		$choice = sanitize_key( (string) ( $form_data['settings']['tf_email_design'] ?? '' ) );
+		if ( 'wpforms' !== $choice && $brand && TF_Settings::is_enabled( 'memberpress_emails' ) && TF_Settings::get_value( 'memberpress_emails', 'wpf_on', false ) && method_exists( $brand, 'render' ) ) {
+			$style = method_exists( $brand, 'styles' ) && isset( $brand::styles()[ $choice ] ) ? $choice : null;
+			return $brand->render( '<h1>' . esc_html( $subject ) . '</h1>' . $inner, false, $style );
 		}
 		return '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:24px;background:#f4f4f4;font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#222"><div style="max-width:600px;margin:0 auto;background:#fff;padding:28px;border-radius:8px">' . $inner . '</div></body></html>';
 	}

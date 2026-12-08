@@ -239,7 +239,7 @@ class TF_Mod_Wpf_Notify extends TF_WPF_Module {
 		}
 		$body  = wpautop( wp_kses_post( $body ) );
 		$body  = str_replace( array( '<p>' . $token . '</p>', $token ), TF_WPF::fields_html( $fields ), $body );
-		$html  = TF_WPF::email_page( $body, $subject, $to );
+		$html  = TF_WPF::email_page( $body, $subject, $to, $form_data );
 		$heads = array( 'Content-Type: text/html; charset=UTF-8' );
 		foreach ( array( 'cc' => 'Cc', 'bcc' => 'Bcc', 'replyto' => 'Reply-To' ) as $k => $h ) {
 			$list = $this->addresses( TF_WPF::setting( $form_data, "tf_n{$i}_{$k}", '' ), $form_data, $fields );
