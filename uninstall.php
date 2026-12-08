@@ -138,3 +138,8 @@ wp_clear_scheduled_hook( 'tf_mail_log_prune' );
 delete_metadata( 'user', 0, 'tf_fm_unlock', '', true );
 delete_metadata( 'user', 0, 'tf_fm_code', '', true );
 wp_clear_scheduled_hook( 'tf_fm_trash_cleanup' );
+
+// Social Feeds: connected accounts (and their sign-ins), saved posts and the schedule. Feeds themselves are kept.
+wp_clear_scheduled_hook( 'tf_social_refresh' );
+delete_option( 'tf_social_accounts' );
+$GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->options} WHERE option_name LIKE 'tf\\_social\\_posts\\_%'" ); // phpcs:ignore WordPress.DB
