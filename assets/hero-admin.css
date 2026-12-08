@@ -1,0 +1,72 @@
+/* Terra Firma › Heroes */
+.tfh-intro { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px 32px; align-items: start; background: #fff; border: 1px solid #dcdcde; border-radius: 10px; padding: 18px 22px; margin: 14px 0 6px; }
+.tfh-intro h2 { margin: 0 0 6px; font-size: 17px; }
+.tfh-intro p { margin: 0; color: #50575e; line-height: 1.55; }
+.tfh-intro ol { margin: 0 0 0 18px; line-height: 1.7; }
+.tfh-intro .tfh-intro-actions { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 8px; }
+@media (max-width: 960px) { .tfh-intro { grid-template-columns: 1fr; } }
+.tfh-thumb { width: 96px; height: 54px; object-fit: cover; border-radius: 4px; display: block; }
+.tfh-code { user-select: all; font-size: 12px; }
+
+#tf_hero .inside { margin: 0; padding: 0; }
+.tfh-sec { padding: 16px 20px; border-top: 1px solid #f0f0f1; }
+.tfh-sec > h3 { margin: 0 0 10px; font-size: 14px; }
+.tfh-row { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 6px 18px; padding: 10px 0; border-top: 1px solid #f6f7f7; }
+.tfh-sec > .tfh-row:first-of-type { border-top: 0; }
+.tfh-label { font-weight: 600; padding-top: 6px; }
+.tfh-ctl .description { margin-top: 6px; max-width: 640px; }
+.tfh-inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; vertical-align: middle; }
+.tfh-range { display: inline-flex; align-items: center; gap: 8px; }
+.tfh-range input { width: 140px; }
+.tfh-range output { min-width: 38px; color: #50575e; }
+.tfh-pic { display: flex; gap: 14px; align-items: flex-start; }
+.tfh-pic > div { flex: 1; min-width: 0; }
+.tfh-pic-thumb { flex: none; width: 128px; height: 72px; border-radius: 6px; background: #f0f0f1; overflow: hidden; }
+.tfh-pic-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tfh-pic p { margin: 6px 0 0; }
+@media (max-width: 782px) { .tfh-row { grid-template-columns: 1fr; } .tfh-label { padding-top: 0; } }
+
+/* Preview */
+.tfh-preview { padding: 14px 20px 16px; background: #f6f7f7; }
+.tfh-preview-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.tfh-devices { display: flex; gap: 4px; }
+.tfh-devices .button.is-active { background: #1d2327; border-color: #1d2327; color: #fff; }
+.tfh-preview-bar .description.is-stale { color: #9a5b0b; font-weight: 600; }
+.tfh-stage { position: relative; overflow: hidden; border-radius: 8px; background: #1d2327; display: flex; justify-content: center; }
+.tfh-stage iframe { border: 0; background: #fff; transform-origin: top center; flex: none; }
+.tfh-preview-empty { margin: 0; padding: 18px; text-align: center; color: #50575e; background: #fff; border: 1px dashed #c3c4c7; border-radius: 8px; }
+
+/* Layers */
+.tfh-layers { display: flex; flex-direction: column; gap: 8px; }
+.tfh-layer { border: 1px solid #dcdcde; border-radius: 8px; background: #fff; }
+.tfh-layer.is-open { border-color: #8c8f94; }
+.tfh-layer-head { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+.tfh-layer-head .button-link { text-decoration: none; min-width: 28px; min-height: 28px; font-size: 14px; }
+.tfh-toggle { font-weight: 600; }
+.tfh-badge { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 2px 8px; border-radius: 10px; background: #f0f0f1; color: #3c434a; }
+.tfh-layer[data-type="button"] .tfh-badge { background: #fcf0e8; color: #7a3a12; }
+.tfh-layer[data-type="shape"] .tfh-badge { background: #eef2f7; color: #1f2e44; }
+.tfh-sum { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #50575e; }
+.tfh-del { color: #b32d2e !important; }
+.tfh-layer-body { padding: 0 14px 12px; border-top: 1px solid #f0f0f1; }
+.tfh-btncolors > span { display: inline-flex; align-items: center; gap: 6px; }
+.tfh-sizes { overflow-x: auto; padding-top: 10px; }
+.tfh-sizes table { border-collapse: collapse; min-width: 640px; }
+.tfh-sizes th, .tfh-sizes td { padding: 4px 6px; text-align: left; vertical-align: middle; }
+.tfh-sizes thead th { font-weight: 600; color: #50575e; font-size: 12px; }
+.tfh-sizes tbody th { font-weight: 600; white-space: nowrap; padding-right: 12px; }
+.tfh-sizes td { white-space: nowrap; }
+.tfh-sizes td select { max-width: 104px; margin-right: 4px; }
+.tfh-sizes td input[type="number"], .tfh-sizes td input[type="text"] { width: 70px; }
+.tfh-add { margin: 12px 0 0; display: flex; gap: 6px; }
+.tfh-adv summary { cursor: pointer; font-weight: 600; }
+
+/* Help box */
+.tfh-help ul { margin: 0 0 12px 16px; list-style: disc; }
+.tfh-help li { margin-bottom: 4px; }
+.tfh-copyrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+/* Importer */
+.tfh-wrap .tfh-lead { max-width: 720px; font-size: 14px; line-height: 1.55; }
+.tfh-wrap .tfh-list { list-style: disc; margin-left: 20px; max-width: 720px; }
+.tfh-import { display: flex; align-items: center; gap: 8px; margin-top: 16px; }

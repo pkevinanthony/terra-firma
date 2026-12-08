@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.38.0
+Stable tag: 0.39.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -51,6 +51,24 @@ Page Cache works on Nginx, Apache, LiteSpeed, OpenLiteSpeed and managed hosts wi
 
 **Tools**: Export and import all settings as JSON.
 
+== Hero headers ==
+
+Hero Headers (Modules › Content) makes the big header at the top of a page: a picture or muted, looping video (Vimeo, YouTube or an MP4 file) with a headline, text, buttons and shapes. It was the separate Terra Nova plugin.
+
+* The picture shows the moment the page opens; the video starts a few seconds later (or at the first scroll or tap) and fades in only once it's playing, so there's never a black flash and it doesn't slow the page.
+* Each piece of text, button and shape is placed for desktop, notebook, tablet and phone, and shrinks with the hero in between.
+* Photo filters, see-through screen patterns and a colour wash, like Slider Revolution offers.
+* Buttons can use your theme's own button classes so they match the rest of the site.
+
+To use it:
+
+1. Switch on Hero Headers, then go to Terra Firma › Heroes and click Add hero. If you use Slider Revolution, "Import from Slider Revolution" rebuilds a slider as a hero (first slide only; your slider isn't changed).
+2. Paste the Vimeo or YouTube link, choose a picture (a still from the video works best), and add text and buttons.
+3. Publish, then check it at each screen size in the preview at the top of the screen.
+4. Put it first on the page: the Hero block in the block editor, the "Hero" element in WPBakery, or the shortcode [tf_hero id="123"] anywhere else.
+
+Moving from Terra Nova: deactivate the Terra Nova plugin. Your heroes, [terra_nova_hero] shortcodes and WPBakery elements keep working from Terra Firma.
+
 == Emergency switches (wp-config.php) ==
 
 * `define( 'TF_DISABLE_CUSTOM_LOGIN_URL', true );` turns off the custom login URL if you are locked out.
@@ -84,6 +102,13 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.39.0 =
+* New: Hero Headers (Content) — Terra Nova joins Terra Firma. Fast full-screen video or picture headers with text, buttons and shapes laid out per screen size, photo filters, screen patterns and a Slider Revolution importer.
+* Hero editor rebuilt: live preview at desktop, notebook, tablet and phone sizes; paste a Vimeo or YouTube link; pick the picture from the Media Library; colour pickers; add, remove and reorder text, buttons and shapes; set size, position, width and visibility for each screen size without editing JSON.
+* New Hero block for the block editor, alongside the WPBakery element and the [tf_hero] shortcode. [terra_nova_hero] still works.
+* Module settings: your site header (so heroes fill the screen below it), when background videos start, and who can make heroes.
+* Step-by-step help on the module card, above the Heroes list and beside the editor.
 
 = 0.38.0 =
 * New: choose how module settings open. Six layouts: Expand in place, Cards (with each module's main setting on its card), Split view (list and settings side by side, arrow keys move between modules), Full page (Back button returns to the list), Pop-up, and the classic Side panel.
