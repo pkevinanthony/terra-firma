@@ -125,6 +125,11 @@ class TF_El_Form_Styler extends TF_El_Widget {
 			}
 			return;
 		}
-		echo '<div class="tf-fs tf-fs-' . esc_attr( $p ) . ( self::on( $s, 'full_button' ) ? ' tf-fs-full' : '' ) . '">' . do_shortcode( sprintf( $map[ $p ], $id ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- Each form plugin escapes its own markup.
+		$html = do_shortcode( sprintf( $map[ $p ], $id ) );
+		if ( \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
+			// The editor preview doesn't load the form plugin's scripts, so its inline set-up code would only throw errors there.
+			$html = preg_replace( '#<script\b[^>]*>.*?</script>#is', '', $html );
+		}
+		echo '<div class="tf-fs tf-fs-' . esc_attr( $p ) . ( self::on( $s, 'full_button' ) ? ' tf-fs-full' : '' ) . '">' . $html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- Each form plugin escapes its own markup.
 	}
 }

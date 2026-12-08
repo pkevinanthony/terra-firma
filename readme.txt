@@ -103,6 +103,9 @@ Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Modu
 
 == Changelog ==
 
+= 0.48.1 =
+* Form Styler no longer shows script errors from the form plugin inside the Elementor editor.
+
 = 0.48.0 =
 * 15 more Elementor widgets (store and integrations). They appear only when what they need is on the site.
 * WooCommerce: Product Grid & List, Product Carousel, Product Collections (category tiles), Product Compare (with “show only differences”), Product Title, Product Rating and Order Thank You.
