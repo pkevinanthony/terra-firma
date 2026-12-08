@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Terra Firma
  * Description:       One modular toolkit for WordPress: content tools, admin clean-up, login security, custom code, SEO with AI agents, page caching and performance, a firewall and malware scanner, backups and migration, and a native MCP server for AI apps. Turn on only what you need.
- * Version:           0.42.5
+ * Version:           0.43.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Terra Firma
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TF_VERSION', '0.42.5' );
+define( 'TF_VERSION', '0.43.0' );
 define( 'TF_FILE', __FILE__ );
 define( 'TF_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TF_URL', plugin_dir_url( __FILE__ ) );
@@ -30,6 +30,23 @@ if ( ! defined( 'TF_LICENSE_SERVER' ) ) {
 // with a terra-firma.zip asset. Empty turns update checks off.
 if ( ! defined( 'TF_UPDATE_REPO' ) ) {
 	define( 'TF_UPDATE_REPO', 'pkevinanthony/terra-firma' );
+}
+
+// Crash guard first: an error in Terra Firma must never take the whole site down.
+require_once TF_DIR . 'includes/class-tf-guard.php';
+TF_Guard::start();
+if ( TF_Guard::safe_mode() ) {
+	// Safe mode: only what's needed to receive a (signed) fixed update.
+	require_once TF_DIR . 'includes/class-tf-license.php';
+	require_once TF_DIR . 'includes/class-tf-updater.php';
+require_once TF_DIR . 'includes/class-tf-signature.php';
+	require_once TF_DIR . 'includes/class-tf-signature.php';
+	TF_Updater::init();
+TF_Signature::init();
+	TF_Signature::init();
+	add_filter( 'pre_set_site_transient_update_plugins', array( 'TF_License', 'update_check' ) );
+	add_filter( 'plugins_api', array( 'TF_License', 'plugin_info' ), 20, 3 );
+	return;
 }
 
 require_once TF_DIR . 'includes/class-tf-module.php';

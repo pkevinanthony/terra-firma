@@ -579,7 +579,7 @@ class TF_License {
 	}
 
 	public static function update_check( $transient ) {
-		if ( ! is_object( $transient ) || empty( $transient->checked ) ) {
+		if ( ! is_object( $transient ) || empty( $transient->checked ) || ( class_exists( 'TF_Updater' ) && TF_Updater::beta() ) ) {
 			return $transient;
 		}
 		$info = self::remote_info();
@@ -611,7 +611,7 @@ class TF_License {
 	}
 
 	public static function plugin_info( $result, $action, $args ) {
-		if ( 'plugin_information' !== $action || empty( $args->slug ) || dirname( plugin_basename( TF_FILE ) ) !== $args->slug ) {
+		if ( 'plugin_information' !== $action || empty( $args->slug ) || dirname( plugin_basename( TF_FILE ) ) !== $args->slug || ( class_exists( 'TF_Updater' ) && TF_Updater::beta() ) ) {
 			return $result;
 		}
 		$info = self::remote_info( true );

@@ -1062,6 +1062,18 @@ class TF_Admin {
 					<button type="submit" class="tf-btn"><?php esc_html_e( 'Import', 'terra-firma' ); ?></button>
 				</form>
 			</section>
+			<section class="tf-panel">
+				<h2 class="tf-h3"><?php esc_html_e( 'Updates', 'terra-firma' ); ?></h2>
+				<p><?php esc_html_e( 'Every Terra Firma update is signed. Before installing one, this site checks the signature against the key built into Terra Firma and refuses anything that doesn’t match – so a hijacked download source can’t push code here.', 'terra-firma' ); ?></p>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<input type="hidden" name="action" value="tf_update_channel" />
+					<?php wp_nonce_field( 'tf_update_channel' ); ?>
+					<?php $beta = TF_Updater::beta(); ?>
+					<label style="display:block;margin:6px 0"><input type="radio" name="channel" value="stable" <?php checked( ! $beta ); ?>> <strong><?php esc_html_e( 'Stable', 'terra-firma' ); ?></strong> – <?php esc_html_e( 'versions that have already run on test sites first. Right for live sites.', 'terra-firma' ); ?></label>
+					<label style="display:block;margin:6px 0"><input type="radio" name="channel" value="beta" <?php checked( $beta ); ?>> <strong><?php esc_html_e( 'Beta', 'terra-firma' ); ?></strong> – <?php esc_html_e( 'new versions as soon as they’re published, before everyone else. For test and staging sites.', 'terra-firma' ); ?></label>
+					<button type="submit" class="tf-btn tf-btn-sm"><?php esc_html_e( 'Save', 'terra-firma' ); ?></button>
+				</form>
+			</section>
 			<?php $sec = TF_Secrets::status(); ?>
 			<section class="tf-panel">
 				<h2 class="tf-h3"><?php esc_html_e( 'Passwords and API keys', 'terra-firma' ); ?></h2>

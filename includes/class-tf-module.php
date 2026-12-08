@@ -26,6 +26,9 @@ abstract class TF_Module {
 	/**
 	 * Category slug: content, admin, login, code, disable, security, optimize, utilities.
 	 */
+	/** Its file, relative to the plugin folder (set while loading; used by the crash guard). */
+	public $file = '';
+
 	public $category = 'utilities';
 
 	/** Other categories this module is also listed under on the Modules screen (its settings stay in one place). */

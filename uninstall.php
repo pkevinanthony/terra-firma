@@ -164,3 +164,7 @@ delete_option( 'tf_secrets_error' );
 // Email connection indicator.
 delete_option( 'tf_mail_status' );
 wp_clear_scheduled_hook( 'tf_mail_status_check' );
+
+// Crash guard and update channel.
+delete_option( 'tf_guard' );
+delete_option( 'tf_update_channel' );

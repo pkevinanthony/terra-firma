@@ -22,6 +22,7 @@ class TF_Updater {
 		add_action( 'upgrader_process_complete', array( __CLASS__, 'clear' ) );
 		add_filter( 'plugin_row_meta', array( __CLASS__, 'row_meta' ), 10, 2 );
 		add_action( 'admin_post_tf_check_updates', array( __CLASS__, 'check_now' ) );
+		add_action( 'admin_post_tf_update_channel', array( __CLASS__, 'save_channel' ) );
 	}
 
 	/** owner/repo on GitHub; empty switches GitHub updates off. */
@@ -31,8 +32,14 @@ class TF_Updater {
 		return preg_match( '#^[\w.-]+/[\w.-]+$#', $r ) ? $r : '';
 	}
 
+	/** Beta: this site gets new versions as soon as they're published (as GitHub pre-releases), before everyone else. */
+	public static function beta() {
+		return 'beta' === get_option( 'tf_update_channel', 'stable' );
+	}
+
 	public static function active() {
-		return '' !== self::repo() && ! TF_License::enabled();
+		// Beta sites always follow GitHub, even with a license server set.
+		return '' !== self::repo() && ( ! TF_License::enabled() || self::beta() );
 	}
 
 	/**
@@ -46,20 +53,35 @@ class TF_Updater {
 			return null;
 		}
 		$c = get_transient( self::CACHE );
-		if ( ! $force && is_array( $c ) ) {
+		if ( ! $force && is_array( $c ) && ( $c['channel'] ?? 'stable' ) === ( self::beta() ? 'beta' : 'stable' ) ) {
 			return $c['version'] ? $c : null;
 		}
-		$api = (string) apply_filters( 'terra_firma_update_api', 'https://api.github.com/repos/' . self::repo() . '/releases/latest' );
+		$base = 'https://api.github.com/repos/' . self::repo() . '/releases';
+		$api  = (string) apply_filters( 'terra_firma_update_api', self::beta() ? $base . '?per_page=10' : $base . '/latest' );
 		$r   = wp_remote_get( $api, array( 'timeout' => 15, 'headers' => array( 'Accept' => 'application/vnd.github+json', 'X-GitHub-Api-Version' => '2022-11-28' ) ) );
 		$j   = is_wp_error( $r ) ? null : json_decode( (string) wp_remote_retrieve_body( $r ), true );
+		if ( self::beta() && is_array( $j ) && isset( $j[0] ) ) {
+			// Newest published release, pre-releases included.
+			$pick = null;
+			foreach ( $j as $rel ) {
+				if ( empty( $rel['draft'] ) && ! empty( $rel['tag_name'] ) && ( ! $pick || version_compare( ltrim( $rel['tag_name'], 'vV' ), ltrim( $pick['tag_name'], 'vV' ), '>' ) ) ) {
+					$pick = $rel;
+				}
+			}
+			$j = $pick;
+		}
 		if ( ! is_array( $j ) || 200 !== (int) wp_remote_retrieve_response_code( $r ) || empty( $j['tag_name'] ) ) {
 			set_transient( self::CACHE, array( 'version' => '', 'error' => is_wp_error( $r ) ? $r->get_error_message() : 'HTTP ' . wp_remote_retrieve_response_code( $r ) ), HOUR_IN_SECONDS );
 			return null;
 		}
 		$zip = '';
+		$sig = '';
 		foreach ( (array) ( $j['assets'] ?? array() ) as $a ) {
 			if ( self::ASSET === ( $a['name'] ?? '' ) && ! empty( $a['browser_download_url'] ) ) {
 				$zip = (string) $a['browser_download_url'];
+			}
+			if ( self::ASSET . '.sig' === ( $a['name'] ?? '' ) && ! empty( $a['browser_download_url'] ) ) {
+				$sig = (string) $a['browser_download_url'];
 			}
 		}
 		$out = array(
@@ -68,6 +90,9 @@ class TF_Updater {
 			'notes'     => (string) ( $j['body'] ?? '' ),
 			'published' => (string) ( $j['published_at'] ?? '' ),
 			'url'       => (string) ( $j['html_url'] ?? '' ),
+			'sig_url'   => $sig,
+			'beta'      => ! empty( $j['prerelease'] ),
+			'channel'   => self::beta() ? 'beta' : 'stable',
 		);
 		set_transient( self::CACHE, $out, 12 * HOUR_IN_SECONDS );
 		return $out;
@@ -75,6 +100,18 @@ class TF_Updater {
 
 	public static function clear() {
 		delete_transient( self::CACHE );
+	}
+
+	public static function save_channel() {
+		if ( ! current_user_can( 'update_plugins' ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'terra-firma' ) );
+		}
+		check_admin_referer( 'tf_update_channel' );
+		update_option( 'tf_update_channel', ( isset( $_POST['channel'] ) && 'beta' === $_POST['channel'] ) ? 'beta' : 'stable', true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		self::clear();
+		delete_site_transient( 'update_plugins' );
+		wp_safe_redirect( admin_url( 'admin.php?page=terra-firma-tools&tf_msg=channel' ) );
+		exit;
 	}
 
 	public static function update_check( $transient ) {

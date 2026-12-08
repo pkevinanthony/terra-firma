@@ -44,7 +44,13 @@ class TF_Plugin {
 
 		foreach ( $this->modules as $id => $module ) {
 			if ( TF_Settings::is_enabled( $id ) ) {
-				$module->init();
+				// An exception here switches off just this module, not the site.
+				TF_Guard::run(
+					$module->file,
+					function () use ( $module ) {
+						$module->init();
+					}
+				);
 			}
 		}
 
@@ -86,8 +92,13 @@ class TF_Plugin {
 		}
 		sort( $files );
 		foreach ( $files as $file ) {
+			$rel = TF_Guard::rel( $file );
+			if ( TF_Guard::file_off( $rel ) ) {
+				continue; // Crashed last time: skipped until an update or "Try again".
+			}
 			$module = require_once $file;
 			if ( $module instanceof TF_Module && $module->id ) {
+				$module->file                 = $rel;
 				$this->modules[ $module->id ] = $module;
 			}
 		}
