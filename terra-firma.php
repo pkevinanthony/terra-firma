@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Terra Firma
  * Description:       One modular toolkit for WordPress: content tools, admin clean-up, login security, custom code, SEO with AI agents, page caching and performance, a firewall and malware scanner, backups and migration, and a native MCP server for AI apps. Turn on only what you need.
- * Version:           0.42.2
+ * Version:           0.42.3
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Terra Firma
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TF_VERSION', '0.42.2' );
+define( 'TF_VERSION', '0.42.3' );
 define( 'TF_FILE', __FILE__ );
 define( 'TF_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TF_URL', plugin_dir_url( __FILE__ ) );
@@ -34,6 +34,7 @@ if ( ! defined( 'TF_UPDATE_REPO' ) ) {
 
 require_once TF_DIR . 'includes/class-tf-module.php';
 require_once TF_DIR . 'includes/class-tf-settings.php';
+require_once TF_DIR . 'includes/class-tf-secrets.php';
 require_once TF_DIR . 'includes/class-tf-license.php';
 require_once TF_DIR . 'includes/class-tf-updater.php';
 require_once TF_DIR . 'includes/class-tf-plugin.php';
@@ -74,6 +75,7 @@ if ( is_admin() ) {
 }
 
 TF_Settings::init();
+TF_Secrets::init();
 TF_License::init();
 TF_Updater::init();
 TF_History::init();

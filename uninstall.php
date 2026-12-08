@@ -154,3 +154,9 @@ if ( is_dir( $tf_social_dir ) ) {
 	rmdir( $tf_social_dir ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 }
 $GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->options} WHERE option_name LIKE 'tf\\_social\\_posts\\_%'" ); // phpcs:ignore WordPress.DB
+
+// Encryption bookkeeping for saved passwords and API keys.
+delete_option( 'tf_secrets_version' );
+delete_option( 'tf_secrets_reseal' );
+delete_option( 'tf_secrets_dbkey' );
+delete_option( 'tf_secrets_error' );

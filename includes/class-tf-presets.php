@@ -199,12 +199,8 @@ class TF_Presets {
 		foreach ( TF_Settings::all()['modules'] as $id => $vals ) {
 			if ( ! empty( $vals['enabled'] ) && TF_Plugin::instance()->module( $id ) ) {
 				unset( $vals['enabled'] );
-				// Secrets don't travel with presets.
-				foreach ( TF_Plugin::instance()->module( $id )->fields() as $f ) {
-					if ( 'password' === ( $f['type'] ?? '' ) ) {
-						unset( $vals[ $f['key'] ] );
-					}
-				}
+				// Secrets (passwords, API keys, nested email credentials) don't travel with presets.
+				$vals = TF_Secrets::strip_module( $id, $vals );
 				$modules[ $id ] = $vals;
 			}
 		}

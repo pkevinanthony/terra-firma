@@ -16,7 +16,8 @@ class TF_Settings {
 	public static function all() {
 		if ( null === self::$cache ) {
 			$opt         = get_option( TF_OPTION, array() );
-			self::$cache = is_array( $opt ) ? $opt : array();
+			// Secrets are stored encrypted; everything reading settings gets them decrypted.
+			self::$cache = is_array( $opt ) ? ( class_exists( 'TF_Secrets' ) ? TF_Secrets::open_deep( $opt ) : $opt ) : array();
 			if ( empty( self::$cache['modules'] ) || ! is_array( self::$cache['modules'] ) ) {
 				self::$cache['modules'] = array();
 			}

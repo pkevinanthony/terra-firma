@@ -94,7 +94,8 @@ class TF_History {
 				'user'    => get_current_user_id(),
 				'summary' => $summary,
 				'modules' => $d['modules'],
-				'before'  => $old,
+				// Secrets are left out; restoring keeps the site's current ones.
+				'before'  => class_exists( 'TF_Secrets' ) ? TF_Secrets::strip_settings( $old ) : $old,
 			)
 		);
 		update_option( self::OPTION, array_slice( $entries, 0, self::KEEP ), false );

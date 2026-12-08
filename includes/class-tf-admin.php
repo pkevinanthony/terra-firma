@@ -1045,7 +1045,7 @@ class TF_Admin {
 		<div class="tf-grid-2">
 			<section class="tf-panel">
 				<h2 class="tf-h3"><?php esc_html_e( 'Export settings', 'terra-firma' ); ?></h2>
-				<p class="tf-muted"><?php esc_html_e( 'Download every Terra Firma setting as a JSON file to copy this setup to another site.', 'terra-firma' ); ?></p>
+				<p class="tf-muted"><?php esc_html_e( 'Download every Terra Firma setting as a JSON file to copy this setup to another site. Passwords and API keys are left out, so the file is safe to share; enter them again on the other site.', 'terra-firma' ); ?></p>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="tf_export" />
 					<?php wp_nonce_field( 'tf_export' ); ?>
@@ -1061,6 +1061,18 @@ class TF_Admin {
 					<input type="file" name="tf_import_file" accept=".json,application/json" required />
 					<button type="submit" class="tf-btn"><?php esc_html_e( 'Import', 'terra-firma' ); ?></button>
 				</form>
+			</section>
+			<?php $sec = TF_Secrets::status(); ?>
+			<section class="tf-panel">
+				<h2 class="tf-h3"><?php esc_html_e( 'Passwords and API keys', 'terra-firma' ); ?></h2>
+				<p class="<?php echo 'constant' === $sec['source'] && $sec['cipher'] ? '' : 'tf-muted'; ?>"><?php echo esc_html( $sec['text'] ); ?></p>
+				<p class="tf-muted"><?php esc_html_e( 'They’re never shown on screen, never given to AI agents, and never included in exports, settings history or presets.', 'terra-firma' ); ?></p>
+				<?php if ( 'constant' !== $sec['source'] && $sec['cipher'] ) : ?>
+					<p><strong><?php esc_html_e( 'Recommended:', 'terra-firma' ); ?></strong> <?php esc_html_e( 'add this line to wp-config.php, above “That’s all, stop editing”. It was made just now, at random, for this site; nothing is saved until you add it. Terra Firma re-encrypts everything with it automatically.', 'terra-firma' ); ?></p>
+					<p><input type="text" readonly class="large-text code" onclick="this.select()" value="<?php echo esc_attr( "define( 'TF_SECRET_KEY', '" . wp_generate_password( 64, false ) . "' );" ); ?>"></p>
+					<p class="tf-muted"><?php esc_html_e( 'Keep a copy of wp-config.php with your backups: without this line, saved keys can’t be read and need entering again.', 'terra-firma' ); ?></p>
+				<?php endif; ?>
+				<p class="tf-muted"><?php esc_html_e( 'Strongest of all: put a key in wp-config.php itself (for example TF_MAIL_SENDGRID_API_KEY or TF_SMTP_PASSWORD), so it never enters the database.', 'terra-firma' ); ?></p>
 			</section>
 		</div>
 		<?php
@@ -1369,7 +1381,9 @@ class TF_Admin {
 			'plugin'   => 'terra-firma',
 			'version'  => TF_VERSION,
 			'exported' => gmdate( 'c' ),
-			'settings' => get_option( TF_OPTION, array() ),
+			// Passwords and API keys stay on this site. Importing keeps the importing site's own.
+			'settings' => TF_Secrets::strip_settings( get_option( TF_OPTION, array() ) ),
+			'secrets'  => 'removed',
 		);
 		nocache_headers();
 		header( 'Content-Type: application/json; charset=utf-8' );

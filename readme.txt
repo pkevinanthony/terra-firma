@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.42.2
+Stable tag: 0.42.3
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -102,6 +102,11 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.42.3 =
+* Security: every saved password and API key is now encrypted in the database (email provider keys and SMTP passwords, CAPTCHA, Cloudflare, PageSpeed, Google Analytics, AI, Twilio, Redis, site password, and cloud backup tokens and FTP passwords). The key lives in wp-config.php: your own TF_SECRET_KEY if defined, otherwise WordPress's security keys. Existing values are encrypted on update; adding TF_SECRET_KEY later re-encrypts them automatically.
+* Security: settings exports, settings history and saved presets no longer contain passwords or API keys, and copies already in history and presets are removed. Importing or restoring keeps the site's current keys.
+* A warning lists any saved keys that can't be read (for example after moving to a server with different wp-config keys), and Terra Firma › Tools shows how keys are protected, with a ready-made TF_SECRET_KEY line.
 
 = 0.42.2 =
 * Licensing: the license server now decides what an expired license does. "Keep working" leaves every module running, stops offering updates and shows a renewal reminder; "Switch off" keeps the 14-day grace period and then switches modules off. Free trials still stop when they end. Needs Simple License Server 1.8.0; older servers keep the switch-off behaviour.

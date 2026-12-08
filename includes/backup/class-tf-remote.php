@@ -39,7 +39,8 @@ class TF_Remote {
 
 	public static function settings() {
 		$s = get_option( self::OPT, array() );
-		$s = is_array( $s ) ? $s : array();
+		// Tokens and passwords are stored encrypted (TF_Secrets seals them on save).
+		$s = is_array( $s ) ? ( class_exists( 'TF_Secrets' ) ? TF_Secrets::open_deep( $s ) : $s ) : array();
 		$s = array_merge( array( 'auto' => true, 'keep' => 10, 'delete_local' => false ), $s );
 		foreach ( array_keys( self::dests() ) as $d ) {
 			$s[ $d ] = isset( $s[ $d ] ) && is_array( $s[ $d ] ) ? $s[ $d ] : array();
