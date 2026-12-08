@@ -1,0 +1,12 @@
+.tf-lc-logo{display:flex;align-items:center;justify-content:center;height:100%;min-height:64px;padding:8px}
+.tf-lc-logo img{display:block;width:auto;max-width:100%;max-height:48px;object-fit:contain}
+.tf-lc-name{font-weight:700;opacity:.6}
+.tf-lc-gray .tf-lc-logo img{filter:grayscale(1);opacity:.65;transition:filter .3s,opacity .3s}
+.tf-lc-gray .tf-lc-logo:hover img,.tf-lc-gray .tf-lc-logo:focus-visible img{filter:none;opacity:1}
+.tf-lc-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+.tf-lc-marquee{--tf-lc-speed:30s;display:flex;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.tf-lc-row{list-style:none;margin:0;padding:0;display:flex;flex:0 0 auto;gap:48px;padding-right:48px;animation:tf-lc-scroll var(--tf-lc-speed) linear infinite}
+.tf-lc-row li{flex:0 0 auto;margin:0}
+.tf-lc-marquee:hover .tf-lc-row,.tf-lc-marquee:focus-within .tf-lc-row{animation-play-state:paused}
+@keyframes tf-lc-scroll{to{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.tf-lc-row{animation:none}.tf-lc-marquee{flex-wrap:wrap;-webkit-mask-image:none;mask-image:none}.tf-lc-row[aria-hidden]{display:none}}

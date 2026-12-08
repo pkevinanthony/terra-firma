@@ -34,6 +34,27 @@ class TF_El {
 			'content-toggle' => array( 'TF_El_Content_Toggle', __( 'Content Toggle', 'terra-firma' ) ),
 			'tooltip'        => array( 'TF_El_Tooltip', __( 'Tooltip', 'terra-firma' ) ),
 			'breadcrumbs'    => array( 'TF_El_Breadcrumbs', __( 'Breadcrumbs', 'terra-firma' ) ),
+			// Phase 2: media & motion.
+			'testimonial-slider' => array( 'TF_El_Testimonial_Slider', __( 'Testimonial Slider', 'terra-firma' ) ),
+			'team-carousel'      => array( 'TF_El_Team_Carousel', __( 'Team Carousel', 'terra-firma' ) ),
+			'logo-carousel'      => array( 'TF_El_Logo_Carousel', __( 'Logo Carousel', 'terra-firma' ) ),
+			'flip-carousel'      => array( 'TF_El_Flip_Carousel', __( 'Flip Carousel', 'terra-firma' ) ),
+			'filter-gallery'     => array( 'TF_El_Filter_Gallery', __( 'Filterable Gallery', 'terra-firma' ) ),
+			'post-gallery'       => array( 'TF_El_Post_Gallery', __( 'Post Gallery', 'terra-firma' ) ),
+			'image-compare'      => array( 'TF_El_Image_Compare', __( 'Before & After', 'terra-firma' ) ),
+			'image-accordion'    => array( 'TF_El_Image_Accordion', __( 'Image Accordion', 'terra-firma' ) ),
+			'hotspots'           => array( 'TF_El_Hotspots', __( 'Image Hotspots', 'terra-firma' ) ),
+			'image-scroller'     => array( 'TF_El_Image_Scroller', __( 'Image Scroller', 'terra-firma' ) ),
+			'popup'              => array( 'TF_El_Popup', __( 'Lightbox & Popup', 'terra-firma' ) ),
+			'offcanvas'          => array( 'TF_El_Offcanvas', __( 'Off-canvas Panel', 'terra-firma' ) ),
+			'sticky-video'       => array( 'TF_El_Sticky_Video', __( 'Sticky Video', 'terra-firma' ) ),
+			'interactive-card'   => array( 'TF_El_Interactive_Card', __( 'Interactive Card', 'terra-firma' ) ),
+			'promo'              => array( 'TF_El_Promo', __( 'Interactive Promo', 'terra-firma' ) ),
+			'stacked-cards'      => array( 'TF_El_Stacked_Cards', __( 'Stacked Cards', 'terra-firma' ) ),
+			'circle'             => array( 'TF_El_Circle', __( 'Interactive Circle', 'terra-firma' ) ),
+			'svg-draw'           => array( 'TF_El_SVG_Draw', __( 'SVG Draw', 'terra-firma' ) ),
+			'chart'              => array( 'TF_El_Chart', __( 'Chart', 'terra-firma' ) ),
+			'viewer-360'         => array( 'TF_El_Viewer_360', __( '360° Viewer', 'terra-firma' ) ),
 		);
 	}
 
@@ -47,7 +68,24 @@ class TF_El {
 		'tf-el-tooltip'   => 'tooltip',
 		'tf-el-flip'      => 'flip-box',
 		'tf-el-link'      => 'wrapper-link',
+		'tf-el-carousel'  => 'carousel',
+		'tf-el-lightbox'  => 'lightbox',
+		'tf-el-gallery'   => 'gallery',     // Filtering, load more.
+		'tf-el-compare'   => 'image-compare',
+		'tf-el-hotspots'  => 'hotspots',
+		'tf-el-dialog'    => 'dialog',      // Popup and off-canvas.
+		'tf-el-video'     => 'sticky-video',
+		'tf-el-card'      => 'interactive-card',
+		'tf-el-circle'    => 'circle',
+		'tf-el-draw'      => 'svg-draw',
+		'tf-el-chart'     => 'chart',
+		'tf-el-360'       => 'viewer-360',
+		'tf-el-accordion-img' => 'image-accordion',
+		'tf-el-stack'     => 'stacked-cards',
 	);
+
+	/** Stylesheets shared by several widgets. */
+	const STYLES = array( 'tf-el-carousel' => 'carousel', 'tf-el-lightbox' => 'lightbox' );
 
 	private static $module;
 
@@ -77,9 +115,13 @@ class TF_El {
 		foreach ( array_keys( self::widgets() ) as $id ) {
 			wp_register_style( 'tf-el-' . $id, $base . $id . '.css', array(), TF_VERSION );
 		}
+		foreach ( self::STYLES as $handle => $file ) {
+			wp_register_style( $handle, $base . $file . '.css', array(), TF_VERSION );
+		}
 		foreach ( self::SCRIPTS as $handle => $file ) {
 			wp_register_script( $handle, $base . $file . '.js', array(), TF_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
 		}
+		wp_add_inline_script( 'tf-el-lightbox', 'window.tfLightboxText=' . wp_json_encode( array( 'close' => __( 'Close', 'terra-firma' ), 'prev' => __( 'Previous', 'terra-firma' ), 'next' => __( 'Next', 'terra-firma' ), 'label' => __( 'Media viewer', 'terra-firma' ) ) ) . ';', 'before' );
 	}
 
 	public static function category( $manager ) {

@@ -42,21 +42,6 @@ class TF_El_Testimonial extends TF_El_Widget {
 		$this->end();
 	}
 
-	/** Stars as one accessible element: "Rated 4.5 out of 5". */
-	public static function stars( $rating ) {
-		$rating = max( 0, min( 5, round( (float) $rating * 2 ) / 2 ) );
-		if ( ! $rating ) {
-			return '';
-		}
-		/* translators: %s: rating */
-		$out = '<div class="tf-tq-stars" role="img" aria-label="' . esc_attr( sprintf( __( 'Rated %s out of 5', 'terra-firma' ), $rating ) ) . '">';
-		for ( $i = 1; $i <= 5; $i++ ) {
-			$fill = $rating >= $i ? 'full' : ( $rating >= $i - 0.5 ? 'half' : 'empty' );
-			$out .= '<span class="tf-star tf-star-' . $fill . '" aria-hidden="true">★</span>';
-		}
-		return $out . '</div>';
-	}
-
 	protected function render() {
 		$s      = $this->s();
 		$layout = in_array( $s['layout'], array( 'classic', 'bubble', 'side' ), true ) ? $s['layout'] : 'classic';

@@ -1,0 +1,6 @@
+.tf-fc{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px}
+.tf-fc a{display:block;width:100%}
+.tf-fc-img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;box-shadow:0 18px 40px -18px rgba(0,0,0,.45)}
+.tf-fc-empty{background:linear-gradient(135deg,#dfe7e2,#c8d4cc)}
+.tf-fc figcaption{font-size:.95em;text-align:center;opacity:0;transition:opacity .3s}
+.tf-car-slide.is-current .tf-fc figcaption{opacity:1}

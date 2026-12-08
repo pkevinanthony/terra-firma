@@ -1,0 +1,19 @@
+.tf-hs{--tf-hs-bg:#5b7f6a;--tf-hs-color:#fff;--tf-hs-size:30px;position:relative}
+.tf-hs-img{display:block;width:100%;height:auto;border-radius:8px}
+.tf-hs-ph{aspect-ratio:16/9;background:linear-gradient(135deg,#dfe7e2,#c8d4cc)}
+.tf-hs-list{list-style:none;margin:0;padding:0}
+.tf-hs-spot{position:absolute;width:0;height:0;margin:0;z-index:1}
+.tf-hs-spot.is-open{z-index:3}
+.tf-hs-dot{position:absolute;left:calc(var(--tf-hs-size)/-2);top:calc(var(--tf-hs-size)/-2);width:var(--tf-hs-size);height:var(--tf-hs-size);padding:0;border:2px solid #fff;border-radius:50%;background:var(--tf-hs-bg);color:var(--tf-hs-color);font:inherit;font-size:.8em;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);transition:transform .2s}
+.tf-hs-dot:hover,.tf-hs-spot.is-open .tf-hs-dot{transform:scale(1.12)}
+.tf-hs-dot:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tf-hs-pulse .tf-hs-dot::after{content:"";position:absolute;inset:-2px;border-radius:50%;box-shadow:0 0 0 0 var(--tf-hs-bg);animation:tf-hs-pulse 2s infinite}
+@keyframes tf-hs-pulse{0%{box-shadow:0 0 0 0 rgba(91,127,106,.6)}80%,100%{box-shadow:0 0 0 14px rgba(91,127,106,0)}}
+.tf-hs-card{position:absolute;bottom:calc(var(--tf-hs-size)/2 + 10px);left:-120px;width:240px;padding:12px 14px;border-radius:8px;background:#fff;color:#23302a;box-shadow:0 12px 30px -10px rgba(0,0,0,.4);font-size:.92em;line-height:1.45}
+.tf-hs-left .tf-hs-card{left:auto;right:-20px}
+.tf-hs-below .tf-hs-card{bottom:auto;top:calc(var(--tf-hs-size)/2 + 10px)}
+.tf-hs-title{display:block;margin-bottom:4px}
+.tf-hs-link{display:inline-block;margin-top:6px;color:#5b7f6a;font-weight:600}
+.tf-hs .screen-reader-text{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(1px,1px,1px,1px);white-space:nowrap}
+@media (max-width:600px){.tf-hs-card{position:fixed;left:16px!important;right:16px!important;bottom:16px!important;top:auto!important;width:auto;z-index:9999}}
+@media (prefers-reduced-motion:reduce){.tf-hs-pulse .tf-hs-dot::after{animation:none}}

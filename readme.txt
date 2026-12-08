@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.45.0
+Stable tag: 0.46.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -102,6 +102,11 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.46.0 =
+* 20 more Elementor widgets (media & motion): Testimonial Slider, Team Carousel, Logo Carousel (continuous, slider or grid), Flip Carousel (3D coverflow), Filterable Gallery (with videos and "Load more"), Post Gallery, Before & After, Image Accordion, Image Hotspots, Image Scroller, Lightbox & Popup (on click, after a delay, on scroll or on exit intent), Off-canvas Panel, Sticky Video, Interactive Card, Interactive Promo, Stacked Cards, Interactive Circle, SVG Draw, Chart (bars, line, pie, doughnut – no chart library) and 360° Viewer.
+* A light, built-in carousel (native scrolling, keyboard, pause button, no autoplay for people who prefer less motion) and an accessible lightbox shared by these widgets.
+* YouTube and Vimeo players load only when someone presses play.
 
 = 0.45.0 =
 * New Elementor Widgets module, with its own "Terra Firma" group in the Elementor panel and an on/off switch for each widget: Info Box, Flip Box, Dual Color Heading, Creative Button (9 hover effects), Feature List, Team Member, Testimonial, Call to Action, Pricing Table, Countdown (date or per-visitor), Counter, Progress Bar (line, circle, half circle), Fancy Text, Divider, Accordion & FAQ (with optional FAQ schema), Tabs, Content Toggle, Tooltip and Breadcrumbs. Each widget's styles and scripts load only on pages that use it; all are keyboard and screen-reader friendly and respect reduced motion.

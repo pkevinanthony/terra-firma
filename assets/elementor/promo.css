@@ -1,0 +1,39 @@
+.tf-promo{--tf-promo-overlay:rgba(15,22,18,.45);--tf-promo-accent:#fff;position:relative;display:block;height:360px;overflow:hidden;border-radius:10px;color:#fff;text-decoration:none;isolation:isolate;background:#5b7f6a}
+.tf-promo:focus-visible{outline:3px solid #5b7f6a;outline-offset:3px}
+.tf-promo-bg{position:absolute;inset:-2px;background:center/cover no-repeat;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.tf-promo-shade{position:absolute;inset:0;background:var(--tf-promo-overlay);transition:transform .55s cubic-bezier(.2,.7,.2,1)}
+.tf-promo-frame{position:absolute;inset:18px;pointer-events:none;display:none}
+.tf-promo-body{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:flex-start;gap:.35em;padding:26px;text-align:left}
+.tf-promo-title{font-size:1.6em;font-weight:800;line-height:1.15}
+.tf-promo-text{opacity:.9;transition:opacity .4s .05s,transform .4s .05s}
+/* Text rises */
+.tf-promo-fx-rise .tf-promo-body{transform:translateY(1.6em);transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+.tf-promo-fx-rise .tf-promo-text{opacity:0}
+.tf-promo-fx-rise:hover .tf-promo-body,.tf-promo-fx-rise:focus-visible .tf-promo-body{transform:none}
+.tf-promo-fx-rise:hover .tf-promo-text,.tf-promo-fx-rise:focus-visible .tf-promo-text{opacity:.9}
+/* Zoom */
+.tf-promo-fx-zoom:hover .tf-promo-bg,.tf-promo-fx-zoom:focus-visible .tf-promo-bg{transform:scale(1.1)}
+.tf-promo-fx-zoom .tf-promo-text{opacity:0;transform:translateY(8px)}
+.tf-promo-fx-zoom:hover .tf-promo-text,.tf-promo-fx-zoom:focus-visible .tf-promo-text{opacity:.9;transform:none}
+/* Frame draws in */
+.tf-promo-fx-frame .tf-promo-frame{display:block}
+.tf-promo-fx-frame .tf-promo-frame::before,.tf-promo-fx-frame .tf-promo-frame::after{content:"";position:absolute;inset:0;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.tf-promo-fx-frame .tf-promo-frame::before{border-top:2px solid var(--tf-promo-accent);border-bottom:2px solid var(--tf-promo-accent);transform:scaleX(0)}
+.tf-promo-fx-frame .tf-promo-frame::after{border-left:2px solid var(--tf-promo-accent);border-right:2px solid var(--tf-promo-accent);transform:scaleY(0)}
+.tf-promo-fx-frame:hover .tf-promo-frame::before,.tf-promo-fx-frame:focus-visible .tf-promo-frame::before,.tf-promo-fx-frame:hover .tf-promo-frame::after,.tf-promo-fx-frame:focus-visible .tf-promo-frame::after{transform:none}
+.tf-promo-fx-frame .tf-promo-body{top:0;justify-content:center;align-items:center;text-align:center}
+/* Curtains */
+.tf-promo-fx-split .tf-promo-shade{background:none}
+.tf-promo-fx-split .tf-promo-shade::before,.tf-promo-fx-split .tf-promo-shade::after{content:"";position:absolute;top:0;bottom:0;width:50.5%;background:var(--tf-promo-overlay);transition:transform .55s cubic-bezier(.2,.7,.2,1)}
+.tf-promo-fx-split .tf-promo-shade::before{left:0}.tf-promo-fx-split .tf-promo-shade::after{right:0}
+.tf-promo-fx-split:hover .tf-promo-shade::before,.tf-promo-fx-split:focus-visible .tf-promo-shade::before{transform:translateX(-100%)}
+.tf-promo-fx-split:hover .tf-promo-shade::after,.tf-promo-fx-split:focus-visible .tf-promo-shade::after{transform:translateX(100%)}
+.tf-promo-fx-split .tf-promo-body,.tf-promo-fx-shade .tf-promo-body{text-shadow:0 1px 14px rgba(0,0,0,.6)}
+/* Tilt & shine */
+.tf-promo-fx-tilt{transform:perspective(900px);transition:transform .4s cubic-bezier(.2,.7,.2,1)}
+.tf-promo-fx-tilt:hover,.tf-promo-fx-tilt:focus-visible{transform:perspective(900px) rotateX(4deg) rotateY(-6deg) scale(1.02)}
+.tf-promo-fx-tilt::after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);transform:translateX(-120%);transition:transform .8s}
+.tf-promo-fx-tilt:hover::after,.tf-promo-fx-tilt:focus-visible::after{transform:translateX(120%)}
+/* Shade slides away */
+.tf-promo-fx-shade:hover .tf-promo-shade,.tf-promo-fx-shade:focus-visible .tf-promo-shade{transform:translateY(100%)}
+@media (prefers-reduced-motion:reduce){.tf-promo,.tf-promo *,.tf-promo::after{transition:none!important}}

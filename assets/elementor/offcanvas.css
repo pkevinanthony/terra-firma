@@ -1,0 +1,21 @@
+.tf-oc{--tf-oc-w:360px;--tf-oc-bg:#fff;--tf-oc-color:#23302a;position:fixed;inset:0 0 0 auto;width:min(90vw,var(--tf-oc-w));height:100%;max-height:none;margin:0;border-radius:0;background:var(--tf-oc-bg);color:var(--tf-oc-color);display:none;flex-direction:column;overflow:auto}
+.tf-oc[open]{display:flex;animation:tf-oc-r .28s cubic-bezier(.2,.7,.2,1)}
+.tf-oc-left{inset:0 auto 0 0}.tf-oc-left[open]{animation-name:tf-oc-l}
+.tf-oc-top{inset:0 0 auto 0;width:100%;height:auto;max-height:80vh}.tf-oc-top[open]{animation-name:tf-oc-t}
+.tf-oc-bottom{inset:auto 0 0 0;width:100%;height:auto;max-height:80vh}.tf-oc-bottom[open]{animation-name:tf-oc-b}
+@keyframes tf-oc-r{from{transform:translateX(100%)}}@keyframes tf-oc-l{from{transform:translateX(-100%)}}@keyframes tf-oc-t{from{transform:translateY(-100%)}}@keyframes tf-oc-b{from{transform:translateY(100%)}}
+.tf-oc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px;border-bottom:1px solid rgba(0,0,0,.08)}
+.tf-oc-title{margin:0;font-size:1.15em}
+.tf-oc-close{width:40px;height:40px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.05);color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.tf-oc-close svg{width:22px;height:22px;fill:currentColor}
+.tf-oc-close:focus-visible,.tf-oc-btn:focus-visible{outline:2px solid #5b7f6a;outline-offset:2px}
+.tf-oc-body{padding:20px;flex:1 1 auto}
+.tf-oc-menu ul{list-style:none;margin:0;padding:0}
+.tf-oc-menu li{margin:0;border-bottom:1px solid rgba(0,0,0,.06)}
+.tf-oc-menu a{display:block;padding:12px 4px;color:inherit;text-decoration:none;font-weight:500}
+.tf-oc-menu a:hover,.tf-oc-menu a:focus-visible{color:#5b7f6a}
+.tf-oc-menu .sub-menu{padding-left:14px}.tf-oc-menu .sub-menu li:last-child{border-bottom:0}
+.tf-oc-menu .current-menu-item>a{color:#5b7f6a;font-weight:700}
+.tf-oc-btn{display:inline-flex;align-items:center;gap:.5em;padding:.6em 1.1em;border:0;border-radius:6px;background:#5b7f6a;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.tf-oc-btn svg{width:1.1em;height:1.1em;fill:currentColor}
+@media (prefers-reduced-motion:reduce){.tf-oc[open]{animation:none}}

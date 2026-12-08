@@ -1,0 +1,4 @@
+.tf-draw{--tf-draw-stroke:#5b7f6a;--tf-draw-fill:#5b7f6a;--tf-draw-w:2;text-align:center;line-height:0}
+.tf-draw svg{display:inline-block;width:240px;max-width:100%;height:auto;overflow:visible}
+.tf-draw svg :is(path,line,polyline,polygon,circle,ellipse,rect){fill:none;stroke:var(--tf-draw-stroke);stroke-width:var(--tf-draw-w);stroke-linecap:round;stroke-linejoin:round}
+.tf-draw.is-filled svg :is(path,polygon,circle,ellipse,rect){fill:var(--tf-draw-fill);transition:fill .6s}

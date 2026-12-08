@@ -1,0 +1,18 @@
+.tf-isc-wrap{overflow:hidden;border-radius:10px;background:#fff;box-shadow:0 18px 40px -20px rgba(0,0,0,.35)}
+.tf-isc-frame-none{box-shadow:none;background:none}
+.tf-isc-frame-phone{max-width:320px;margin:0 auto;padding:12px;border-radius:36px;background:#1d2420}
+.tf-isc-frame-phone .tf-isc{border-radius:24px}
+.tf-isc-bar{display:flex;gap:6px;padding:10px 12px;background:#eef0ee}
+.tf-isc-bar i{width:10px;height:10px;border-radius:50%;background:#d0d5d1}
+.tf-isc-bar i:first-child{background:#ef8a7a}.tf-isc-bar i:nth-child(2){background:#f2c56b}.tf-isc-bar i:nth-child(3){background:#86c98b}
+.tf-isc{--tf-isc-t:4s;--tf-isc-h:360px;position:relative;height:var(--tf-isc-h);overflow:hidden;container-type:inline-size}
+.tf-isc-link{display:block;height:100%}
+.tf-isc-img{display:block;width:100%;height:auto}
+.tf-isc-ph{height:240%;background:repeating-linear-gradient(180deg,#dfe7e2 0 120px,#f4f1ea 120px 240px)}
+.tf-isc-hover .tf-isc-img{transition:transform var(--tf-isc-t) ease-in-out}
+.tf-isc-hover.tf-isc-vertical:hover .tf-isc-img,.tf-isc-hover.tf-isc-vertical:focus-within .tf-isc-img{transform:translateY(calc(-100% + var(--tf-isc-h,360px)))}
+.tf-isc-horizontal .tf-isc-img{width:auto;height:100%;max-width:none}
+.tf-isc-hover.tf-isc-horizontal:hover .tf-isc-img,.tf-isc-hover.tf-isc-horizontal:focus-within .tf-isc-img{transform:translateX(calc(-100% + 100cqw))}
+.tf-isc-manual{overflow:auto;overscroll-behavior:contain}
+.tf-isc-manual:focus-visible{outline:2px solid #5b7f6a;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.tf-isc-hover .tf-isc-img{transition:none}}

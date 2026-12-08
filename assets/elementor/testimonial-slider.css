@@ -1,0 +1,15 @@
+.tf-ts{margin:0;height:100%;display:flex;flex-direction:column;gap:16px}
+.tf-ts-quote{flex:1 1 auto;margin:0;padding:24px;border:0;quotes:none;position:relative}
+.tf-ts-quote::before,.tf-ts-quote::after{content:none}
+.tf-ts-card .tf-ts-quote{background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;box-shadow:0 6px 20px -12px rgba(0,0,0,.25)}
+.tf-ts-plain .tf-ts-quote{padding:0}
+.tf-ts-bubble .tf-ts-quote{background:#f4f1ea;border-radius:14px}
+.tf-ts-bubble .tf-ts-quote::after{content:"";position:absolute;left:32px;bottom:-9px;width:18px;height:18px;background:inherit;transform:rotate(45deg)}
+.tf-ts-text{line-height:1.6}.tf-ts-text p:last-child{margin-bottom:0}
+.tf-ts-who{display:flex;align-items:center;gap:12px;padding:0 6px}
+.tf-ts-photo{flex:0 0 48px;width:48px;height:48px;border-radius:50%;overflow:hidden}.tf-ts-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.tf-ts-id{display:flex;flex-direction:column}
+.tf-ts-name{font-style:normal;font-weight:700}
+.tf-ts-role{font-size:.9em;opacity:.7}
+.tf-tq-stars{--tf-star:#e0a526;display:inline-flex;gap:2px;margin:0 0 .6em;font-size:1.05em;line-height:1}
+.tf-star{color:rgba(0,0,0,.15)}.tf-star-full{color:var(--tf-star)}.tf-star-half{background:linear-gradient(90deg,var(--tf-star) 50%,rgba(0,0,0,.15) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}

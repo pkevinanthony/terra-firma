@@ -1,0 +1,21 @@
+.tf-cmp{--tf-cmp:50%;--tf-cmp-handle:#fff;position:relative;overflow:hidden;border-radius:8px;user-select:none;touch-action:pan-y}
+.tf-cmp-vertical{touch-action:pan-x}
+.tf-cmp-img{display:block;width:100%;height:auto;pointer-events:none}
+.tf-cmp-ph{aspect-ratio:16/9}.tf-cmp-ph-a{background:linear-gradient(135deg,#5b7f6a,#a9c0b2)}.tf-cmp-ph-b{background:linear-gradient(135deg,#c8a96a,#ecdcb7)}
+.tf-cmp-before{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--tf-cmp)) 0 0)}
+.tf-cmp-before .tf-cmp-img{width:100%;height:100%;object-fit:cover}
+.tf-cmp-vertical .tf-cmp-before{clip-path:inset(0 0 calc(100% - var(--tf-cmp)) 0)}
+.tf-cmp-handle{position:absolute;top:0;bottom:0;left:var(--tf-cmp);width:3px;margin-left:-1.5px;background:var(--tf-cmp-handle);box-shadow:0 0 8px rgba(0,0,0,.35);pointer-events:none}
+.tf-cmp-handle span{position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:var(--tf-cmp-handle);box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.tf-cmp-handle span::before,.tf-cmp-handle span::after{content:"";position:absolute;top:50%;margin-top:-6px;border:6px solid transparent}
+.tf-cmp-handle span::before{left:6px;border-right-color:#23302a}.tf-cmp-handle span::after{right:6px;border-left-color:#23302a}
+.tf-cmp-vertical .tf-cmp-handle{top:var(--tf-cmp);bottom:auto;left:0;right:0;width:auto;height:3px;margin:-1.5px 0 0}
+.tf-cmp-vertical .tf-cmp-handle span{transform:rotate(90deg)}
+.tf-cmp-range{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;-webkit-appearance:none;appearance:none}
+.tf-cmp-vertical .tf-cmp-range{cursor:ns-resize}
+.tf-cmp-range:focus-visible+.tf-cmp-handle,.tf-cmp:focus-within .tf-cmp-handle span{outline:3px solid #5b7f6a;outline-offset:2px}
+.tf-cmp-label{position:absolute;top:12px;padding:4px 10px;border-radius:4px;background:rgba(0,0,0,.55);color:#fff;font-size:.8em;font-weight:600;letter-spacing:.03em;pointer-events:none;transition:opacity .2s}
+.tf-cmp-label-before{left:12px}.tf-cmp-label-after{right:12px}
+.tf-cmp-vertical .tf-cmp-label-after{top:auto;bottom:12px;right:auto;left:12px}
+.tf-cmp-labels-never .tf-cmp-label{display:none}
+.tf-cmp-labels-hover .tf-cmp-label{opacity:0}.tf-cmp-labels-hover:hover .tf-cmp-label,.tf-cmp-labels-hover:focus-within .tf-cmp-label{opacity:1}

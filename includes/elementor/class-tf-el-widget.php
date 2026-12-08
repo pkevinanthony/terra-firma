@@ -23,6 +23,9 @@ abstract class TF_El_Widget extends \Elementor\Widget_Base {
 	/** Script handles this widget needs. */
 	protected $scripts = array();
 
+	/** Shared stylesheets this widget needs besides its own. */
+	protected $styles = array();
+
 	public function get_name() {
 		return 'tf-' . static::ID;
 	}
@@ -37,7 +40,7 @@ abstract class TF_El_Widget extends \Elementor\Widget_Base {
 	}
 
 	public function get_style_depends() {
-		return array( 'tf-el-' . static::ID );
+		return array_merge( $this->styles, array( 'tf-el-' . static::ID ) );
 	}
 
 	public function get_script_depends() {
@@ -185,6 +188,106 @@ abstract class TF_El_Widget extends \Elementor\Widget_Base {
 		$this->add_group_control( Group_Control_Border::get_type(), array( 'name' => $prefix . '_border', 'selector' => $selector, 'separator' => 'before' ) );
 		$this->add_responsive_control( $prefix . '_radius', array( 'label' => __( 'Corner radius', 'terra-firma' ), 'type' => CM::DIMENSIONS, 'size_units' => array( 'px', '%' ), 'selectors' => array( $selector => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ) ) );
 		$this->spacing( $prefix . '_pad', __( 'Padding', 'terra-firma' ), $selector );
+	}
+
+	/* ------------------------------------------------------------------ carousels */
+
+	/** Slider settings shared by every carousel widget. */
+	protected function carousel_controls( $per_view = 3, $coverflow = false ) {
+		$this->section( 'c_carousel', __( 'Slider settings', 'terra-firma' ) );
+		if ( ! $coverflow ) {
+			$this->add_responsive_control( 'per_view', array( 'label' => __( 'Slides in view', 'terra-firma' ), 'type' => CM::NUMBER, 'min' => 1, 'max' => 8, 'default' => $per_view, 'tablet_default' => min( 2, $per_view ), 'mobile_default' => 1, 'selectors' => array( '{{WRAPPER}} .tf-car' => '--tf-car-pv: {{VALUE}};' ) ) );
+			$this->slider( 'car_gap', __( 'Space between slides', 'terra-firma' ), '{{WRAPPER}} .tf-car', '--tf-car-gap', 24, array( 'px' => array( 'min' => 0, 'max' => 80 ) ) );
+		}
+		$this->toggle( 'autoplay', __( 'Play automatically', 'terra-firma' ), '' );
+		$this->number( 'autoplay_speed', __( 'Seconds per slide', 'terra-firma' ), 5, array( 'min' => 1, 'max' => 30, 'step' => 0.5, 'condition' => array( 'autoplay' => 'yes' ) ) );
+		$this->toggle( 'loop', __( 'Go back to the start after the last slide', 'terra-firma' ) );
+		$this->toggle( 'arrows', __( 'Arrows', 'terra-firma' ) );
+		$this->toggle( 'dots', __( 'Dots', 'terra-firma' ) );
+		$this->end();
+
+		$this->section( 's_carousel', __( 'Arrows & dots', 'terra-firma' ), 'style' );
+		$this->color( 'arrow_color', __( 'Arrow color', 'terra-firma' ), '{{WRAPPER}} .tf-car', '--tf-car-arrow' );
+		$this->color( 'arrow_bg', __( 'Arrow background', 'terra-firma' ), '{{WRAPPER}} .tf-car', '--tf-car-arrow-bg' );
+		$this->color( 'dot_color', __( 'Dot color', 'terra-firma' ), '{{WRAPPER}} .tf-car', '--tf-car-dot' );
+		$this->color( 'dot_active', __( 'Active dot color', 'terra-firma' ), '{{WRAPPER}} .tf-car', '--tf-car-dot-on' );
+		$this->end();
+	}
+
+	/** Opening markup of a carousel; slides go in between, then carousel_close(). */
+	protected function carousel_open( $s, $label, $effect = 'slide', $class = '' ) {
+		$cfg = array(
+			'effect'   => $effect,
+			'autoplay' => self::on( $s, 'autoplay' ) ? max( 1, (float) ( $s['autoplay_speed'] ?? 5 ) ) * 1000 : 0,
+			'loop'     => self::on( $s, 'loop' ),
+		);
+		return '<div class="tf-car tf-car-' . esc_attr( $effect ) . ( $class ? ' ' . esc_attr( $class ) : '' ) . '" data-tf-carousel="' . esc_attr( wp_json_encode( $cfg ) ) . '" role="region" aria-roledescription="' . esc_attr__( 'carousel', 'terra-firma' ) . '" aria-label="' . esc_attr( $label ) . '"><div class="tf-car-track" tabindex="0">';
+	}
+
+	protected static function carousel_slide_open( $i, $n, $class = '' ) {
+		/* translators: 1: slide number 2: total */
+		return '<div class="tf-car-slide' . ( $class ? ' ' . esc_attr( $class ) : '' ) . '" role="group" aria-roledescription="' . esc_attr__( 'slide', 'terra-firma' ) . '" aria-label="' . esc_attr( sprintf( __( '%1$d of %2$d', 'terra-firma' ), $i + 1, $n ) ) . '">';
+	}
+
+	protected static function carousel_close( $s ) {
+		$o = '</div>';
+		if ( self::on( $s, 'arrows' ) ) {
+			$o .= '<button type="button" class="tf-car-prev" aria-label="' . esc_attr__( 'Previous slide', 'terra-firma' ) . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg></button>';
+			$o .= '<button type="button" class="tf-car-next" aria-label="' . esc_attr__( 'Next slide', 'terra-firma' ) . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z"/></svg></button>';
+		}
+		if ( self::on( $s, 'dots' ) ) {
+			$o .= '<div class="tf-car-dots" role="group" aria-label="' . esc_attr__( 'Choose slide', 'terra-firma' ) . '"></div>';
+		}
+		if ( self::on( $s, 'autoplay' ) ) {
+			$o .= '<button type="button" class="tf-car-pause" aria-label="' . esc_attr__( 'Pause', 'terra-firma' ) . '" data-play="' . esc_attr__( 'Play', 'terra-firma' ) . '" data-pause="' . esc_attr__( 'Pause', 'terra-firma' ) . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M7 5h4v14H7zm6 0h4v14h-4z"/><path class="i-play" d="M8 5v14l11-7z"/></svg></button>';
+		}
+		return $o . '</div>';
+	}
+
+	/** Stars as one accessible element: "Rated 4.5 out of 5". */
+	public static function stars( $rating ) {
+		$rating = max( 0, min( 5, round( (float) $rating * 2 ) / 2 ) );
+		if ( ! $rating ) {
+			return '';
+		}
+		/* translators: %s: rating */
+		$out = '<div class="tf-tq-stars" role="img" aria-label="' . esc_attr( sprintf( __( 'Rated %s out of 5', 'terra-firma' ), $rating ) ) . '">';
+		for ( $i = 1; $i <= 5; $i++ ) {
+			$fill = $rating >= $i ? 'full' : ( $rating >= $i - 0.5 ? 'half' : 'empty' );
+			$out .= '<span class="tf-star tf-star-' . $fill . '" aria-hidden="true">★</span>';
+		}
+		return $out . '</div>';
+	}
+
+	/** Attributes that open a link in Terra Firma's lightbox. */
+	protected static function lightbox_attrs( $group, $caption = '', $type = 'image' ) {
+		return ' data-tf-lb="' . esc_attr( $type ) . '" data-tf-lb-group="' . esc_attr( $group ) . '"' . ( '' !== (string) $caption ? ' data-tf-lb-caption="' . esc_attr( $caption ) . '"' : '' );
+	}
+
+	/** Full-size URL for a media control. */
+	protected static function image_url( $media, $size = 'full' ) {
+		if ( ! empty( $media['id'] ) ) {
+			$u = wp_get_attachment_image_url( (int) $media['id'], $size );
+			if ( $u ) {
+				return $u;
+			}
+		}
+		return (string) ( $media['url'] ?? '' );
+	}
+
+	/** Embed URL for YouTube / Vimeo, or the file URL for self-hosted video. */
+	public static function video_embed( $url, $autoplay = true ) {
+		$url = trim( (string) $url );
+		if ( preg_match( '~(?:youtube\.com/(?:watch\?v=|embed/|shorts/)|youtu\.be/)([\w-]{11})~', $url, $m ) ) {
+			return array( 'type' => 'iframe', 'src' => 'https://www.youtube-nocookie.com/embed/' . $m[1] . '?rel=0&playsinline=1' . ( $autoplay ? '&autoplay=1' : '' ), 'thumb' => 'https://i.ytimg.com/vi/' . $m[1] . '/hqdefault.jpg' );
+		}
+		if ( preg_match( '~vimeo\.com/(?:video/)?(\d+)~', $url, $m ) ) {
+			return array( 'type' => 'iframe', 'src' => 'https://player.vimeo.com/video/' . $m[1] . '?dnt=1' . ( $autoplay ? '&autoplay=1' : '' ), 'thumb' => '' );
+		}
+		if ( preg_match( '~^https?://.+\.(mp4|webm|ogg|mov)(\?.*)?$~i', $url ) ) {
+			return array( 'type' => 'video', 'src' => $url, 'thumb' => '' );
+		}
+		return null;
 	}
 
 	/* ------------------------------------------------------------------ render helpers */

@@ -1,0 +1,7 @@
+.tf-360{position:relative;overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none;border-radius:8px}
+.tf-360:active{cursor:grabbing}
+.tf-360:focus-visible{outline:2px solid #5b7f6a;outline-offset:3px}
+.tf-360-img{display:block;width:100%;height:auto;pointer-events:none}
+.tf-360-hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:.8em;pointer-events:none;transition:opacity .4s}
+.tf-360.is-touched .tf-360-hint{opacity:0}
+.tf-360-empty{padding:16px;border:1px dashed rgba(0,0,0,.2);border-radius:8px;text-align:center}
