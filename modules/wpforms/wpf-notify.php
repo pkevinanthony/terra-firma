@@ -232,14 +232,12 @@ class TF_Mod_Wpf_Notify extends TF_WPF_Module {
 		$subject = wp_strip_all_tags( function_exists( 'wpforms_process_smart_tags' ) ? wpforms_process_smart_tags( $subject, $form_data, $fields, '', 'notification' ) : $subject );
 		$subject = wp_specialchars_decode( $subject, ENT_QUOTES );
 		$body    = (string) TF_WPF::setting( $form_data, "tf_n{$i}_message", '{all_fields}' );
-		$token   = '%%TF_ALL_FIELDS%%';
-		$body    = str_replace( '{all_fields}', $token, $body );
+		$body    = str_replace( '{all_fields}', TF_WPF::ALL_FIELDS, $body );
 		if ( function_exists( 'wpforms_process_smart_tags' ) ) {
 			$body = wpforms_process_smart_tags( $body, $form_data, $fields, '', 'notification' );
 		}
 		$body  = wpautop( wp_kses_post( $body ) );
-		$body  = str_replace( array( '<p>' . $token . '</p>', $token ), TF_WPF::fields_html( $fields ), $body );
-		$html  = TF_WPF::email_page( $body, $subject, $to, $form_data );
+		$html  = TF_WPF::email_page( $body, $subject, $to, $form_data, $fields );
 		$heads = array( 'Content-Type: text/html; charset=UTF-8' );
 		foreach ( array( 'cc' => 'Cc', 'bcc' => 'Bcc', 'replyto' => 'Reply-To' ) as $k => $h ) {
 			$list = $this->addresses( TF_WPF::setting( $form_data, "tf_n{$i}_{$k}", '' ), $form_data, $fields );

@@ -383,7 +383,7 @@ class TF_Mod_MemberPress_Emails extends TF_Module {
 	}
 
 	/** WPForms' message is table rows ({all_fields}) mixed with text: group the rows into a card and keep the text as paragraphs. */
-	private static function wpf_inner( $msg, $subject ) {
+	public static function wpf_inner( $msg, $subject ) {
 		$line  = '#ece4da';
 		$parts = preg_split( '#(<tr\b.*?</tr>)#is', (string) $msg, -1, PREG_SPLIT_DELIM_CAPTURE );
 		$out   = '' !== trim( $subject ) ? '<h1>' . esc_html( wp_specialchars_decode( $subject, ENT_QUOTES ) ) . '</h1>' : '';

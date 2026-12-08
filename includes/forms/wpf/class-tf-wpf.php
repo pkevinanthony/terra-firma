@@ -134,14 +134,23 @@ class TF_WPF {
 	}
 
 	/** Wrap a Terra Firma email in the Branded Emails design when that's on for WPForms, else a plain readable page. */
-	public static function email_page( $inner, $subject, $to, $form_data = array() ) {
+	/** Marker for where the answers go in a Terra Firma email body. */
+	const ALL_FIELDS = '%%TF_ALL_FIELDS%%';
+
+	public static function email_page( $inner, $subject, $to, $form_data = array(), $fields = array() ) {
 		$plugin = class_exists( 'TF_Plugin' ) ? TF_Plugin::instance() : null;
 		$brand  = $plugin ? $plugin->module( 'memberpress_emails' ) : null;
 		$choice = sanitize_key( (string) ( $form_data['settings']['tf_email_design'] ?? '' ) );
 		if ( 'wpforms' !== $choice && $brand && TF_Settings::is_enabled( 'memberpress_emails' ) && TF_Settings::get_value( 'memberpress_emails', 'wpf_on', false ) && method_exists( $brand, 'render' ) ) {
 			$style = method_exists( $brand, 'styles' ) && isset( $brand::styles()[ $choice ] ) ? $choice : null;
+			// Same card as WPForms' own notification: rows only, which Branded Emails groups and styles.
+			$inner = str_replace( array( '<p>' . self::ALL_FIELDS . '</p>', self::ALL_FIELDS ), self::fields_rows( $fields ), $inner );
+			if ( is_callable( array( get_class( $brand ), 'wpf_inner' ) ) ) {
+				return $brand->render( call_user_func( array( get_class( $brand ), 'wpf_inner' ), $inner, $subject ), false, $style );
+			}
 			return $brand->render( '<h1>' . esc_html( $subject ) . '</h1>' . $inner, false, $style );
 		}
+		$inner = str_replace( array( '<p>' . self::ALL_FIELDS . '</p>', self::ALL_FIELDS ), self::fields_html( $fields ), $inner );
 		return '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:24px;background:#f4f4f4;font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#222"><div style="max-width:600px;margin:0 auto;background:#fff;padding:28px;border-radius:8px">' . $inner . '</div></body></html>';
 	}
 
@@ -341,6 +350,11 @@ class TF_WPF {
 
 	/** The answers as an email-friendly table (for {all_fields} in Terra Firma emails). */
 	public static function fields_html( $fields ) {
+		return '<table width="100%" cellpadding="6" cellspacing="0" role="presentation">' . self::fields_rows( $fields ) . '</table>';
+	}
+
+	/** The answers as table rows only (label row, then value row), the way WPForms' own {all_fields} comes. */
+	public static function fields_rows( $fields ) {
 		$rows = '';
 		foreach ( (array) $fields as $f ) {
 			$v = isset( $f['value'] ) ? (string) $f['value'] : '';
@@ -349,7 +363,7 @@ class TF_WPF {
 			}
 			$rows .= '<tr><td class="field-name"><strong>' . esc_html( (string) ( $f['name'] ?? '' ) ) . '</strong></td></tr><tr class="field-' . esc_attr( (string) ( $f['type'] ?? '' ) ) . '"><td class="field-value">' . nl2br( esc_html( $v ) ) . '</td></tr>';
 		}
-		return '<table width="100%" cellpadding="6" cellspacing="0" role="presentation">' . $rows . '</table>';
+		return $rows;
 	}
 
 	public static function fields_text( $fields ) {
