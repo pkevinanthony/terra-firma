@@ -30,6 +30,8 @@ class TF_Admin {
 		add_action( 'wp_ajax_tf_save_module', array( $this, 'ajax_save' ) );
 		add_action( 'wp_ajax_tf_upload_image', array( $this, 'ajax_upload_image' ) );
 		add_action( 'wp_ajax_tf_quick_fix', array( $this, 'ajax_fix' ) );
+		add_action( 'wp_ajax_tf_set_layout', array( $this, 'ajax_set_layout' ) );
+		add_action( 'admin_post_tf_save_display', array( $this, 'save_display' ) );
 
 		add_action( 'admin_post_tf_apply_preset', array( $this, 'apply_preset' ) );
 		add_action( 'admin_post_tf_save_preset', array( $this, 'save_preset' ) );
@@ -46,6 +48,7 @@ class TF_Admin {
 			self::SLUG . '-presets' => __( 'Presets', 'terra-firma' ),
 			self::SLUG . '-history' => __( 'History', 'terra-firma' ),
 			self::SLUG . '-tools'   => __( 'Tools', 'terra-firma' ),
+			self::SLUG . '-display' => __( 'Display', 'terra-firma' ),
 		);
 	}
 
@@ -64,7 +67,7 @@ class TF_Admin {
 	/** Keep "Overview" highlighted in the sidebar while on a hidden tab. */
 	public function highlight( $submenu_file, $parent_file = '' ) {
 		$page = $this->current_page();
-		if ( self::SLUG === $parent_file && in_array( $page, array( self::SLUG . '-presets', self::SLUG . '-history', self::SLUG . '-tools' ), true ) ) {
+		if ( self::SLUG === $parent_file && in_array( $page, array( self::SLUG . '-presets', self::SLUG . '-history', self::SLUG . '-tools', self::SLUG . '-display' ), true ) ) {
 			return self::SLUG;
 		}
 		return $submenu_file;
@@ -72,7 +75,7 @@ class TF_Admin {
 
 	/** Presets, History and Tools are reached through the tabs; keep the sidebar short. */
 	public function hide_menus() {
-		foreach ( array( '-presets', '-history', '-tools' ) as $s ) {
+		foreach ( array( '-presets', '-history', '-tools', '-display' ) as $s ) {
 			remove_submenu_page( self::SLUG, self::SLUG . $s );
 		}
 	}
@@ -227,6 +230,9 @@ class TF_Admin {
 			case self::SLUG . '-tools':
 				$this->page_tools();
 				break;
+			case self::SLUG . '-display':
+				$this->page_display();
+				break;
 			default:
 				$this->page_overview();
 		}
@@ -281,9 +287,16 @@ class TF_Admin {
 			'tf-admin',
 			'TF',
 			array(
-				'ajax'  => admin_url( 'admin-ajax.php' ),
-				'nonce' => wp_create_nonce( 'tf_admin' ),
-				'i18n'  => array(
+				'ajax'   => admin_url( 'admin-ajax.php' ),
+				'nonce'  => wp_create_nonce( 'tf_admin' ),
+				'layout' => array(
+					'mode'        => self::user_layout(),
+					'allowSwitch' => (bool) self::ui()['allow_switch'],
+					'bigPage'     => (bool) self::ui()['big_page'],
+					'confirmOn'   => (bool) self::ui()['confirm_on'],
+				),
+				'i18n'   => array(
+					'layoutSet' => __( 'Settings now open as: %s', 'terra-firma' ),
 					'on'        => __( '%s is on', 'terra-firma' ),
 					'off'       => __( '%s is off', 'terra-firma' ),
 					'saved'     => __( '%s saved', 'terra-firma' ),
@@ -313,6 +326,8 @@ class TF_Admin {
 			'preset_gone'   => array( 'success', __( 'Preset deleted.', 'terra-firma' ) ),
 			'restored'      => array( 'success', __( 'Settings restored.', 'terra-firma' ) ),
 			'restore_fail'  => array( 'error', __( 'That history entry no longer exists.', 'terra-firma' ) ),
+			'display'       => array( 'success', __( 'Display settings saved.', 'terra-firma' ) ),
+			'display_mine'  => array( 'success', __( 'You’re back on the site default.', 'terra-firma' ) ),
 		);
 		if ( isset( $map[ $msg ] ) ) {
 			printf( '<div class="notice notice-%1$s is-dismissible tf-keep"><p>%2$s</p></div>', esc_attr( $map[ $msg ][0] ), esc_html( $map[ $msg ][1] ) );
@@ -519,7 +534,7 @@ class TF_Admin {
 			}
 		);
 		?>
-		<div class="tf-modules">
+		<div class="tf-modules tf-layout-<?php echo esc_attr( self::user_layout() ); ?>">
 			<nav class="tf-cats tf-panel" aria-label="<?php esc_attr_e( 'Categories', 'terra-firma' ); ?>">
 				<button type="button" class="tf-cat is-active" data-cat=""><?php esc_html_e( 'All modules', 'terra-firma' ); ?> <span><?php echo (int) count( $all ); ?></span></button>
 				<?php foreach ( $cats as $slug => $label ) : ?>
@@ -534,8 +549,10 @@ class TF_Admin {
 					<button type="button" class="tf-chip" data-filter="off" aria-pressed="false"><?php esc_html_e( 'Off', 'terra-firma' ); ?> <span class="tf-chip-n"></span></button>
 					<button type="button" class="tf-chip" data-filter="risky" aria-pressed="false"><?php esc_html_e( 'Use with care', 'terra-firma' ); ?> <span class="tf-chip-n"></span></button>
 					<button type="button" class="tf-chip" data-filter="recent" aria-pressed="false"><?php esc_html_e( 'Recently changed', 'terra-firma' ); ?> <span class="tf-chip-n"></span></button>
+					<?php $this->layout_switcher(); ?>
 				</div>
 
+				<div class="tf-listwrap">
 				<div class="tf-list tf-panel tf-flush">
 					<?php
 					foreach ( $all as $id => $m ) {
@@ -544,29 +561,201 @@ class TF_Admin {
 					?>
 					<p class="tf-nomatch tf-muted" hidden><?php esc_html_e( 'No modules match.', 'terra-firma' ); ?></p>
 				</div>
-				<p class="tf-muted tf-small"><?php esc_html_e( 'Switches save instantly. Settings open in a side panel and save on their own.', 'terra-firma' ); ?></p>
+				<section class="tf-drawer tf-host tf-pane" hidden aria-labelledby="tf-pane-title">
+					<p class="tf-pane-empty tf-muted"><?php esc_html_e( 'Pick a module to see its settings here. The up and down arrow keys move between modules.', 'terra-firma' ); ?></p>
+					<?php $this->host_inner( 'tf-pane-title', false ); ?>
+				</section>
+				</div>
+				<p class="tf-muted tf-small">
+					<?php esc_html_e( 'Switches save instantly.', 'terra-firma' ); ?>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SLUG . '-display' ) ); ?>"><?php esc_html_e( 'Change how settings open', 'terra-firma' ); ?></a>
+				</p>
 			</div>
 		</div>
 
+		<section class="tf-drawer tf-host tf-page" hidden aria-labelledby="tf-page-title">
+			<button type="button" class="tf-link-btn tf-page-back">&larr; <?php esc_html_e( 'All modules', 'terra-firma' ); ?></button>
+			<?php $this->host_inner( 'tf-page-title', false ); ?>
+		</section>
+
+		<template class="tf-host-tpl">
+			<div class="tf-drawer tf-host tf-host-expand" role="region">
+				<?php $this->host_inner( '', false ); ?>
+			</div>
+		</template>
+
 		<div class="tf-overlay" hidden></div>
-		<aside class="tf-drawer" hidden aria-labelledby="tf-drawer-title" role="dialog" aria-modal="true">
-			<div class="tf-drawer-head">
-				<div class="tf-grow">
-					<div class="tf-eyebrow tf-drawer-cat"></div>
-					<h2 id="tf-drawer-title" class="tf-h2"></h2>
-					<div class="tf-muted tf-drawer-desc"></div>
-				</div>
-				<button type="button" class="tf-icon-btn tf-drawer-close" aria-label="<?php esc_attr_e( 'Close', 'terra-firma' ); ?>"><?php echo $this->icon( 'close', '#1C1F1D', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
-			</div>
-			<div class="tf-drawer-body"></div>
-			<div class="tf-drawer-foot">
-				<span class="tf-drawer-msg tf-small" aria-live="polite"></span>
-				<div class="tf-row">
-					<button type="button" class="tf-btn tf-drawer-cancel"><?php esc_html_e( 'Cancel', 'terra-firma' ); ?></button>
-					<button type="button" class="tf-btn tf-btn-primary tf-drawer-save"><?php esc_html_e( 'Save', 'terra-firma' ); ?></button>
-				</div>
-			</div>
+		<aside class="tf-drawer tf-side" hidden aria-labelledby="tf-drawer-title" role="dialog" aria-modal="true">
+			<?php $this->host_inner( 'tf-drawer-title', true ); ?>
 		</aside>
+		<?php
+	}
+	/** Head, body and footer shared by every place settings can open. */
+	private function host_inner( $title_id, $close ) {
+		?>
+		<div class="tf-drawer-head">
+			<div class="tf-grow">
+				<div class="tf-eyebrow tf-drawer-cat"></div>
+				<h2 <?php echo $title_id ? 'id="' . esc_attr( $title_id ) . '"' : ''; ?> class="tf-h2 tf-drawer-title"></h2>
+				<div class="tf-muted tf-drawer-desc"></div>
+			</div>
+			<?php if ( $close ) : ?>
+				<button type="button" class="tf-icon-btn tf-drawer-close" aria-label="<?php esc_attr_e( 'Close', 'terra-firma' ); ?>"><?php echo $this->icon( 'close', '#1C1F1D', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
+			<?php endif; ?>
+		</div>
+		<div class="tf-drawer-body"></div>
+		<div class="tf-drawer-foot">
+			<span class="tf-drawer-msg tf-small" aria-live="polite"></span>
+			<div class="tf-row">
+				<button type="button" class="tf-btn tf-drawer-cancel"><?php esc_html_e( 'Cancel', 'terra-firma' ); ?></button>
+				<button type="button" class="tf-btn tf-btn-primary tf-drawer-save"><?php esc_html_e( 'Save', 'terra-firma' ); ?></button>
+			</div>
+		</div>
+		<?php
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Settings layout (Display)                                           */
+	/* ------------------------------------------------------------------ */
+
+	/** The ways module settings can open: name, description, short label. */
+	public static function layouts() {
+		return array(
+			'expand' => array( __( 'Expand in place', 'terra-firma' ), __( 'Settings open inside the module’s row.', 'terra-firma' ), __( 'Expand', 'terra-firma' ) ),
+			'cards'  => array( __( 'Cards', 'terra-firma' ), __( 'A grid of cards with the main setting on each. The rest opens as a full page.', 'terra-firma' ), __( 'Cards', 'terra-firma' ) ),
+			'split'  => array( __( 'Split view', 'terra-firma' ), __( 'Modules on the left, settings on the right. Arrow keys move between modules.', 'terra-firma' ), __( 'Split', 'terra-firma' ) ),
+			'page'   => array( __( 'Full page', 'terra-firma' ), __( 'Each module opens on its own page. The browser’s Back button returns to the list.', 'terra-firma' ), __( 'Full page', 'terra-firma' ) ),
+			'popup'  => array( __( 'Pop-up', 'terra-firma' ), __( 'Settings open in a window in the middle of the screen.', 'terra-firma' ), __( 'Pop-up', 'terra-firma' ) ),
+			'drawer' => array( __( 'Side panel (classic)', 'terra-firma' ), __( 'The original panel that slides in from the right.', 'terra-firma' ), __( 'Side panel', 'terra-firma' ) ),
+		);
+	}
+
+	/** Site-wide Display settings. */
+	public static function ui() {
+		$ui = get_option( 'tf_ui', array() );
+		$ui = wp_parse_args(
+			is_array( $ui ) ? $ui : array(),
+			array(
+				'layout'       => 'split',
+				'allow_switch' => 1,
+				'big_page'     => 1,
+				'confirm_on'   => 0,
+			)
+		);
+		if ( ! isset( self::layouts()[ $ui['layout'] ] ) ) {
+			$ui['layout'] = 'split';
+		}
+		return $ui;
+	}
+
+	/** The layout this person sees: their own pick when switching is allowed, else the site default. */
+	public static function user_layout() {
+		$ui = self::ui();
+		if ( $ui['allow_switch'] ) {
+			$mine = (string) get_user_meta( get_current_user_id(), 'tf_layout', true );
+			if ( isset( self::layouts()[ $mine ] ) ) {
+				return $mine;
+			}
+		}
+		return $ui['layout'];
+	}
+
+	private function layout_switcher() {
+		if ( ! self::ui()['allow_switch'] ) {
+			return;
+		}
+		$mine = self::user_layout();
+		?>
+		<div class="tf-layouts" role="group" aria-label="<?php esc_attr_e( 'How settings open', 'terra-firma' ); ?>">
+			<?php foreach ( self::layouts() as $key => $l ) : ?>
+				<button type="button" class="tf-layout-btn<?php echo $key === $mine ? ' is-active' : ''; ?>" data-layout="<?php echo esc_attr( $key ); ?>" aria-pressed="<?php echo $key === $mine ? 'true' : 'false'; ?>" title="<?php echo esc_attr( $l[1] ); ?>"><?php echo esc_html( $l[2] ); ?></button>
+			<?php endforeach; ?>
+		</div>
+		<?php
+	}
+
+	public function ajax_set_layout() {
+		if ( ! current_user_can( 'manage_options' ) || ! check_ajax_referer( 'tf_admin', 'nonce', false ) ) {
+			wp_send_json_error( array( 'message' => __( 'Your session expired. Please reload the page.', 'terra-firma' ) ), 403 );
+		}
+		$layout = isset( $_POST['layout'] ) ? sanitize_key( wp_unslash( $_POST['layout'] ) ) : '';
+		if ( ! self::ui()['allow_switch'] || ! isset( self::layouts()[ $layout ] ) ) {
+			wp_send_json_error( array( 'message' => __( 'That layout can’t be chosen here.', 'terra-firma' ) ), 400 );
+		}
+		update_user_meta( get_current_user_id(), 'tf_layout', $layout );
+		wp_send_json_success( array( 'layout' => $layout ) );
+	}
+
+	public function save_display() {
+		$this->guard( 'tf_save_display' );
+		// phpcs:disable WordPress.Security.NonceVerification -- checked in guard().
+		if ( ! empty( $_POST['reset_mine'] ) ) {
+			delete_user_meta( get_current_user_id(), 'tf_layout' );
+			$this->back( self::SLUG . '-display', 'display_mine' );
+		}
+		$layout = isset( $_POST['layout'] ) ? sanitize_key( wp_unslash( $_POST['layout'] ) ) : 'split';
+		update_option(
+			'tf_ui',
+			array(
+				'layout'       => isset( self::layouts()[ $layout ] ) ? $layout : 'split',
+				'allow_switch' => empty( $_POST['allow_switch'] ) ? 0 : 1,
+				'big_page'     => empty( $_POST['big_page'] ) ? 0 : 1,
+				'confirm_on'   => empty( $_POST['confirm_on'] ) ? 0 : 1,
+			),
+			false
+		);
+		// phpcs:enable
+		$this->back( self::SLUG . '-display', 'display' );
+	}
+
+	private function page_display() {
+		$ui   = self::ui();
+		$mine = (string) get_user_meta( get_current_user_id(), 'tf_layout', true );
+		$all  = self::layouts();
+		?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="tf-display">
+			<input type="hidden" name="action" value="tf_save_display" />
+			<?php wp_nonce_field( 'tf_save_display' ); ?>
+			<section class="tf-panel">
+				<h2 class="tf-h3"><?php esc_html_e( 'How module settings open', 'terra-firma' ); ?></h2>
+				<p class="tf-muted"><?php esc_html_e( 'The default for everyone on this site.', 'terra-firma' ); ?></p>
+				<fieldset class="tf-lay-grid">
+					<legend class="screen-reader-text"><?php esc_html_e( 'Settings layout', 'terra-firma' ); ?></legend>
+					<?php foreach ( $all as $key => $l ) : ?>
+						<label class="tf-lay-opt">
+							<span class="tf-lay-thumb tf-lay-thumb-<?php echo esc_attr( $key ); ?>" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+							<span class="tf-lay-name"><input type="radio" name="layout" value="<?php echo esc_attr( $key ); ?>" <?php checked( $ui['layout'], $key ); ?> /> <?php echo esc_html( $l[0] ); ?></span>
+							<?php if ( 'split' === $key ) : ?>
+								<span><span class="tf-badge tf-badge-info"><?php esc_html_e( 'Recommended', 'terra-firma' ); ?></span></span>
+							<?php endif; ?>
+							<span class="tf-muted tf-small"><?php echo esc_html( $l[1] ); ?></span>
+						</label>
+					<?php endforeach; ?>
+				</fieldset>
+			</section>
+			<section class="tf-panel">
+				<h2 class="tf-h3"><?php esc_html_e( 'Rules', 'terra-firma' ); ?></h2>
+				<label class="tf-check"><input type="checkbox" name="allow_switch" value="1" <?php checked( (bool) $ui['allow_switch'] ); ?> /><span><strong><?php esc_html_e( 'Let each person switch', 'terra-firma' ); ?></strong><br><span class="tf-muted tf-small"><?php esc_html_e( 'A layout control sits above the module list, and each person’s choice is remembered.', 'terra-firma' ); ?></span></span></label>
+				<label class="tf-check"><input type="checkbox" name="big_page" value="1" <?php checked( (bool) $ui['big_page'] ); ?> /><span><strong><?php esc_html_e( 'Big modules always open as a full page', 'terra-firma' ); ?></strong><br><span class="tf-muted tf-small"><?php esc_html_e( 'Modules with large settings screens, such as the Store tools, Login & Admin Theme and Branded Emails, get the room they need whatever the layout.', 'terra-firma' ); ?></span></span></label>
+				<label class="tf-check"><input type="checkbox" name="confirm_on" value="1" <?php checked( (bool) $ui['confirm_on'] ); ?> /><span><strong><?php esc_html_e( 'Confirm before turning a module on', 'terra-firma' ); ?></strong><br><span class="tf-muted tf-small"><?php esc_html_e( 'Switching on a module that has settings opens them in a pop-up first, with “Save and turn on”. Modules marked “Use with care” always ask.', 'terra-firma' ); ?></span></span></label>
+				<p class="tf-muted tf-small"><?php esc_html_e( 'On phones and narrow windows, settings always expand in place.', 'terra-firma' ); ?></p>
+			</section>
+			<p><button type="submit" class="tf-btn tf-btn-primary"><?php esc_html_e( 'Save', 'terra-firma' ); ?></button></p>
+		</form>
+		<?php if ( $ui['allow_switch'] && isset( $all[ $mine ] ) && $mine !== $ui['layout'] ) : ?>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="tf-panel tf-row tf-display-mine">
+				<input type="hidden" name="action" value="tf_save_display" />
+				<input type="hidden" name="reset_mine" value="1" />
+				<?php wp_nonce_field( 'tf_save_display' ); ?>
+				<span class="tf-grow">
+					<?php
+					/* translators: %s: layout name */
+					echo esc_html( sprintf( __( 'You picked “%s” for yourself, so the default above doesn’t apply to you.', 'terra-firma' ), $all[ $mine ][0] ) );
+					?>
+				</span>
+				<button type="submit" class="tf-btn"><?php esc_html_e( 'Use the site default', 'terra-firma' ); ?></button>
+			</form>
+		<?php endif; ?>
 		<?php
 	}
 
@@ -607,8 +796,9 @@ class TF_Admin {
 				</div>
 				<div class="tf-muted tf-small tf-module-desc"><?php echo wp_kses_post( $m->description() ); ?><?php echo $status ? ' · <span class="tf-status-line">' . esc_html( $status ) . '</span>' : ''; ?></div>
 			</div>
+			<?php $this->quick_field( $m ); ?>
 			<?php if ( $has ) : ?>
-				<button type="button" class="tf-link-btn tf-open"><?php esc_html_e( 'Settings →', 'terra-firma' ); ?></button>
+				<button type="button" class="tf-link-btn tf-open" aria-label="<?php /* translators: %s: module */ echo esc_attr( sprintf( __( '%s settings', 'terra-firma' ), $m->title() ) ); ?>"><?php esc_html_e( 'Settings →', 'terra-firma' ); ?></button>
 			<?php endif; ?>
 			<button type="button" role="switch" class="tf-switch" aria-checked="<?php echo $on ? 'true' : 'false'; ?>" aria-label="<?php echo esc_attr( $m->title() ); ?>"><span></span></button>
 
@@ -648,6 +838,26 @@ class TF_Admin {
 			</div>
 		</div>
 		<?php
+	}
+
+	/** The one setting shown on a module's card in the Cards layout: its first simple field. */
+	private function quick_field( TF_Module $m ) {
+		if ( TF_Meta::risk( $m->id ) ) {
+			return;
+		}
+		foreach ( $m->fields() as $field ) {
+			$type = isset( $field['type'] ) ? $field['type'] : 'text';
+			if ( 'section' === $type ) {
+				continue;
+			}
+			if ( ! in_array( $type, array( 'checkbox', 'select', 'number', 'text', 'email', 'url' ), true ) ) {
+				return;
+			}
+			echo '<form class="tf-quick" data-module="' . esc_attr( $m->id ) . '" onsubmit="return false">';
+			$this->render_field( $m, $field, TF_OPTION . '[modules][' . $m->id . ']', 'tfq-' );
+			echo '</form>';
+			return;
+		}
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -854,13 +1064,13 @@ class TF_Admin {
 	/* Field rendering (shared with the drawer)                            */
 	/* ------------------------------------------------------------------ */
 
-	private function render_field( TF_Module $module, $field, $base ) {
+	private function render_field( TF_Module $module, $field, $base, $id_prefix = 'tf-' ) {
 		$key     = $field['key'];
 		$type    = isset( $field['type'] ) ? $field['type'] : 'text';
 		$default = isset( $field['default'] ) ? $field['default'] : '';
 		$value   = TF_Settings::get_value( $module->id, $key, $default );
 		$name    = $base . '[' . $key . ']';
-		$dom_id  = 'tf-' . $module->id . '-' . $key;
+		$dom_id  = $id_prefix . $module->id . '-' . $key;
 		$label   = isset( $field['label'] ) ? $field['label'] : '';
 		$desc    = isset( $field['description'] ) ? $field['description'] : '';
 		$ph      = isset( $field['placeholder'] ) ? $field['placeholder'] : '';

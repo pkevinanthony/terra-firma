@@ -45,8 +45,8 @@
 			e.preventDefault();
 			$search.trigger( 'focus' );
 		}
-		if ( e.key === 'Escape' && ! $drawer.prop( 'hidden' ) ) {
-			closeDrawer();
+		if ( e.key === 'Escape' && current && current.kind !== 'split' ) {
+			closeSettings( false );
 		}
 	} );
 	if ( ! onModules ) {
@@ -95,6 +95,7 @@
 			$( this ).find( '.tf-chip-n' ).text( counts[ $( this ).data( 'filter' ) ] );
 		} );
 		$app.find( '.tf-nomatch' ).prop( 'hidden', shown > 0 );
+		if ( current && current.kind === 'expand' ) { current.$host.prop( 'hidden', current.$row.hasClass( 'is-hidden' ) ); }
 	}
 
 	if ( onModules ) {
@@ -129,7 +130,7 @@
 	/* ---------------- Switches ---------------- */
 	function setRowState( $row, on ) {
 		$row.attr( 'data-on', on ? '1' : '0' );
-		$row.find( '.tf-switch' ).attr( 'aria-checked', on ? 'true' : 'false' );
+		$row.find( '.tf-switch' ).first().attr( 'aria-checked', on ? 'true' : 'false' );
 		$row.addClass( 'is-flash' );
 		setTimeout( function () { $row.removeClass( 'is-flash' ); }, 1200 );
 		applyFilter();
@@ -152,80 +153,204 @@
 	$app.on( 'click', '.tf-switch', function () {
 		var $row = $( this ).closest( '.tf-row-module' );
 		var turningOn = $( this ).attr( 'aria-checked' ) !== 'true';
-		if ( turningOn && $row.attr( 'data-risky' ) === '1' ) {
-			openDrawer( $row, true );
+		if ( turningOn && ( $row.attr( 'data-risky' ) === '1' || ( L.confirmOn && $row.find( '.tf-open' ).length ) ) ) {
+			openSettings( $row, true );
 			return;
 		}
 		toggle( $row, turningOn, false );
 	} );
 
-	/* ---------------- Drawer ---------------- */
-	var $drawer = $app.find( '.tf-drawer' );
+	/* ---------------- Settings: one opener, six layouts ---------------- */
+	// expand: inside the row · cards: grid, opens as page · split: list + pane
+	// page: full page with Back · popup: centred window · drawer: classic side panel
+	var L = TF.layout || { mode: 'split' };
+	var narrow = window.matchMedia ? window.matchMedia( '(max-width: 960px)' ) : null;
+	var $mods = $app.find( '.tf-modules' );
+	var $drawer = $app.find( '.tf-side' );
 	var $overlay = $app.find( '.tf-overlay' );
-	var current = null; // { $row, node, backup, enabling, dirty }
+	var $pane = $app.find( '.tf-pane' );
+	var $page = $app.find( '.tf-page' );
+	var tpl = $app.find( 'template.tf-host-tpl' ).html() || '';
+	var current = null; // { $row, node, backup, enabling, dirty, kind, $host, pushed }
 	var lastFocus = null;
+	$pane.find( '.tf-drawer-head, .tf-drawer-body, .tf-drawer-foot' ).prop( 'hidden', true );
 
-	function openDrawer( $row, enabling ) {
-		if ( current ) { closeDrawer( true ); }
+	function baseMode() { return narrow && narrow.matches ? 'expand' : ( L.mode || 'split' ); }
+
+	function applyLayout() {
+		var m = baseMode();
+		$mods.removeClass( 'tf-layout-expand tf-layout-cards tf-layout-split tf-layout-page tf-layout-popup tf-layout-drawer' ).addClass( 'tf-layout-' + m );
+		$app.find( '.tf-layout-btn' ).each( function () {
+			var on = $( this ).data( 'layout' ) === L.mode;
+			$( this ).toggleClass( 'is-active', on ).attr( 'aria-pressed', on ? 'true' : 'false' );
+		} );
+		$pane.prop( 'hidden', m !== 'split' );
+	}
+
+	function kindFor( $row, enabling ) {
+		var m = baseMode();
+		if ( narrow && narrow.matches ) { return 'expand'; }
+		if ( enabling && L.confirmOn ) { return 'popup'; }
+		if ( L.bigPage && $row.attr( 'data-wide' ) === '1' ) { return 'page'; }
+		return m === 'cards' ? 'page' : m;
+	}
+
+	function openSettings( $row, enabling ) {
+		if ( current && ! closeSettings( false ) ) { return; }
 		var node = $row.find( '.tf-settings-src' )[ 0 ];
 		if ( ! node ) { return; }
+		var kind = kindFor( $row, enabling );
+		var $host;
+		if ( kind === 'expand' ) {
+			$host = $( tpl );
+			$row.after( $host ).addClass( 'is-open' );
+			$host.attr( 'aria-label', $row.find( '.tf-module-title' ).text() );
+		} else if ( kind === 'split' ) {
+			$host = $pane;
+		} else if ( kind === 'page' ) {
+			$host = $page;
+		} else {
+			$host = $drawer.toggleClass( 'is-modal', kind === 'popup' ).toggleClass( 'is-wide', $row.attr( 'data-wide' ) === '1' );
+		}
 		lastFocus = document.activeElement;
-		current = { $row: $row, node: node, backup: node.cloneNode( true ), enabling: !! enabling, dirty: false };
-		var isOn = $row.attr( 'data-on' ) === '1';
-		if ( ! isOn ) { current.enabling = true; }
+		current = { $row: $row, node: node, backup: node.cloneNode( true ), enabling: !! enabling || $row.attr( 'data-on' ) !== '1', dirty: false, kind: kind, $host: $host, pushed: false };
 
-		$drawer.find( '.tf-drawer-cat' ).text( $row.data( 'cat-label' ) );
-		$drawer.find( '#tf-drawer-title' ).text( $row.find( '.tf-module-title' ).text() );
-		$drawer.find( '.tf-drawer-desc' ).html( $row.find( '.tf-module-desc' ).html() );
-		$drawer.find( '.tf-drawer-msg' ).text( '' );
-		$drawer.find( '.tf-drawer-body' ).empty().append( node );
+		$host.find( '.tf-drawer-cat' ).text( $row.data( 'cat-label' ) );
+		$host.find( '.tf-drawer-title' ).text( $row.find( '.tf-module-title' ).text() );
+		$host.find( '.tf-drawer-desc' ).html( $row.find( '.tf-module-desc' ).html() );
+		$host.find( '.tf-drawer-msg' ).text( '' );
+		$host.find( '.tf-drawer-body' ).empty().append( node );
 		node.hidden = false;
-		$drawer.toggleClass( 'is-wide', $row.attr( 'data-wide' ) === '1' );
 		$( document ).trigger( 'tf:drawer-open', [ $row.data( 'id' ), node ] );
 
-		var $save = $drawer.find( '.tf-drawer-save' ).text( current.enabling ? t.saveOn : t.save );
+		var $save = $host.find( '.tf-drawer-save' ).text( current.enabling ? t.saveOn : t.save );
 		var $confirm = $( node ).find( '.tf-confirm' );
 		$confirm.toggle( current.enabling );
 		$save.prop( 'disabled', current.enabling && $confirm.length > 0 );
-
 		if ( $.fn.sortable ) {
 			$( node ).find( '.tf-sortable' ).sortable( { handle: '.tf-handle', axis: 'y', update: function () { if ( current ) { current.dirty = true; } } } );
 		}
-		$overlay.prop( 'hidden', false );
-		$drawer.prop( 'hidden', false );
-		$drawer.find( '.tf-drawer-close' ).trigger( 'focus' );
-		if ( history.replaceState ) { history.replaceState( null, '', '#module-' + $row.data( 'id' ) ); }
-	}
+		$host.prop( 'hidden', false );
+		$row.find( '.tf-open' ).attr( 'aria-expanded', 'true' );
 
-	function closeDrawer( force, saved ) {
-		if ( ! current ) { return; }
-		if ( ! force && ! saved && current.dirty && ! window.confirm( t.unsaved ) ) { return; }
-		var $src = current.$row;
-		if ( saved ) {
-			current.node.hidden = true;
-			$src.append( current.node );
-		} else {
-			current.backup.hidden = true;
-			$( current.node ).remove();
-			$src.append( current.backup );
+		var hash = '#module-' + $row.data( 'id' );
+		if ( kind === 'drawer' || kind === 'popup' ) {
+			$overlay.prop( 'hidden', false );
+			$host.find( '.tf-drawer-close' ).trigger( 'focus' );
+		} else if ( kind === 'page' ) {
+			$mods.addClass( 'is-paging' );
+			window.scrollTo( 0, 0 );
+			$host.find( '.tf-page-back' ).trigger( 'focus' );
+		} else if ( kind === 'split' ) {
+			$rows.removeClass( 'is-current' );
+			$row.addClass( 'is-current' );
+			$pane.find( '.tf-pane-empty' ).prop( 'hidden', true );
+			$pane.find( '.tf-drawer-head, .tf-drawer-body, .tf-drawer-foot' ).prop( 'hidden', false );
 		}
-		current = null;
-		$drawer.prop( 'hidden', true );
-		$overlay.prop( 'hidden', true );
-		if ( history.replaceState ) { history.replaceState( null, '', window.location.pathname + window.location.search ); }
-		if ( lastFocus ) { $( lastFocus ).trigger( 'focus' ); }
+		if ( history.pushState ) {
+			if ( kind === 'page' && window.location.hash !== hash ) {
+				history.pushState( { tfPage: $row.data( 'id' ) }, '', hash );
+				current.pushed = true;
+			} else {
+				history.replaceState( null, '', hash );
+			}
+		}
 	}
 
-	$app.on( 'click', '.tf-open', function () { openDrawer( $( this ).closest( '.tf-row-module' ), false ); } );
-	$app.on( 'click', '.tf-drawer-close, .tf-drawer-cancel', function () { closeDrawer( false ); } );
-	$overlay.on( 'click', function () { closeDrawer( false ); } );
-	$drawer.on( 'input change', 'input, select, textarea', function () {
+	// Returns false when the person chose to keep unsaved changes.
+	function closeSettings( force, saved, fromHistory ) {
+		if ( ! current ) { return true; }
+		if ( ! force && ! saved && current.dirty && ! window.confirm( t.unsaved ) ) { return false; }
+		var c = current;
+		current = null;
+		if ( saved ) {
+			c.node.hidden = true;
+			c.$row.append( c.node );
+		} else {
+			c.backup.hidden = true;
+			$( c.node ).remove();
+			c.$row.append( c.backup );
+		}
+		c.$row.removeClass( 'is-open' ).find( '.tf-open' ).attr( 'aria-expanded', 'false' );
+		if ( c.kind === 'expand' ) {
+			c.$host.remove();
+		} else if ( c.kind === 'split' ) {
+			c.$row.removeClass( 'is-current' );
+			$pane.find( '.tf-drawer-head, .tf-drawer-body, .tf-drawer-foot' ).prop( 'hidden', true );
+			$pane.find( '.tf-pane-empty' ).prop( 'hidden', false );
+		} else if ( c.kind === 'page' ) {
+			$page.prop( 'hidden', true );
+			$mods.removeClass( 'is-paging' );
+		} else {
+			$drawer.prop( 'hidden', true );
+			$overlay.prop( 'hidden', true );
+		}
+		if ( history.replaceState && ! fromHistory ) {
+			if ( c.pushed ) {
+				history.back();
+			} else {
+				history.replaceState( null, '', window.location.pathname + window.location.search );
+			}
+		}
+		if ( c.kind === 'page' ) {
+			c.$row[ 0 ].scrollIntoView( { block: 'center' } );
+			c.$row.find( '.tf-open' ).trigger( 'focus' );
+		} else if ( c.kind !== 'split' && lastFocus && document.contains( lastFocus ) ) {
+			$( lastFocus ).trigger( 'focus' );
+		}
+		return true;
+	}
+
+	$( window ).on( 'popstate', function () {
+		if ( current && current.kind === 'page' ) {
+			var $r = current.$row;
+			current.pushed = false;
+			if ( ! closeSettings( false, false, true ) ) {
+				history.pushState( { tfPage: $r.data( 'id' ) }, '', '#module-' + $r.data( 'id' ) );
+				current.pushed = true;
+			}
+		}
+	} );
+
+	$app.on( 'click', '.tf-open', function () {
+		var $row = $( this ).closest( '.tf-row-module' );
+		if ( current && current.$row[ 0 ] === $row[ 0 ] && current.kind === 'expand' ) {
+			closeSettings( false );
+			return;
+		}
+		openSettings( $row, false );
+	} );
+	// Split view: the whole row opens it.
+	$app.on( 'click', '.tf-layout-split .tf-row-module', function ( e ) {
+		if ( $( e.target ).closest( 'button, a, input, select, textarea, label, .tf-settings-src' ).length ) { return; }
+		var $open = $( this ).find( '.tf-open' );
+		if ( $open.length ) {
+			openSettings( $( this ), false );
+			$open[ 0 ].focus( { preventScroll: true } ); // so the arrow keys move through the list
+		}
+	} );
+	// Split view: arrow keys walk the list.
+	$app.on( 'keydown', '.tf-layout-split .tf-open', function ( e ) {
+		if ( e.key !== 'ArrowDown' && e.key !== 'ArrowUp' ) { return; }
+		e.preventDefault();
+		// Big modules open as a full page, so the arrows step over them.
+		var $vis = $rows.filter( function () { return ! $( this ).hasClass( 'is-hidden' ) && $( this ).find( '.tf-open' ).length && kindFor( $( this ), false ) === 'split'; } );
+		var i = $vis.index( $( this ).closest( '.tf-row-module' ) );
+		var $n = $vis.eq( e.key === 'ArrowDown' ? Math.min( i + 1, $vis.length - 1 ) : Math.max( i - 1, 0 ) );
+		if ( $n.length && $n[ 0 ] !== $( this ).closest( '.tf-row-module' )[ 0 ] ) {
+			$n.find( '.tf-open' ).trigger( 'focus' );
+			openSettings( $n, false );
+		}
+	} );
+	$app.on( 'click', '.tf-drawer-close, .tf-drawer-cancel, .tf-page-back', function () { closeSettings( false ); } );
+	$overlay.on( 'click', function () { closeSettings( false ); } );
+	$app.on( 'input change', '.tf-host input, .tf-host select, .tf-host textarea', function () {
 		if ( current && ! $( this ).hasClass( 'tf-confirm-box' ) ) { current.dirty = true; }
 	} );
-	$drawer.on( 'change', '.tf-confirm-box', function () {
-		$drawer.find( '.tf-drawer-save' ).prop( 'disabled', ! this.checked );
+	$app.on( 'change', '.tf-host .tf-confirm-box', function () {
+		if ( current ) { current.$host.find( '.tf-drawer-save' ).prop( 'disabled', ! this.checked ); }
 	} );
-	$drawer.on( 'click', '.tf-copy', function () {
+	$app.on( 'click', '.tf-host .tf-copy', function () {
 		var $b = $( this );
 		var text = $b.data( 'copy' );
 		var done = function () { $b.text( t.copied ); };
@@ -239,7 +364,7 @@
 		}
 	} );
 
-	$drawer.on( 'click', '.tf-drawer-save', function () {
+	$app.on( 'click', '.tf-drawer-save', function () {
 		if ( ! current ) { return; }
 		var $btn = $( this ).prop( 'disabled', true );
 		var form = $( current.node ).find( '.tf-module-form' )[ 0 ];
@@ -252,25 +377,29 @@
 			data.append( 'confirmed', $( current.node ).find( '.tf-confirm-box' ).is( ':checked' ) ? '1' : '' );
 		}
 		var $row = current.$row;
+		var kind = current.kind;
+		var $host = current.$host;
 		var title = $row.find( '.tf-module-title' ).text();
 		$.ajax( { url: TF.ajax, method: 'POST', data: data, processData: false, contentType: false } )
 			.done( function ( r ) {
 				var reload = $row.data( 'id' ) === 'admin_menu_organizer' || $row.data( 'id' ) === 'wider_admin_menu';
 				// Password fields never echo back; clear what was typed.
 				$( current.node ).find( 'input[type="password"]' ).val( '' );
-				closeDrawer( true, true );
+				closeSettings( true, true );
 				setRowState( $row, r.data.enabled );
+				syncQuick( $row );
 				toast( fmt( t.saved, title ) );
-				if ( reload ) { window.location.reload(); }
+				if ( reload ) { window.location.reload(); return; }
+				if ( kind === 'split' ) { openSettings( $row, false ); }
 			} )
 			.fail( function ( xhr ) {
 				var msg = xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.message;
-				$drawer.find( '.tf-drawer-msg' ).text( msg || t.error );
+				$host.find( '.tf-drawer-msg' ).text( msg || t.error );
 			} )
 			.always( function () { $btn.prop( 'disabled', false ); } );
 	} );
 
-	// Keep keyboard focus inside the open drawer.
+	// Keep keyboard focus inside the side panel and pop-up.
 	$drawer.on( 'keydown', function ( e ) {
 		if ( e.key !== 'Tab' ) { return; }
 		var $f = $drawer.find( 'a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select, textarea' ).filter( ':visible' );
@@ -280,13 +409,59 @@
 		else if ( ! e.shiftKey && document.activeElement === last ) { e.preventDefault(); first.focus(); }
 	} );
 
+	/* Cards: the main setting saves on its own. */
+	function syncQuick( $row ) {
+		$row.find( '.tf-quick :input[name]' ).each( function () {
+			var q = this;
+			var $src = $row.find( '.tf-settings-src :input' ).filter( function () { return this.name === q.name && this.type === q.type; } );
+			if ( q.type === 'checkbox' ) { q.checked = $src.prop( 'checked' ); } else if ( q.type !== 'hidden' ) { $( q ).val( $src.val() ); }
+		} );
+	}
+	$app.on( 'change', '.tf-quick :input', function () {
+		var $form = $( this ).closest( '.tf-quick' );
+		var $row = $form.closest( '.tf-row-module' );
+		var data = new FormData( $form[ 0 ] );
+		data.append( 'action', 'tf_save_module' );
+		data.append( 'module', $row.data( 'id' ) );
+		data.append( 'nonce', TF.nonce );
+		$.ajax( { url: TF.ajax, method: 'POST', data: data, processData: false, contentType: false } )
+			.done( function () {
+				$form.find( ':input[name]' ).each( function () {
+					var q = this;
+					$row.find( '.tf-settings-src :input' ).filter( function () { return this.name === q.name && this.type === q.type; } ).each( function () {
+						if ( q.type === 'checkbox' ) { this.checked = q.checked; } else if ( q.type !== 'hidden' ) { this.value = q.value; }
+					} );
+				} );
+				toast( fmt( t.saved, $row.find( '.tf-module-title' ).text() ) );
+			} )
+			.fail( fail );
+	} );
+
+	/* Layout switcher */
+	$app.on( 'click', '.tf-layout-btn', function () {
+		var m = $( this ).data( 'layout' );
+		if ( m === L.mode ) { return; }
+		if ( current && ! closeSettings( false ) ) { return; }
+		L.mode = m;
+		applyLayout();
+		toast( fmt( t.layoutSet, $( this ).text() ) );
+		post( { action: 'tf_set_layout', layout: m } ).fail( fail );
+	} );
+	if ( narrow && narrow.addEventListener ) {
+		narrow.addEventListener( 'change', function () {
+			if ( current && current.kind !== kindFor( current.$row, current.enabling ) ) { closeSettings( false ); }
+			applyLayout();
+		} );
+	}
+	if ( onModules ) { applyLayout(); }
+
 	// Open a module from a link like #module-change_login_url.
 	if ( onModules && /^#module-[a-z0-9_]+$/.test( window.location.hash ) ) {
 		var $target = $( window.location.hash );
 		if ( $target.length ) {
 			setTimeout( function () {
 				if ( $target.find( '.tf-settings-src' ).length && ( $target.find( '.tf-open' ).length || $target.attr( 'data-risky' ) === '1' ) ) {
-					openDrawer( $target, false );
+					openSettings( $target, false );
 				} else {
 					$target[ 0 ].scrollIntoView( { block: 'center' } );
 					$target.addClass( 'is-flash' );

@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.37.0
+Stable tag: 0.38.0
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,11 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.38.0 =
+* New: choose how module settings open. Six layouts: Expand in place, Cards (with each module's main setting on its card), Split view (list and settings side by side, arrow keys move between modules), Full page (Back button returns to the list), Pop-up, and the classic Side panel.
+* New: Display tab (Terra Firma › Display) sets the site default and three rules: let each person switch layouts from above the module list, open big modules as a full page, and confirm before turning a module on.
+* Phones and narrow windows always expand settings in place.
 
 = 0.37.0 =
 * Branded Emails: 12 new templates — Midnight (dark mode), Minimal, Sage, Editorial, Bold, Gradient, Receipt, Duotone, Pastel, Corporate, Postcard and Outline. They work for every kind of email Branded Emails covers, and each WPForms form can pick one.

@@ -10,6 +10,8 @@ delete_option( 'tf_lla_log' );
 delete_option( 'tf_snippets_active' );
 delete_option( 'tf_columns_seen' );
 delete_option( 'tf_history' );
+delete_option( 'tf_ui' );
+delete_metadata( 'user', 0, 'tf_layout', '', true );
 delete_option( 'tf_seo_audit' );
 delete_option( 'tf_seo_proposals' );
 delete_option( 'tf_seo_inlinks' );
