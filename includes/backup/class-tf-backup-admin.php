@@ -53,20 +53,6 @@ class TF_Backup_Admin {
 		return (string) wp_parse_url( home_url(), PHP_URL_HOST );
 	}
 
-	/** Logo for a cloud service: a real file if one was dropped in, otherwise a coloured badge. */
-	private function mark( $dest ) {
-		$badges = array( 'gdrive' => array( 'Dr', '#1a73e8' ), 'dropbox' => array( 'Db', '#0061fe' ), 'ftp' => array( 'FTP', '#50575e' ) );
-		foreach ( array( array( WP_CONTENT_DIR . '/terra-firma-logos/', content_url( '/terra-firma-logos/' ) ), array( TF_DIR . 'assets/mailers/', TF_URL . 'assets/mailers/' ) ) as $d ) {
-			foreach ( array( 'svg', 'png', 'webp' ) as $ext ) {
-				if ( is_file( $d[0] . 'cloud-' . $dest . '.' . $ext ) ) {
-					return '<span class="tf-app-logo"><img src="' . esc_url( $d[1] . 'cloud-' . $dest . '.' . $ext ) . '" alt="" /></span>';
-				}
-			}
-		}
-		$b = $badges[ $dest ] ?? array( '?', '#646970' );
-		return '<span class="tf-app-badge" style="background:' . esc_attr( $b[1] ) . ';font-size:12px">' . esc_html( $b[0] ) . '</span>';
-	}
-
 	public function render() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
@@ -466,7 +452,7 @@ class TF_Backup_Admin {
 				?>
 				<section class="tf-panel tf-cloud-card <?php echo $ready ? 'is-on' : ''; ?>" id="tf-cloud-<?php echo esc_attr( $d ); ?>">
 					<div class="tf-row" style="justify-content:space-between">
-						<div class="tf-row" style="gap:10px"><?php echo $this->mark( $d ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in mark(). ?><strong style="font-size:15px"><?php echo esc_html( $label ); ?></strong></div>
+						<strong style="font-size:17px"><?php echo esc_html( $label ); ?></strong>
 						<span class="tf-pill <?php echo $ready ? 'is-approved' : ''; ?>"><?php echo $ready ? esc_html__( 'Connected', 'terra-firma' ) : esc_html__( 'Not set up', 'terra-firma' ); ?></span>
 					</div>
 
@@ -493,8 +479,8 @@ class TF_Backup_Admin {
 						</ol>
 						<?php if ( ! $https ) : ?><p class="tf-alert tf-alert-warn tf-small"><?php esc_html_e( 'Google only accepts https addresses. Turn on HTTPS for this site first.', 'terra-firma' ); ?></p><?php endif; ?>
 						<?php $this->form_open( 'connect', 'gdrive' ); ?>
-							<input class="tf-input" name="client_id" placeholder="<?php esc_attr_e( 'Client ID', 'terra-firma' ); ?>" value="<?php echo esc_attr( $cfg['client_id'] ?? '' ); ?>" required />
-							<input class="tf-input" type="password" name="client_secret" placeholder="<?php echo ! empty( $cfg['client_secret'] ) ? esc_attr__( 'Client secret (saved, leave blank to keep)', 'terra-firma' ) : esc_attr__( 'Client secret', 'terra-firma' ); ?>" autocomplete="new-password" />
+							<input class="tf-input" name="client_id" placeholder="<?php esc_attr_e( 'Client ID', 'terra-firma' ); ?>" value="<?php echo esc_attr( $cfg['client_id'] ?? '' ); ?>" required autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" />
+							<input class="tf-input" type="text" name="client_secret" spellcheck="false" style="-webkit-text-security:disc" placeholder="<?php echo ! empty( $cfg['client_secret'] ) ? esc_attr__( 'Client secret (saved, leave blank to keep)', 'terra-firma' ) : esc_attr__( 'Client secret', 'terra-firma' ); ?>" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" />
 							<div><button class="tf-btn tf-btn-primary" type="submit"><?php esc_html_e( 'Save and sign in with Google', 'terra-firma' ); ?></button></div>
 							<p class="tf-muted tf-small" style="margin:0"><?php echo esc_html( sprintf( /* translators: %s: folder */ __( 'Terra Firma can only see files it creates. Backups go in a folder called “%s”.', 'terra-firma' ), TF_Remote::folder_name() ) ); ?></p>
 						</form>
@@ -520,8 +506,8 @@ class TF_Backup_Admin {
 								<li><div><?php esc_html_e( 'Copy the App key and App secret from the Settings tab into the boxes below.', 'terra-firma' ); ?></div></li>
 							</ol>
 							<?php $this->form_open( 'connect', 'dropbox' ); ?>
-								<input class="tf-input" name="client_id" placeholder="<?php esc_attr_e( 'App key', 'terra-firma' ); ?>" value="<?php echo esc_attr( $cfg['client_id'] ?? '' ); ?>" required />
-								<input class="tf-input" type="password" name="client_secret" placeholder="<?php echo ! empty( $cfg['client_secret'] ) ? esc_attr__( 'App secret (saved, leave blank to keep)', 'terra-firma' ) : esc_attr__( 'App secret', 'terra-firma' ); ?>" autocomplete="new-password" />
+								<input class="tf-input" name="client_id" placeholder="<?php esc_attr_e( 'App key', 'terra-firma' ); ?>" value="<?php echo esc_attr( $cfg['client_id'] ?? '' ); ?>" required autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" />
+								<input class="tf-input" type="text" name="client_secret" spellcheck="false" style="-webkit-text-security:disc" placeholder="<?php echo ! empty( $cfg['client_secret'] ) ? esc_attr__( 'App secret (saved, leave blank to keep)', 'terra-firma' ) : esc_attr__( 'App secret', 'terra-firma' ); ?>" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" />
 								<?php if ( $https ) : ?>
 									<label class="tf-small"><input type="checkbox" name="paste" value="1" /> <?php esc_html_e( 'Use a code instead of a redirect (if you skipped step 3)', 'terra-firma' ); ?></label>
 								<?php else : ?>
@@ -548,8 +534,8 @@ class TF_Backup_Admin {
 									<input class="tf-input" name="host" placeholder="<?php esc_attr_e( 'Host, e.g. backup.example.com', 'terra-firma' ); ?>" value="<?php echo esc_attr( $cfg['host'] ); ?>" style="flex:3;min-width:0" required />
 									<input class="tf-input" name="port" placeholder="<?php esc_attr_e( 'Port', 'terra-firma' ); ?>" value="<?php echo esc_attr( $cfg['port'] ); ?>" style="flex:1;min-width:0" inputmode="numeric" />
 								</div>
-								<input class="tf-input" name="user" placeholder="<?php esc_attr_e( 'Username', 'terra-firma' ); ?>" value="<?php echo esc_attr( $cfg['user'] ); ?>" required autocomplete="off" />
-								<input class="tf-input" type="password" name="pass" placeholder="<?php echo '' !== $cfg['pass'] ? esc_attr__( 'Password (saved, leave blank to keep)', 'terra-firma' ) : esc_attr__( 'Password', 'terra-firma' ); ?>" autocomplete="new-password" />
+								<input class="tf-input" name="user" placeholder="<?php esc_attr_e( 'Username', 'terra-firma' ); ?>" value="<?php echo esc_attr( $cfg['user'] ); ?>" required autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" />
+								<input class="tf-input" type="text" name="pass" spellcheck="false" style="-webkit-text-security:disc" placeholder="<?php echo '' !== $cfg['pass'] ? esc_attr__( 'Password (saved, leave blank to keep)', 'terra-firma' ) : esc_attr__( 'Password', 'terra-firma' ); ?>" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" />
 								<details class="tf-small tf-ftp-sftp"><summary style="cursor:pointer"><?php esc_html_e( 'Sign in with an SSH key instead', 'terra-firma' ); ?><?php echo '' !== $cfg['key'] ? ' ✓' : ''; ?></summary>
 									<textarea class="tf-input" name="key" rows="4" style="width:100%;height:auto;padding:8px;font-family:Menlo,Consolas,monospace;font-size:12px" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
 									<span class="tf-muted"><?php esc_html_e( 'Paste a private key (leave blank to keep the saved one). The password box is then the key’s passphrase, if it has one.', 'terra-firma' ); ?></span>
