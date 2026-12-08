@@ -284,10 +284,12 @@ class TF_Mail {
 		$res = self::send_via( $primary, $msg );
 		$via = $primary;
 		$err = '';
+		TF_Mail_Status::sent( $primary, ! is_wp_error( $res ), is_wp_error( $res ) ? $res->get_error_message() : '' );
 		if ( is_wp_error( $res ) ) {
 			$err = $res->get_error_message();
 			if ( $backup ) {
 				$res2 = self::send_via( $backup, $msg );
+				TF_Mail_Status::sent( $backup, ! is_wp_error( $res2 ), is_wp_error( $res2 ) ? $res2->get_error_message() : '' );
 				if ( ! is_wp_error( $res2 ) ) {
 					$via = $backup;
 					$res = true;
@@ -903,6 +905,14 @@ class TF_Mail {
 	 * @return array( 'status' => ok|warn|fail, 'message' => string, 'hint' => string, 'ms' => int )
 	 */
 	public static function check_connection( $provider ) {
+		$res = self::check_connection_raw( $provider );
+		if ( class_exists( 'TF_Mail_Status' ) ) {
+			TF_Mail_Status::checked( $provider, $res ); // Feeds the status indicator.
+		}
+		return $res;
+	}
+
+	private static function check_connection_raw( $provider ) {
 		$start = microtime( true );
 		$p     = self::providers()[ $provider ] ?? null;
 		$out   = function ( $status, $message, $hint = '' ) use ( $start ) {

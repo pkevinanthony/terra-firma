@@ -124,6 +124,9 @@ class TF_Mail_Admin {
 			printf( '<div class="notice notice-%1$s is-dismissible tf-keep"><p>%2$s</p></div>', $bad ? 'error' : 'success', esc_html( $msg ) );
 		}
 		echo '<div class="tf-stack">';
+		if ( TF_Settings::is_enabled( 'email_smtp' ) ) {
+			echo '<section class="tf-panel"><h2 class="tf-h3" style="margin-top:0">' . esc_html__( 'Connection', 'terra-firma' ) . '</h2>' . TF_Mail_Status::html() . '</section>'; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in html().
+		}
 		'test' === $tab ? $this->view_test() : $this->view_log();
 		echo '</div>';
 		$this->styles();

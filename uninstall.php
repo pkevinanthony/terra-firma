@@ -160,3 +160,7 @@ delete_option( 'tf_secrets_version' );
 delete_option( 'tf_secrets_reseal' );
 delete_option( 'tf_secrets_dbkey' );
 delete_option( 'tf_secrets_error' );
+
+// Email connection indicator.
+delete_option( 'tf_mail_status' );
+wp_clear_scheduled_hook( 'tf_mail_status_check' );

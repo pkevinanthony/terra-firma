@@ -182,10 +182,7 @@ class TF_Mod_Email_SMTP extends TF_Module {
 		if ( ! $primary ) {
 			echo '<p class="tf-alert tf-alert-warn">' . esc_html__( 'Choose a mailer and add its credentials, then save.', 'terra-firma' ) . '</p>';
 		} else {
-			foreach ( array_filter( array( 'primary' => $primary, 'backup' => $backup ) ) as $role => $id ) {
-				$ready = TF_Mail::ready( $id );
-				echo '<p class="tf-small" style="margin:0 0 6px"><strong>' . esc_html( 'primary' === $role ? __( 'Main:', 'terra-firma' ) : __( 'Backup:', 'terra-firma' ) ) . '</strong> ' . esc_html( TF_Mail::name( $id ) ) . ' — ' . ( $ready ? '<span class="tf-perf-good">' . esc_html__( 'ready', 'terra-firma' ) . '</span>' : '<span class="tf-perf-poor">' . esc_html__( 'missing credentials', 'terra-firma' ) . '</span>' ) . '</p>';
-			}
+			echo TF_Mail_Status::html(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in html().
 			echo '<p>';
 			printf( '<a class="button" href="%s">%s</a> ', esc_url( TF_Mail_Admin::url( array( 'tab' => 'test' ) ) ), esc_html__( 'Test the connection or send a test email', 'terra-firma' ) );
 			echo '</p>';
@@ -210,6 +207,7 @@ class TF_Mod_Email_SMTP extends TF_Module {
 	public function init() {
 		TF_Mail::init();
 		TF_Mail_Log::init();
+		TF_Mail_Status::init();
 		add_filter( 'wp_mail_from', array( $this, 'from' ), 99 );
 		add_filter( 'wp_mail_from_name', array( $this, 'from_name' ), 99 );
 		add_action( 'admin_post_tf_smtp_test', array( $this, 'test' ) );
