@@ -9,7 +9,7 @@ require_once __DIR__ . '/class-tf-wpf.php';
 
 abstract class TF_WPF_Module extends TF_Module {
 
-	public $category = 'forms';
+	public $category = 'wpforms';
 
 	/** Register WPForms hooks. Only runs when WPForms is active. */
 	abstract protected function hooks();

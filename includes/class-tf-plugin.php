@@ -28,6 +28,7 @@ class TF_Plugin {
 			'ai'        => __( 'AI & Agents', 'terra-firma' ),
 			'store'     => __( 'WooCommerce', 'terra-firma' ),
 			'forms'     => __( 'Gravity Forms', 'terra-firma' ),
+			'wpforms'   => __( 'WPForms', 'terra-firma' ),
 		);
 	}
 

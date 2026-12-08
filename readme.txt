@@ -4,7 +4,7 @@ Tags: security, firewall, backup, migration, mcp
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.35.0
+Stable tag: 0.35.1
 License: GPLv2 or later
 
 One modular toolkit for admin and site enhancements. Every feature is a module you switch on or off.
@@ -84,6 +84,9 @@ Turn on MCP Server (AI & Agents), open Terra Firma → AI & MCP and create a key
 Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Module` and ends with `return new Your_Class();`. Categories: content, admin, login, code, disable, security, optimize, utilities. Third-party code can also add modules with the `terra_firma_modules` filter.
 
 == Changelog ==
+
+= 0.35.1 =
+* The WPForms modules now have their own WPForms section on the Modules screen, after Gravity Forms.
 
 = 0.35.0 =
 * WPForms Logic, Calculations & Fields: calculated fields (live as people type, worked out again on the server), and new Date, Phone, HTML block and File upload fields for free WPForms. Uploads are kept in a private folder and downloaded from Saved Entries.
