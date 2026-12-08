@@ -142,8 +142,27 @@
 		el.addEventListener('pointerleave', function () { on = false; dot.classList.remove('tf-x-cur-on'); ring.classList.remove('tf-x-cur-on'); });
 	}
 	var map = [['[data-tf-x-enter]', enter], ['[data-tf-x-scroll]', scrollMotion], ['.tf-x-hover-tilt', tilt], ['[data-tf-x-parallax]', parallax], ['[data-tf-x-particles]', particles], ['[data-tf-x-tip]', tooltip], ['[data-tf-x-slider]', slider], ['[data-tf-x-cursor]', cursor]];
+	/* In the editor, containers and widgets are drawn by Elementor's own script, so the settings are read from its model. */
+	function fromModel(el) {
+		var cid = el.getAttribute && el.getAttribute('data-model-cid'), fe = window.elementorFrontend, m = cid && fe && fe.config && fe.config.elements && fe.config.elements.data[cid];
+		var s = m && m.attributes ? m.attributes : null;
+		if (!s) { return; }
+		['tf-x-hover-lift', 'tf-x-hover-grow', 'tf-x-hover-shrink', 'tf-x-hover-tilt', 'tf-x-hover-glow', 'tf-x-hover-shine', 'tf-x-loop-float', 'tf-x-loop-pulse', 'tf-x-loop-sway', 'tf-x-loop-spin'].forEach(function (c) { el.classList.remove(c); });
+		if (s.tf_x_hover) { el.classList.add('tf-x-hover-' + s.tf_x_hover); }
+		if (s.tf_x_loop) { el.classList.add('tf-x-loop-' + s.tf_x_loop); }
+		if (s.tf_x_tip) { el.setAttribute('data-tf-x-tip', String(s.tf_x_tip).replace(/<[^>]*>/g, '')); el.setAttribute('data-tf-x-tip-pos', s.tf_x_tip_pos || 'top'); }
+		var old = el.querySelector(':scope > .tf-x-ptc');
+		if (old) { old.remove(); delete el.dataset.tfxparticles; }
+		if (s.tf_x_particles) { el.setAttribute('data-tf-x-particles', JSON.stringify({ t: s.tf_x_particles, c: s.tf_x_particles_color || '#ffffff', n: Math.max(5, Math.min(200, parseInt(s.tf_x_particles_n, 10) || 60)) })); } else { el.removeAttribute('data-tf-x-particles'); }
+	}
+	var editing = function () { return !!(window.elementorFrontend && window.elementorFrontend.isEditMode && window.elementorFrontend.isEditMode()); };
 	function init(root) {
 		root = root || document;
+		if (editing()) {
+			if (root.matches && root.matches('[data-model-cid]')) { fromModel(root); }
+			root.querySelectorAll('[data-model-cid]').forEach(fromModel);
+			map = map.filter(function (m) { return ['enter', 'scrollMotion', 'parallax', 'slider', 'cursor'].indexOf(m[1].name) < 0; });
+		}
 		map.forEach(function (m) {
 			var list = Array.prototype.slice.call(root.querySelectorAll(m[0]));
 			if (root.matches && root.matches(m[0])) { list.unshift(root); }

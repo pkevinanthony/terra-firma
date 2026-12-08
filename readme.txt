@@ -103,6 +103,10 @@ Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Modu
 
 == Changelog ==
 
+= 0.49.1 =
+* Container slider: slides in view now follow the setting, and its buttons keep their look under any theme.
+* Particles, hover effects, looping motion and tooltips show inside the Elementor editor too.
+
 = 0.49.0 =
 * Elementor extensions: new settings on Elementor's own sections, containers and widgets (Advanced tab). Each can be switched off in the module's settings.
 * Conditional display: show or hide anything by sign-in, role, dates, days, hours, an address parameter or device. Checked on the server, so hidden content is never sent.
