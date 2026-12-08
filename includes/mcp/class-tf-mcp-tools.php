@@ -800,6 +800,11 @@ class TF_MCP_Tools {
 				if ( ! current_user_can( 'update_plugins' ) ) {
 					return new WP_Error( 'tf_mcp', 'Not allowed to update plugins.' );
 				}
+				// Ask for fresh update information instead of a check that may be hours old.
+				if ( plugin_basename( TF_FILE ) === $file && class_exists( 'TF_Updater' ) ) {
+					TF_Updater::clear();
+				}
+				delete_site_transient( 'update_plugins' );
 				wp_update_plugins();
 				$up = new Plugin_Upgrader( new Automatic_Upgrader_Skin() );
 				$r  = $up->upgrade( $file );
