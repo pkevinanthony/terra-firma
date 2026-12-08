@@ -5,6 +5,7 @@ class TF_Mod_Slick_Cart extends TF_Module {
 
 	public $id       = 'slick_cart';
 	public $category = 'store';
+	public $also     = array( 'forms' ); // Its checkout can use a Gravity Forms form.
 	public $wide     = true;
 
 	public function title() {

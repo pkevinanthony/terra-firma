@@ -526,6 +526,11 @@ class TF_Admin {
 		$counts  = array_fill_keys( array_keys( $cats ), 0 );
 		foreach ( $all as $m ) {
 			$counts[ isset( $counts[ $m->category ] ) ? $m->category : 'utilities' ]++;
+			foreach ( (array) $m->also as $also ) {
+				if ( isset( $counts[ $also ] ) && $also !== $m->category ) {
+					$counts[ $also ]++;
+				}
+			}
 		}
 		uasort(
 			$all,
@@ -773,6 +778,7 @@ class TF_Admin {
 		<div class="tf-row-module" id="module-<?php echo esc_attr( $id ); ?>"
 			data-id="<?php echo esc_attr( $id ); ?>"
 			data-cat="<?php echo esc_attr( $m->category ); ?>"
+			data-cats="<?php echo esc_attr( implode( ' ', array_unique( array_merge( array( $m->category ), (array) $m->also ) ) ) ); ?>"
 			data-cat-label="<?php echo esc_attr( $cats[ $m->category ] ?? '' ); ?>"
 			data-wide="<?php echo $m->wide ? '1' : '0'; ?>"
 			data-on="<?php echo $on ? '1' : '0'; ?>"

@@ -956,7 +956,7 @@ class TF_MCP_Tools {
 				$out = array();
 				foreach ( TF_Plugin::instance()->modules() as $id => $m ) {
 					$on = TF_Settings::is_enabled( $id );
-					if ( ( ! empty( $a['category'] ) && $a['category'] !== $m->category ) || ( isset( $a['enabled'] ) && (bool) $a['enabled'] !== $on ) ) {
+					if ( ( ! empty( $a['category'] ) && $a['category'] !== $m->category && ! in_array( $a['category'], (array) $m->also, true ) ) || ( isset( $a['enabled'] ) && (bool) $a['enabled'] !== $on ) ) {
 						continue;
 					}
 					$out[] = array( 'id' => $id, 'title' => $m->title(), 'category' => $m->category, 'enabled' => $on, 'description' => wp_strip_all_tags( $m->description() ) );

@@ -28,6 +28,9 @@ abstract class TF_Module {
 	 */
 	public $category = 'utilities';
 
+	/** Other categories this module is also listed under on the Modules screen (its settings stay in one place). */
+	public $also = array();
+
 	/** Span the full width of the settings grid (for modules with big UIs). */
 	public $wide = false;
 

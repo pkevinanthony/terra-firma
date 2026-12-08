@@ -63,7 +63,7 @@
 
 	function matches( $r, ignoreFilter ) {
 		var d = $r.data();
-		if ( state.cat && d.cat !== state.cat ) { return false; }
+		if ( state.cat && ( ' ' + ( $r.attr( 'data-cats' ) || d.cat ) + ' ' ).indexOf( ' ' + state.cat + ' ' ) === -1 ) { return false; }
 		if ( state.q && String( $r.attr( 'data-search' ) ).indexOf( state.q ) === -1 ) { return false; }
 		if ( ignoreFilter ) { return true; }
 		var on = $r.attr( 'data-on' ) === '1';
