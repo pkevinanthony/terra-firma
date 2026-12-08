@@ -89,9 +89,16 @@ class TF_Settings {
 
 			foreach ( $module->fields() as $field ) {
 				$key       = $field['key'];
-				$value     = array_key_exists( $key, $in ) ? $in[ $key ] : null;
 				$old_value = array_key_exists( $key, $old_mod ) ? $old_mod[ $key ] : ( isset( $field['default'] ) ? $field['default'] : '' );
-				$out[ $key ] = self::sanitize_field( $field, $value, $old_value, $module );
+				// A setting that wasn't sent (e.g. one added in a newer version) keeps its saved value or default,
+				// instead of being read as "off". Forms send a hidden empty value for checkboxes, so unticking still works.
+				if ( ! array_key_exists( $key, $in ) ) {
+					if ( 'section' !== ( $field['type'] ?? '' ) ) {
+						$out[ $key ] = $old_value;
+					}
+					continue;
+				}
+				$out[ $key ] = self::sanitize_field( $field, $in[ $key ], $old_value, $module );
 			}
 
 			$clean['modules'][ $id ] = $out;

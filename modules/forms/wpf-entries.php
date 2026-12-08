@@ -26,6 +26,7 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 	public function fields() {
 		return array(
 			array( 'key' => 'public_forms', 'type' => 'multicheck', 'label' => __( 'Forms whose totals and charts may appear on pages', 'terra-firma' ), 'options' => TF_WPF::forms(), 'default' => array(), 'description' => __( '[tf_wpf_math form="12" field="5" op="sum"] and [tf_wpf_chart form="12" field="3"] only show numbers for the forms ticked here — never individual answers.', 'terra-firma' ) ),
+			array( 'key' => 'keep_days', 'type' => 'number', 'label' => __( 'Delete entries older than (days)', 'terra-firma' ), 'default' => 0, 'min' => 0, 'max' => 3650, 'description' => __( '0 keeps them for ever. A form can set its own number under Settings → Saved entries. Checked once a day; deleted entries (and their uploaded files) can’t be brought back.', 'terra-firma' ) ),
 			array( 'key' => 'per_page', 'type' => 'number', 'label' => __( 'Entries per page', 'terra-firma' ), 'default' => 25, 'min' => 10, 'max' => 200 ),
 			array( 'key' => 'columns', 'type' => 'number', 'label' => __( 'Answers shown as columns in the list', 'terra-firma' ), 'default' => 3, 'min' => 1, 'max' => 6 ),
 		);
@@ -41,6 +42,12 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 		add_action( 'admin_post_tf_wpf_entry', array( $this, 'action' ) );
 		add_action( 'admin_post_tf_wpf_export', array( $this, 'export' ) );
 		add_shortcode( 'tf_wpf_math', array( $this, 'sc_math' ) );
+		add_action( 'tf_wpf_prune', array( $this, 'prune' ) );
+		add_action( 'admin_post_tf_wpf_pdf', array( $this, 'pdf_download' ) );
+		add_action( 'admin_post_tf_wpf_file', array( $this, 'file_download' ) );
+		if ( ! wp_next_scheduled( 'tf_wpf_prune' ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', 'tf_wpf_prune' );
+		}
 		add_shortcode( 'tf_wpf_chart', array( $this, 'sc_chart' ) );
 		if ( ! TF_WPF::is_pro() ) {
 			add_action( 'wpforms_process_complete', array( $this, 'store' ), 5, 4 );
@@ -50,6 +57,33 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 	public function builder( $form_data ) {
 		TF_WPF::note( __( 'Terra Firma keeps each submission under WPForms → Saved Entries.', 'terra-firma' ) );
 		TF_WPF::field( 'toggle', 'tf_no_store', $form_data, __( 'Don’t save entries for this form', 'terra-firma' ), array( 'tooltip' => __( 'Notifications still go out. Limits still count submissions, without keeping the answers.', 'terra-firma' ) ) );
+		TF_WPF::field( 'text', 'tf_keep_days', $form_data, __( 'Delete this form’s entries after (days)', 'terra-firma' ), array( 'tooltip' => __( 'Blank uses the site-wide setting in Terra Firma. 0 keeps them for ever.', 'terra-firma' ) ) );
+	}
+
+	/** Daily: delete entries past their form's keep period, with their uploaded files. */
+	public function prune() {
+		if ( ! TF_WPF::table_exists() ) {
+			return;
+		}
+		global $wpdb;
+		$t    = TF_WPF::table();
+		$site = max( 0, (int) $this->get( 'keep_days', 0 ) );
+		$ids  = $wpdb->get_col( "SELECT DISTINCT form_id FROM {$t}" ); // phpcs:ignore WordPress.DB
+		foreach ( $ids as $fid ) {
+			$own  = TF_WPF::setting( TF_WPF::form_data( (int) $fid ), 'tf_keep_days', '' );
+			$days = '' !== (string) $own ? max( 0, (int) $own ) : $site;
+			if ( $days < 1 ) {
+				continue;
+			}
+			$cut  = gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS );
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, fields FROM {$t} WHERE form_id = %d AND status IN ('active','trash') AND created < %s LIMIT 2000", (int) $fid, $cut ), ARRAY_A ); // phpcs:ignore WordPress.DB
+			foreach ( $rows as $r ) {
+				TF_WPF::delete_files( (array) json_decode( (string) $r['fields'], true ) );
+				$wpdb->delete( $t, array( 'id' => (int) $r['id'] ) ); // phpcs:ignore WordPress.DB
+			}
+			// Counting rows keep no answers; drop their address details too.
+			$wpdb->query( $wpdb->prepare( "UPDATE {$t} SET ip = '', email = '' WHERE form_id = %d AND status = 'count' AND created < %s", (int) $fid, $cut ) ); // phpcs:ignore WordPress.DB
+		}
 	}
 
 	public function store( $fields, $entry, $form_data, $entry_id ) {
@@ -288,7 +322,11 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 				<?php foreach ( $row['fields'] as $fid => $fv ) : ?>
 					<p style="margin:0 0 14px">
 						<label style="display:block;font-weight:600;margin-bottom:4px" for="tfwf-<?php echo esc_attr( $fid ); ?>"><?php echo esc_html( $fv['name'] ? $fv['name'] : '#' . $fid ); ?></label>
+						<?php if ( ! empty( $fv['file'] ) ) : ?>
+							<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tf_wpf_file&entry=' . (int) $row['id'] . '&field=' . rawurlencode( (string) $fid ) ), 'tf_wpf_file' ) ); ?>"><?php echo esc_html( sprintf( /* translators: %s: file name */ __( 'Download %s', 'terra-firma' ), $fv['value'] ) ); ?></a>
+						<?php else : ?>
 						<textarea id="tfwf-<?php echo esc_attr( $fid ); ?>" name="tf_fields[<?php echo esc_attr( $fid ); ?>]" rows="<?php echo max( 1, min( 8, substr_count( (string) $fv['value'], "\n" ) + 1 ) ); ?>" style="width:100%"><?php echo esc_textarea( (string) $fv['value'] ); ?></textarea>
+						<?php endif; ?>
 					</p>
 				<?php endforeach; ?>
 				<button class="button button-primary"><?php esc_html_e( 'Save changes', 'terra-firma' ); ?></button>
@@ -303,6 +341,7 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 				<?php if ( $row['source'] ) : ?>
 					<p><strong><?php esc_html_e( 'Page', 'terra-firma' ); ?></strong><br><a href="<?php echo esc_url( $row['source'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( wp_parse_url( $row['source'], PHP_URL_PATH ) ? wp_parse_url( $row['source'], PHP_URL_PATH ) : $row['source'] ); ?></a></p>
 				<?php endif; ?>
+				<p><a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tf_wpf_pdf&entry=' . (int) $row['id'] ), 'tf_wpf_pdf' ) ); ?>"><?php esc_html_e( 'Download PDF', 'terra-firma' ); ?></a></p>
 				<p>
 					<?php if ( 'trash' === $row['status'] ) : ?>
 						<a class="button" href="<?php echo esc_url( $this->act( 'restore', $row ) ); ?>"><?php esc_html_e( 'Restore', 'terra-firma' ); ?></a>
@@ -333,7 +372,7 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 				if ( $row && 'count' !== $row['status'] ) {
 					$in = isset( $_POST['tf_fields'] ) && is_array( $_POST['tf_fields'] ) ? wp_unslash( $_POST['tf_fields'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 					foreach ( $row['fields'] as $fid => $fv ) {
-						if ( isset( $in[ $fid ] ) ) {
+						if ( isset( $in[ $fid ] ) && empty( $fv['file'] ) ) {
 							$row['fields'][ $fid ]['value'] = sanitize_textarea_field( (string) $in[ $fid ] );
 						}
 					}
@@ -351,11 +390,18 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 				}
 				break;
 			case 'delete':
+				$row = TF_WPF::get( $id );
+				if ( $row && 'trash' === $row['status'] ) {
+					TF_WPF::delete_files( $row['fields'] );
+				}
 				$wpdb->delete( $t, array( 'id' => $id, 'status' => 'trash' ) ); // phpcs:ignore WordPress.DB
 				$msg            = 'deleted';
 				$args['status'] = 'trash';
 				break;
 			case 'empty':
+				foreach ( (array) $wpdb->get_col( $wpdb->prepare( "SELECT fields FROM {$t} WHERE form_id = %d AND status = 'trash'", $form ) ) as $json ) { // phpcs:ignore WordPress.DB
+					TF_WPF::delete_files( (array) json_decode( (string) $json, true ) );
+				}
 				$wpdb->delete( $t, array( 'form_id' => $form, 'status' => 'trash' ) ); // phpcs:ignore WordPress.DB
 				$msg = 'emptied';
 				break;
@@ -555,6 +601,47 @@ class TF_Mod_Wpf_Entries extends TF_WPF_Module {
 		}
 		echo '</div>';
 		echo '<p class="description" style="margin-top:16px">' . esc_html__( 'Totals on pages:', 'terra-firma' ) . ' <code>[tf_wpf_math form="' . (int) $f['form'] . '"]</code> ' . esc_html__( 'counts entries;', 'terra-firma' ) . ' <code>op="sum" field="ID"</code>, <code>avg</code>, <code>min</code>, <code>max</code> ' . esc_html__( 'work on number fields, and', 'terra-firma' ) . ' <code>filter=\'{3} = "Yes"\'</code> ' . esc_html__( 'narrows them. Tick the form under the module’s settings first.', 'terra-firma' ) . '</p>';
+	}
+
+	public function pdf_download() {
+		if ( ! current_user_can( TF_WPF::cap() ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'terra-firma' ) );
+		}
+		check_admin_referer( 'tf_wpf_pdf' );
+		$row = TF_WPF::get( isset( $_GET['entry'] ) ? absint( $_GET['entry'] ) : 0 );
+		if ( ! $row || 'count' === $row['status'] ) {
+			wp_die( esc_html__( 'Entry not found.', 'terra-firma' ) );
+		}
+		$forms = TF_WPF::forms();
+		$title = $forms[ (int) $row['form_id'] ] ?? '#' . $row['form_id'];
+		$bytes = TF_WPF::entry_pdf( $row['fields'], $title, $row['created'], (int) $row['id'] );
+		nocache_headers();
+		header( 'Content-Type: application/pdf' );
+		header( 'Content-Disposition: attachment; filename="' . sanitize_file_name( $title . '-entry-' . (int) $row['id'] ) . '.pdf"' );
+		echo $bytes; // phpcs:ignore WordPress.Security.EscapeOutput -- PDF bytes.
+		exit;
+	}
+
+	public function file_download() {
+		if ( ! current_user_can( TF_WPF::cap() ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'terra-firma' ) );
+		}
+		check_admin_referer( 'tf_wpf_file' );
+		$row = TF_WPF::get( isset( $_GET['entry'] ) ? absint( $_GET['entry'] ) : 0 );
+		$fid = isset( $_GET['field'] ) ? sanitize_text_field( wp_unslash( $_GET['field'] ) ) : '';
+		$f   = $row['fields'][ $fid ] ?? array();
+		$p   = ! empty( $f['file'] ) ? TF_WPF::file_path( $f['file'] ) : '';
+		if ( ! $p ) {
+			wp_die( esc_html__( 'File not found.', 'terra-firma' ) );
+		}
+		$name = sanitize_file_name( (string) $f['value'] );
+		nocache_headers();
+		header( 'Content-Type: application/octet-stream' );
+		header( 'X-Content-Type-Options: nosniff' );
+		header( 'Content-Disposition: attachment; filename="' . ( $name ? $name : basename( $p ) ) . '"' );
+		header( 'Content-Length: ' . filesize( $p ) );
+		readfile( $p ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		exit;
 	}
 
 	/* ------------------------------------------------------------------ */

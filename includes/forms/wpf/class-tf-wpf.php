@@ -100,6 +100,9 @@ class TF_WPF {
 				'type'  => isset( $f['type'] ) ? (string) $f['type'] : '',
 				'value' => isset( $f['value'] ) ? (string) $f['value'] : '',
 			);
+			if ( ! empty( $f['tf_file'] ) ) {
+				$out[ (string) $id ]['file'] = (string) $f['tf_file'];
+			}
 		}
 		return $out;
 	}
@@ -154,6 +157,98 @@ class TF_WPF {
 	public static function table_exists() {
 		global $wpdb;
 		return self::DB_VERSION === get_option( self::DB_OPT ) || self::table() === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', self::table() ) ); // phpcs:ignore WordPress.DB
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Uploaded files                                                      */
+	/* ------------------------------------------------------------------ */
+
+	/** The private folder uploads go in (web access refused, random names). */
+	public static function upload_dir() {
+		$up  = wp_upload_dir( null, false );
+		$dir = trailingslashit( $up['basedir'] ) . 'tf-wpf-uploads';
+		if ( ! is_dir( $dir ) ) {
+			wp_mkdir_p( $dir );
+		}
+		if ( ! file_exists( $dir . '/.htaccess' ) ) {
+			file_put_contents( $dir . '/.htaccess', "Require all denied\nDeny from all\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		}
+		if ( ! file_exists( $dir . '/index.php' ) ) {
+			file_put_contents( $dir . '/index.php', "<?php\n// Silence.\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		}
+		return $dir;
+	}
+
+	/** Absolute path of a stored file, or '' if the stored name isn't one of ours. */
+	public static function file_path( $stored ) {
+		$stored = (string) $stored;
+		if ( ! preg_match( '#^[a-f0-9]{32}/[A-Za-z0-9._\-]+$#', $stored ) ) {
+			return '';
+		}
+		$p = self::upload_dir() . '/' . $stored;
+		return file_exists( $p ) ? $p : '';
+	}
+
+	public static function delete_files( $fields ) {
+		foreach ( (array) $fields as $f ) {
+			if ( is_array( $f ) && ! empty( $f['file'] ) ) {
+				$p = self::file_path( $f['file'] );
+				if ( $p ) {
+					wp_delete_file( $p );
+					wp_delete_file( dirname( $p ) . '/index.php' );
+					@rmdir( dirname( $p ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+				}
+			}
+		}
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* PDF of an entry                                                     */
+	/* ------------------------------------------------------------------ */
+
+	/** A one-entry PDF: site, form, date, then each answer. Returns the bytes. */
+	public static function entry_pdf( $fields, $form_title, $created_gmt = '', $entry_id = 0 ) {
+		require_once TF_DIR . 'includes/store/pdf/class-tf-pdf.php';
+		$pdf = new TF_PDF( 'letter' === strtolower( (string) get_option( 'tf_wpf_pdf_paper', '' ) ) ? 'letter' : ( in_array( get_locale(), array( 'en_US', 'en_CA', 'es_MX' ), true ) ? 'letter' : 'A4' ) );
+		$pdf->add_page();
+		$m    = 50;
+		$w    = $pdf->width() - 2 * $m;
+		$bot  = $pdf->height() - 60;
+		$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		$y    = 64;
+		$pdf->text( $m, $y, $site, 11, true, '#555555' );
+		$y   += 28;
+		$y    = $pdf->paragraph( $m, $y, (string) $form_title, $w, 18, true, '#111111' );
+		$when = $created_gmt ? get_date_from_gmt( $created_gmt, get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) : wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) );
+		/* translators: 1: entry number 2: date */
+		$meta = $entry_id ? sprintf( __( 'Entry #%1$d · %2$s', 'terra-firma' ), $entry_id, $when ) : $when;
+		$y    = $pdf->paragraph( $m, $y + 2, $meta, $w, 10, false, '#666666' );
+		$y   += 8;
+		$pdf->line( $m, $y, $m + $w, $y, 0.6, '#dddddd' );
+		$y += 22;
+		foreach ( (array) $fields as $f ) {
+			if ( ! is_array( $f ) || in_array( $f['type'] ?? '', array( 'tf-html', 'html', 'divider', 'pagebreak', 'content' ), true ) ) {
+				continue;
+			}
+			$v     = trim( (string) ( $f['value'] ?? '' ) );
+			$v     = '' === $v ? '—' : wp_strip_all_tags( $v );
+			$lines = count( $pdf->wrap( $v, $w, 11 ) );
+			if ( $y + 18 + $lines * 15 > $bot ) {
+				$pdf->add_page();
+				$y = 64;
+			}
+			$pdf->text( $m, $y, strtoupper( (string) ( $f['name'] ?? '' ) ), 8, true, '#777777' );
+			$y = $pdf->paragraph( $m, $y + 15, $v, $w, 11, false, '#111111' );
+			$y += 12;
+		}
+		$n = $pdf->page_count();
+		for ( $i = 0; $i < $n; $i++ ) {
+			$pdf->set_page( $i );
+			/* translators: 1: page 2: pages */
+			$pdf->text( $m + $w, $pdf->height() - 32, sprintf( __( 'Page %1$d of %2$d', 'terra-firma' ), $i + 1, $n ), 8, false, '#999999', 'right' );
+		}
+		/* translators: %s: form */
+		return $pdf->output( sprintf( __( '%s entry', 'terra-firma' ), $form_title ) );
 	}
 
 	/* ------------------------------------------------------------------ */

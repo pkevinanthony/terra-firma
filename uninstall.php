@@ -50,6 +50,17 @@ delete_metadata( 'user', 0, 'tf_fr_last_view', '', true );
 delete_option( 'tf_fr_export_sent' );
 $GLOBALS['wpdb']->query( "DROP TABLE IF EXISTS {$GLOBALS['wpdb']->prefix}tf_wpf_entries" ); // phpcs:ignore WordPress.DB
 delete_option( 'tf_wpf_db' );
+wp_clear_scheduled_hook( 'tf_wpf_prune' );
+wp_unschedule_hook( 'tf_wpf_send' );
+$tf_wpf_up = wp_upload_dir( null, false );
+$tf_wpf_up = trailingslashit( $tf_wpf_up['basedir'] ) . 'tf-wpf-uploads';
+if ( is_dir( $tf_wpf_up ) ) {
+	$tf_wpf_it = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $tf_wpf_up, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::CHILD_FIRST );
+	foreach ( $tf_wpf_it as $tf_wpf_f ) {
+		$tf_wpf_f->isDir() ? @rmdir( $tf_wpf_f->getPathname() ) : wp_delete_file( $tf_wpf_f->getPathname() ); // phpcs:ignore
+	}
+	@rmdir( $tf_wpf_up ); // phpcs:ignore
+}
 $GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->options} WHERE option_name LIKE 'tf\\_gf\\_import\\_job\\_%'" ); // phpcs:ignore WordPress.DB
 // Entry change history (tf_revisions entry meta) is kept with the entries.
 wp_clear_scheduled_hook( 'tf_fr_scheduled_exports' );

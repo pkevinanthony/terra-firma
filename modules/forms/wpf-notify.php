@@ -38,6 +38,7 @@ class TF_Mod_Wpf_Notify extends TF_WPF_Module {
 		TF_WPF::section( 'tf_notify', __( 'Extra notifications', 'terra-firma' ), array( $this, 'builder' ) );
 		TF_WPF::section( 'tf_webhooks', __( 'Webhooks', 'terra-firma' ), array( $this, 'builder_hooks' ) );
 		add_action( 'wpforms_process_complete', array( $this, 'send' ), 30, 4 );
+		add_action( 'tf_wpf_send', array( $this, 'send_later' ), 10, 3 );
 		add_action( 'wpforms_process_complete', array( $this, 'webhooks' ), 40, 4 );
 		add_filter( 'wpforms_entry_email_process', array( $this, 'own_condition' ), 20, 5 );
 		add_filter( 'wpforms_emails_mailer_get_headers', array( $this, 'own_bcc' ), 20, 2 );
@@ -62,6 +63,39 @@ class TF_Mod_Wpf_Notify extends TF_WPF_Module {
 			TF_WPF::field( 'text', "tf_n{$i}_subject", $form_data, __( 'Subject', 'terra-firma' ), array( 'default' => __( 'New entry: {form_name}', 'terra-firma' ) ) );
 			TF_WPF::field( 'textarea', "tf_n{$i}_message", $form_data, __( 'Message', 'terra-firma' ), array( 'default' => '{all_fields}', 'rows' => 6 ) );
 			TF_WPF::field( 'text', "tf_n{$i}_if", $form_data, __( 'Only send when', 'terra-firma' ), array( 'placeholder' => '{3} = "Yes"' ) );
+			TF_WPF::field(
+				'select',
+				"tf_n{$i}_when",
+				$form_data,
+				__( 'When', 'terra-firma' ),
+				array(
+					'default' => 'now',
+					'options' => array(
+						'now'    => __( 'Straight away', 'terra-firma' ),
+						'delay'  => __( 'A while after the form is sent', 'terra-firma' ),
+						'before' => __( 'Days before a date in the form (a reminder)', 'terra-firma' ),
+						'after'  => __( 'Days after a date in the form (a follow-up)', 'terra-firma' ),
+					),
+				)
+			);
+			TF_WPF::field( 'text', "tf_n{$i}_amount", $form_data, __( 'How long', 'terra-firma' ), array( 'placeholder' => '2' ) );
+			TF_WPF::field(
+				'select',
+				"tf_n{$i}_unit",
+				$form_data,
+				__( 'In', 'terra-firma' ),
+				array(
+					'default' => 'days',
+					'options' => array(
+						'minutes' => __( 'Minutes', 'terra-firma' ),
+						'hours'   => __( 'Hours', 'terra-firma' ),
+						'days'    => __( 'Days', 'terra-firma' ),
+					),
+					'tooltip' => __( 'Reminders and follow-ups always count in days, sent at 9am site time.', 'terra-firma' ),
+				)
+			);
+			TF_WPF::field( 'text', "tf_n{$i}_datefield", $form_data, __( 'Date field id (reminders and follow-ups)', 'terra-firma' ), array( 'placeholder' => '6' ) );
+			TF_WPF::field( 'toggle', "tf_n{$i}_pdf", $form_data, __( 'Attach a PDF of the entry', 'terra-firma' ) );
 		}
 	}
 
@@ -116,44 +150,119 @@ class TF_Mod_Wpf_Notify extends TF_WPF_Module {
 		if ( apply_filters( 'wpforms_disable_all_emails', false, $this ) ) {
 			return;
 		}
+		$form_id = (int) ( $form_data['id'] ?? 0 );
+		for ( $i = 1; $i <= self::SLOTS; $i++ ) {
+			if ( ! TF_WPF::setting( $form_data, "tf_n{$i}_on", '' ) || ! TF_WPF::passes( TF_WPF::setting( $form_data, "tf_n{$i}_if", '' ), $fields ) ) {
+				continue;
+			}
+			$when = (string) TF_WPF::setting( $form_data, "tf_n{$i}_when", 'now' );
+			if ( 'now' === $when ) {
+				$this->send_slot( $i, $form_data, $fields, isset( TF_WPF::$saved[ $form_id ] ) ? (int) TF_WPF::$saved[ $form_id ] : 0 );
+				continue;
+			}
+			$at = $this->due( $i, $when, $form_data, $fields );
+			if ( ! $at ) {
+				continue;
+			}
+			// Point at the saved entry when there is one; otherwise carry the answers.
+			$ref = isset( TF_WPF::$saved[ $form_id ] ) ? array( 'e' => (int) TF_WPF::$saved[ $form_id ] ) : array( 'f' => TF_WPF::slim( $fields ) );
+			wp_schedule_single_event( $at, 'tf_wpf_send', array( $form_id, $i, $ref ) );
+		}
+	}
+
+	/** When a later notification is due (timestamp), or 0 to skip it. */
+	private function due( $i, $when, $form_data, $fields ) {
+		$n    = max( 0, (int) TF_WPF::setting( $form_data, "tf_n{$i}_amount", 0 ) );
+		$unit = array(
+			'minutes' => MINUTE_IN_SECONDS,
+			'hours'   => HOUR_IN_SECONDS,
+			'days'    => DAY_IN_SECONDS,
+		)[ (string) TF_WPF::setting( $form_data, "tf_n{$i}_unit", 'days' ) ] ?? DAY_IN_SECONDS;
+		if ( 'delay' === $when ) {
+			return time() + max( 60, $n * $unit );
+		}
+		$fid = preg_replace( '/[^0-9]/', '', (string) TF_WPF::setting( $form_data, "tf_n{$i}_datefield", '' ) );
+		$raw = trim( (string) ( $fields[ $fid ]['value'] ?? '' ) );
+		if ( '' === $fid || '' === $raw ) {
+			return 0;
+		}
+		try {
+			$d = new DateTime( $raw, wp_timezone() );
+		} catch ( Exception $e ) {
+			return 0;
+		}
+		$d->setTime( 9, 0 );
+		$at = $d->getTimestamp() + ( 'before' === $when ? -1 : 1 ) * $n * DAY_IN_SECONDS;
+		return $at > time() ? $at : 0;
+	}
+
+	public function send_later( $form_id, $slot, $ref ) {
+		$form_data = TF_WPF::form_data( (int) $form_id );
+		if ( ! $form_data || ! TF_WPF::setting( $form_data, "tf_n{$slot}_on", '' ) ) {
+			return;
+		}
+		$fields = array();
+		$eid    = 0;
+		if ( ! empty( $ref['e'] ) ) {
+			$row = TF_WPF::get( (int) $ref['e'] );
+			if ( ! $row || 'active' !== $row['status'] ) {
+				return; // Deleted or trashed since: don't remind.
+			}
+			$fields = $row['fields'];
+			$eid    = (int) $row['id'];
+		} elseif ( ! empty( $ref['f'] ) && is_array( $ref['f'] ) ) {
+			$fields = $ref['f'];
+		}
+		if ( $fields ) {
+			$this->send_slot( (int) $slot, $form_data, $fields, $eid );
+		}
+	}
+
+	/** Send extra notification $i now. */
+	private function send_slot( $i, $form_data, $fields, $entry_id = 0 ) {
 		$from_name = trim( (string) $this->get( 'from_name', '' ) );
 		$from_name = '' !== $from_name ? $from_name : wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
-		for ( $i = 1; $i <= self::SLOTS; $i++ ) {
-			if ( ! TF_WPF::setting( $form_data, "tf_n{$i}_on", '' ) ) {
-				continue;
+		$to        = $this->addresses( TF_WPF::setting( $form_data, "tf_n{$i}_to", '' ), $form_data, $fields );
+		if ( ! $to ) {
+			return;
+		}
+		$subject = (string) TF_WPF::setting( $form_data, "tf_n{$i}_subject", __( 'New entry: {form_name}', 'terra-firma' ) );
+		$subject = wp_strip_all_tags( function_exists( 'wpforms_process_smart_tags' ) ? wpforms_process_smart_tags( $subject, $form_data, $fields, '', 'notification' ) : $subject );
+		$subject = wp_specialchars_decode( $subject, ENT_QUOTES );
+		$body    = (string) TF_WPF::setting( $form_data, "tf_n{$i}_message", '{all_fields}' );
+		$token   = '%%TF_ALL_FIELDS%%';
+		$body    = str_replace( '{all_fields}', $token, $body );
+		if ( function_exists( 'wpforms_process_smart_tags' ) ) {
+			$body = wpforms_process_smart_tags( $body, $form_data, $fields, '', 'notification' );
+		}
+		$body  = wpautop( wp_kses_post( $body ) );
+		$body  = str_replace( array( '<p>' . $token . '</p>', $token ), TF_WPF::fields_html( $fields ), $body );
+		$html  = TF_WPF::email_page( $body, $subject, $to );
+		$heads = array( 'Content-Type: text/html; charset=UTF-8' );
+		foreach ( array( 'cc' => 'Cc', 'bcc' => 'Bcc', 'replyto' => 'Reply-To' ) as $k => $h ) {
+			$list = $this->addresses( TF_WPF::setting( $form_data, "tf_n{$i}_{$k}", '' ), $form_data, $fields );
+			if ( $list ) {
+				$heads[] = $h . ': ' . ( 'replyto' === $k ? $list[0] : implode( ',', $list ) );
 			}
-			if ( ! TF_WPF::passes( TF_WPF::setting( $form_data, "tf_n{$i}_if", '' ), $fields ) ) {
-				continue;
-			}
-			$to = $this->addresses( TF_WPF::setting( $form_data, "tf_n{$i}_to", '' ), $form_data, $fields );
-			if ( ! $to ) {
-				continue;
-			}
-			$subject = (string) TF_WPF::setting( $form_data, "tf_n{$i}_subject", __( 'New entry: {form_name}', 'terra-firma' ) );
-			$subject = wp_strip_all_tags( function_exists( 'wpforms_process_smart_tags' ) ? wpforms_process_smart_tags( $subject, $form_data, $fields, '', 'notification' ) : $subject );
-			$subject = wp_specialchars_decode( $subject, ENT_QUOTES );
-			$body    = (string) TF_WPF::setting( $form_data, "tf_n{$i}_message", '{all_fields}' );
-			$token   = '%%TF_ALL_FIELDS%%';
-			$body    = str_replace( '{all_fields}', $token, $body );
-			if ( function_exists( 'wpforms_process_smart_tags' ) ) {
-				$body = wpforms_process_smart_tags( $body, $form_data, $fields, '', 'notification' );
-			}
-			$body  = wpautop( wp_kses_post( $body ) );
-			$body  = str_replace( array( '<p>' . $token . '</p>', $token ), TF_WPF::fields_html( $fields ), $body );
-			$html  = TF_WPF::email_page( $body, $subject, $to );
-			$heads = array( 'Content-Type: text/html; charset=UTF-8' );
-			foreach ( array( 'cc' => 'Cc', 'bcc' => 'Bcc', 'replyto' => 'Reply-To' ) as $k => $h ) {
-				$list = $this->addresses( TF_WPF::setting( $form_data, "tf_n{$i}_{$k}", '' ), $form_data, $fields );
-				if ( $list ) {
-					$heads[] = $h . ': ' . ( 'replyto' === $k ? $list[0] : implode( ',', $list ) );
-				}
-			}
-			$name = function () use ( $from_name ) {
-				return $from_name;
-			};
-			add_filter( 'wp_mail_from_name', $name, 999 );
-			wp_mail( $to, $subject, $html, $heads );
-			remove_filter( 'wp_mail_from_name', $name, 999 );
+		}
+		$files = array();
+		if ( TF_WPF::setting( $form_data, "tf_n{$i}_pdf", '' ) ) {
+			$title = (string) ( $form_data['settings']['form_title'] ?? get_the_title( (int) ( $form_data['id'] ?? 0 ) ) );
+			$dir   = trailingslashit( get_temp_dir() ) . 'tf-wpf-' . wp_generate_password( 12, false );
+			wp_mkdir_p( $dir );
+			$file = $dir . '/' . sanitize_file_name( $title . ( $entry_id ? '-entry-' . $entry_id : '-entry' ) ) . '.pdf';
+			file_put_contents( $file, TF_WPF::entry_pdf( $fields, $title, '', $entry_id ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+			$files[] = $file;
+		}
+		$name = function () use ( $from_name ) {
+			return $from_name;
+		};
+		add_filter( 'wp_mail_from_name', $name, 999 );
+		wp_mail( $to, $subject, $html, $heads, $files );
+		remove_filter( 'wp_mail_from_name', $name, 999 );
+		foreach ( $files as $f ) {
+			wp_delete_file( $f );
+			@rmdir( dirname( $f ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
 		}
 	}
 
