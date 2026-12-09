@@ -103,6 +103,9 @@ Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Modu
 
 == Changelog ==
 
+= 0.49.6 =
+* Carousels (testimonials, team, logos, posts): the arrows sit in their own margin, so they no longer cover the text of the first and last card.
+
 = 0.49.5 =
 * Flip Carousel: new option to start with the middle picture in front (on by default), so the coverflow is balanced on load.
 * Event Calendar: on narrow calendars, days with events get a small dot under the date instead of a half-ring.

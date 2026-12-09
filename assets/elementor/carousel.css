@@ -5,6 +5,7 @@
 .tf-car-slide{flex:0 0 max(var(--tf-car-min,200px),calc((100% - (var(--tf-car-pv) - 1) * var(--tf-car-gap)) / var(--tf-car-pv)));min-width:0;scroll-snap-align:start}
 .elementor .tf-car-prev,.elementor .tf-car-next{position:absolute;top:50%;z-index:2;width:42px;height:42px;margin-top:-21px;padding:0;border:0;border-radius:50%;background:var(--tf-car-arrow-bg);color:var(--tf-car-arrow);box-shadow:0 4px 14px rgba(0,0,0,.15);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:opacity .2s}.elementor .tf-car-prev:hover,.elementor .tf-car-prev:focus,.elementor .tf-car-next:hover,.elementor .tf-car-next:focus{background:var(--tf-car-arrow-bg);color:var(--tf-car-arrow)}
 .elementor .tf-car-prev{left:-8px}.elementor .tf-car-next{right:-8px}
+.tf-car:not(.tf-car-coverflow):has(> .tf-car-prev){padding-inline:28px}.elementor .tf-car:not(.tf-car-coverflow) > .tf-car-prev{left:-6px}.elementor .tf-car:not(.tf-car-coverflow) > .tf-car-next{right:-6px}
 .elementor .tf-car-prev svg,.elementor .tf-car-next svg{width:24px;height:24px;fill:currentColor}
 .elementor .tf-car-prev[disabled],.elementor .tf-car-next[disabled]{opacity:.3;cursor:default}
 .elementor .tf-car-prev:focus-visible,.elementor .tf-car-next:focus-visible,.elementor .tf-car-pause:focus-visible{outline:2px solid var(--tf-car-dot-on);outline-offset:2px}
