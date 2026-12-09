@@ -88,6 +88,7 @@
 		el.addEventListener('mouseleave', function () { hold = false; });
 		el.addEventListener('focusin', function () { hold = true; });
 		el.addEventListener('focusout', function () { hold = false; });
+		if (cover && c.start === 'mid' && slides.length > 2) { go(Math.floor(slides.length / 2), false); }
 		draw();
 		start();
 	}

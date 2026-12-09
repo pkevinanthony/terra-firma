@@ -29,6 +29,7 @@ class TF_El_Flip_Carousel extends TF_El_Widget {
 		$this->slider( 'slide_w', __( 'Slide width', 'terra-firma' ), '{{WRAPPER}} .tf-car', '--tf-cf-w', 280, array( 'px' => array( 'min' => 120, 'max' => 800 ) ) );
 		$this->add_control( 'ratio', array( 'label' => __( 'Image shape', 'terra-firma' ), 'type' => CM::SELECT, 'options' => array( '1/1' => __( 'Square', 'terra-firma' ), '4/3' => '4:3', '3/4' => '3:4', '16/9' => '16:9' ), 'default' => '3/4', 'selectors' => array( '{{WRAPPER}} .tf-fc-img' => 'aspect-ratio: {{VALUE}};' ) ) );
 		$this->toggle( 'lightbox', __( 'Open images in a lightbox', 'terra-firma' ) );
+		$this->toggle( 'start_mid', __( 'Start with the middle picture in front', 'terra-firma' ), 'yes' );
 		$this->end();
 		$this->carousel_controls( 1, true );
 	}

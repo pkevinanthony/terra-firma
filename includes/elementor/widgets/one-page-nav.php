@@ -46,6 +46,7 @@ class TF_El_One_Page_Nav extends TF_El_Widget {
 		$this->color( 'dot', __( 'Dot color', 'terra-firma' ), '{{WRAPPER}} .tf-opn', '--tf-opn-dot' );
 		$this->color( 'dot_active', __( 'Current dot color', 'terra-firma' ), '{{WRAPPER}} .tf-opn', '--tf-opn-active' );
 		$this->slider( 'size', __( 'Dot size', 'terra-firma' ), '{{WRAPPER}} .tf-opn', '--tf-opn-size', array( 'size' => 12, 'unit' => 'px' ), array( 'px' => array( 'min' => 6, 'max' => 30 ) ) );
+		$this->color( 'track_bg', __( 'Background behind the dots', 'terra-firma' ), '{{WRAPPER}} .tf-opn', '--tf-opn-bg' );
 		$this->color( 'label_bg', __( 'Label background', 'terra-firma' ), '{{WRAPPER}} .tf-opn-label', 'background-color' );
 		$this->end();
 	}

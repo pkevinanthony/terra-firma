@@ -103,6 +103,12 @@ Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Modu
 
 == Changelog ==
 
+= 0.49.5 =
+* Flip Carousel: new option to start with the middle picture in front (on by default), so the coverflow is balanced on load.
+* Event Calendar: on narrow calendars, days with events get a small dot under the date instead of a half-ring.
+* Image masks: the blob mask is now square, like the circle, instead of stretching across wide images.
+* One Page Navigation: the dots sit on a soft pill so they stay readable over any section, with a new "Background behind the dots" color.
+
 = 0.49.4 =
 * Fix: Before & After did not respond to dragging or clicking. Product Compare shared its script name, so the page loaded the wrong script. Product Compare now uses its own name.
 

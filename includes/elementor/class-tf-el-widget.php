@@ -221,6 +221,9 @@ abstract class TF_El_Widget extends \Elementor\Widget_Base {
 			'autoplay' => self::on( $s, 'autoplay' ) ? max( 1, (float) ( $s['autoplay_speed'] ?? 5 ) ) * 1000 : 0,
 			'loop'     => self::on( $s, 'loop' ),
 		);
+		if ( 'coverflow' === $effect && self::on( $s, 'start_mid' ) ) {
+			$cfg['start'] = 'mid';
+		}
 		return '<div class="tf-car tf-car-' . esc_attr( $effect ) . ( $class ? ' ' . esc_attr( $class ) : '' ) . '" data-tf-carousel="' . esc_attr( wp_json_encode( $cfg ) ) . '" role="region" aria-roledescription="' . esc_attr__( 'carousel', 'terra-firma' ) . '" aria-label="' . esc_attr( $label ) . '"><div class="tf-car-track" tabindex="0">';
 	}
 
