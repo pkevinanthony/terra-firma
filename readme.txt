@@ -103,6 +103,9 @@ Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Modu
 
 == Changelog ==
 
+= 0.49.4 =
+* Fix: Before & After did not respond to dragging or clicking. Product Compare shared its script name, so the page loaded the wrong script. Product Compare now uses its own name.
+
 = 0.49.3 =
 * Container slider works on full-width containers too (slides in view and arrows).
 * Form Styler: drop-down fields no longer cut off their text.

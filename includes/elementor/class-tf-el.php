@@ -133,7 +133,7 @@ class TF_El {
 		'tf-el-pslider'   => 'pricing-slider',
 		'tf-el-code'      => 'code',
 		'tf-el-toc'       => 'toc',
-		'tf-el-compare'   => 'woo-compare',
+		'tf-el-wcompare'  => 'woo-compare',
 		'tf-el-mailchimp' => 'mailchimp',
 		'tf-el-fembed'    => 'form-embed',
 	);

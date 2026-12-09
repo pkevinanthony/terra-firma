@@ -6,7 +6,7 @@ class TF_El_Woo_Compare extends TF_El_Widget {
 	const ID = 'woo-compare';
 
 	protected $styles  = array( 'tf-el-wc' );
-	protected $scripts = array( 'tf-el-compare' );
+	protected $scripts = array( 'tf-el-wcompare' );
 
 	public function get_icon() {
 		return 'eicon-table';
@@ -62,7 +62,7 @@ class TF_El_Woo_Compare extends TF_El_Widget {
 			}
 			return $h . '</tr>';
 		};
-		echo '<div class="tf-wcx" data-tf-compare>';
+		echo '<div class="tf-wcx" data-tf-wcompare>';
 		if ( self::on( $s, 'diff' ) && count( $ps ) > 1 ) {
 			echo '<label class="tf-wcx-diff"><input type="checkbox" /> <span>' . esc_html( $s['diff_label'] ) . '</span></label>';
 		}

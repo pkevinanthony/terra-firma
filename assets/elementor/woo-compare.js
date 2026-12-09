@@ -8,7 +8,7 @@
 	}
 
 	function init(root) {
-		(root || document).querySelectorAll('[data-tf-compare]:not([data-tf-ready])').forEach(function (el) {
+		(root || document).querySelectorAll('[data-tf-wcompare]:not([data-tf-ready])').forEach(function (el) {
 			el.setAttribute('data-tf-ready', '1');
 			var box = el.querySelector('.tf-wcx-diff input');
 			if (box) { box.addEventListener('change', function () { el.classList.toggle('is-diff', box.checked); }); }
