@@ -103,6 +103,11 @@ Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Modu
 
 == Changelog ==
 
+= 0.49.3 =
+* Container slider works on full-width containers too (slides in view and arrows).
+* Form Styler: drop-down fields no longer cut off their text.
+* Fixed: Code Block showed only its first line (its height limit defaulted to zero).
+
 = 0.49.2 =
 * Fixed: a theme's global link and button colors (Elementor Site Settings) could override Terra Firma's button colors, leaving text unreadable on info boxes, calls to action and others.
 * Container slider measures itself again once the page has finished loading.

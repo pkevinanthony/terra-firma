@@ -94,7 +94,8 @@
 		if (slides.length < 2) { return; }
 		el.classList.add('tf-x-slider'); track.classList.add('tf-xs-track'); track.setAttribute('tabindex', '0'); track.setAttribute('role', 'region'); track.setAttribute('aria-roledescription', 'carousel');
 		slides.forEach(function (s, i) { s.setAttribute('role', 'group'); s.setAttribute('aria-roledescription', 'slide'); s.setAttribute('aria-label', (i + 1) + ' / ' + slides.length); });
-		var host = track === el ? el : el, prev, next, dots = [], timer = 0, paused = false;
+		if (track === el) { var wrap0 = document.createElement('div'); wrap0.className = 'tf-xs-host'; el.parentNode.insertBefore(wrap0, el); wrap0.appendChild(el); }
+		var host = track === el ? el.parentNode : el, prev, next, dots = [], timer = 0, paused = false;
 		function step() { return slides[1].offsetLeft - slides[0].offsetLeft; }
 		function index() { return Math.round(track.scrollLeft / Math.max(1, step())); }
 		function pages() { var pv = Math.max(1, Math.round(track.clientWidth / Math.max(1, step()))); return Math.max(1, slides.length - pv + 1); }

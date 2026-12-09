@@ -42,18 +42,20 @@
 .tf-x-tipbox{position:fixed;z-index:99999;max-width:260px;padding:7px 11px;border-radius:7px;background:#1f2a24;color:#fff;font-size:13px;line-height:1.45;box-shadow:0 8px 20px -8px rgba(0,0,0,.4);pointer-events:none;opacity:0;transition:opacity .15s}
 .tf-x-tipbox.is-on{opacity:1}
 /* Container slider */
+.tf-xs-host{position:relative;width:100%}
+.tf-xs-host .tf-xs-btn{position:absolute}
 .tf-x-slider{position:relative;--tf-xs-pv:1;--tf-xs-gap:var(--column-gap,20px)}
-.tf-x-slider .tf-xs-track{display:flex!important;flex-wrap:nowrap!important;flex-direction:row!important;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;gap:var(--tf-xs-gap)}
-.tf-x-slider .tf-xs-track::-webkit-scrollbar{display:none}
-.tf-x-slider .tf-xs-track>.elementor-element{flex:0 0 calc((100% - (var(--tf-xs-pv) - 1) * var(--tf-xs-gap)) / var(--tf-xs-pv))!important;max-width:none!important;scroll-snap-align:start}
-.tf-x-slider .tf-xs-btn{position:absolute;top:50%;z-index:3;width:42px;height:42px;margin:-21px 0 0;padding:0!important;border:0!important;border-radius:50%!important;background:#fff!important;color:#23302a!important;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.tf-x-slider.tf-xs-track,.tf-x-slider .tf-xs-track{display:flex!important;flex-wrap:nowrap!important;flex-direction:row!important;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;gap:var(--tf-xs-gap)}
+.tf-x-slider.tf-xs-track::-webkit-scrollbar,.tf-x-slider .tf-xs-track::-webkit-scrollbar{display:none}
+.tf-x-slider.tf-xs-track>.elementor-element,.tf-x-slider .tf-xs-track>.elementor-element{flex:0 0 calc((100% - (var(--tf-xs-pv) - 1) * var(--tf-xs-gap)) / var(--tf-xs-pv))!important;max-width:none!important;scroll-snap-align:start}
+.tf-x-slider .tf-xs-btn,.tf-xs-host .tf-xs-btn{position:absolute;top:50%;z-index:3;width:42px;height:42px;margin:-21px 0 0;padding:0!important;border:0!important;border-radius:50%!important;background:#fff!important;color:#23302a!important;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .tf-xs-btn svg{width:20px;height:20px;fill:currentColor}.tf-xs-prev{left:10px}.tf-xs-next{right:10px}
 .tf-xs-btn:disabled{opacity:.35;cursor:default}
 .tf-xs-btn:focus-visible,.tf-xs-dots button:focus-visible,.tf-xs-pause:focus-visible{outline:2px solid #2f4b3c;outline-offset:2px}
 .tf-xs-dots{display:flex;justify-content:center;gap:8px;margin-top:14px}
 .tf-xs-dots button{width:10px;height:10px;min-height:0;padding:0!important;border:0!important;border-radius:50%!important;background:rgba(0,0,0,.25)!important;cursor:pointer}
 .tf-xs-dots button[aria-current=true]{background:#2f4b3c!important;transform:scale(1.25)}
-.tf-x-slider .tf-xs-pause{position:absolute;bottom:10px;right:10px;z-index:3;width:32px;height:32px;padding:0!important;border:0!important;border-radius:50%!important;background:rgba(0,0,0,.5)!important;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.tf-x-slider .tf-xs-pause,.tf-xs-host .tf-xs-pause{position:absolute;bottom:10px;right:10px;z-index:3;width:32px;height:32px;padding:0!important;border:0!important;border-radius:50%!important;background:rgba(0,0,0,.5)!important;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .tf-xs-pause svg{width:14px;height:14px;fill:currentColor}.tf-xs-pause .i-play{display:none}.tf-xs-pause.is-paused .i-play{display:block}.tf-xs-pause.is-paused .i-pause{display:none}
 /* Cursor */
 .tf-x-cur-dot,.tf-x-cur-ring{position:fixed;top:0;left:0;z-index:100000;pointer-events:none;border-radius:50%;opacity:0;transition:opacity .2s}

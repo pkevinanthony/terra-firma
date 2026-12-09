@@ -3,6 +3,7 @@
 .tf-fs .gfield,.tf-fs .wpforms-field,.tf-fs .nf-field-container,.tf-fs .ff-el-group,.tf-fs .wpcf7-form>p,.tf-fs .wpuf-fields{margin-bottom:var(--tf-fs-gap)!important}
 .tf-fs input:not([type=submit]):not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=button]),.tf-fs select,.tf-fs textarea{box-sizing:border-box;width:100%;max-width:100%;min-height:var(--tf-fs-h);padding:10px 14px!important;border:1px solid var(--tf-fs-in-border)!important;border-radius:var(--tf-fs-r)!important;background:var(--tf-fs-in-bg)!important;color:var(--tf-fs-in-fg)!important;font:inherit;box-shadow:none!important;transition:border-color .15s,box-shadow .15s}
 .tf-fs textarea{min-height:calc(var(--tf-fs-h) * 3)}
+.tf-fs select{height:var(--tf-fs-h);padding-top:0!important;padding-bottom:0!important;line-height:normal}
 .tf-fs input:focus,.tf-fs select:focus,.tf-fs textarea:focus{outline:none!important;border-color:var(--tf-fs-focus)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--tf-fs-focus) 22%,transparent)!important}
 .tf-fs input[type=checkbox],.tf-fs input[type=radio]{accent-color:var(--tf-fs-focus)}
 .tf-fs [type=submit],.tf-fs button.gform_button,.tf-fs .wpforms-submit,.tf-fs .ff-btn-submit,.tf-fs .nf-element[type=button],.tf-fs .wpcf7-submit{min-height:var(--tf-fs-h);padding:10px 26px!important;border:0!important;border-radius:var(--tf-fs-r)!important;background:var(--tf-fs-btn-bg)!important;color:var(--tf-fs-btn-fg)!important;font:inherit;font-weight:600;cursor:pointer;transition:background .15s}

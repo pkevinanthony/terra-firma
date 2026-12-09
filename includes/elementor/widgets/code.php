@@ -45,7 +45,7 @@ class TF_El_Code extends TF_El_Widget {
 		$this->end();
 		$this->section( 's_code', __( 'Box', 'terra-firma' ), 'style' );
 		$this->slider( 'size', __( 'Text size', 'terra-firma' ), '{{WRAPPER}} .tf-code pre', 'font-size', array( 'size' => 14, 'unit' => 'px' ), array( 'px' => array( 'min' => 10, 'max' => 24 ) ) );
-		$this->slider( 'max_h', __( 'Maximum height (0 = none)', 'terra-firma' ), '{{WRAPPER}} .tf-code pre', 'max-height', array( 'size' => 0, 'unit' => 'px' ), array( 'px' => array( 'min' => 0, 'max' => 1200 ) ) );
+		$this->slider( 'max_h', __( 'Maximum height (empty = none; taller code scrolls)', 'terra-firma' ), '{{WRAPPER}} .tf-code pre', 'max-height', null, array( 'px' => array( 'min' => 80, 'max' => 1200 ) ) );
 		$this->box( 'box', '{{WRAPPER}} .tf-code', false );
 		$this->end();
 	}
