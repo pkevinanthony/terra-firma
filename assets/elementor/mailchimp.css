@@ -6,9 +6,9 @@
 .tf-mc-f label{display:block;margin-bottom:5px;font-weight:600;font-size:.9em}
 .tf-mc input[type=email],.tf-mc input[type=text]{box-sizing:border-box;width:100%;height:46px;padding:0 14px;border:1px solid rgba(0,0,0,.2);border-radius:var(--tf-mc-r);background:#fff;font:inherit}
 .tf-mc input:focus{outline:none;border-color:var(--tf-mc-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--tf-mc-accent) 20%,transparent)}
-.tf-mc-btn{height:46px;padding:0 24px;border:0;border-radius:var(--tf-mc-r);background:var(--tf-mc-accent);color:#fff;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
-.tf-mc-btn:hover{filter:brightness(1.1)}.tf-mc-btn:focus-visible{outline:2px solid var(--tf-mc-accent);outline-offset:3px}
-.tf-mc-btn[disabled]{opacity:.6;cursor:wait}
+.elementor .tf-mc-btn{height:46px;padding:0 24px;border:0;border-radius:var(--tf-mc-r);background:var(--tf-mc-accent);color:#fff;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}.elementor .tf-mc-btn:hover,.elementor .tf-mc-btn:focus{background:var(--tf-mc-accent);color:#fff}
+.elementor .tf-mc-btn:hover{filter:brightness(1.1)}.elementor .tf-mc-btn:focus-visible{outline:2px solid var(--tf-mc-accent);outline-offset:3px}
+.elementor .tf-mc-btn[disabled]{opacity:.6;cursor:wait}
 .tf-mc-hp{position:absolute;left:-5000px}
 .tf-mc-consent{margin:10px 0 0;font-size:.88em}.tf-mc-consent label{display:flex;gap:8px;align-items:flex-start}
 .tf-mc-msg{margin:10px 0 0;font-weight:600}.tf-mc-msg:empty{display:none}

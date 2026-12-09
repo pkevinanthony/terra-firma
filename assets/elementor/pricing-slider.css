@@ -15,6 +15,6 @@
 .tf-ps-ticks span{flex:1;text-align:center}.tf-ps-ticks span:first-child{text-align:left}.tf-ps-ticks span:last-child{text-align:right}
 .tf-ps-price{margin:20px 0 4px;font-size:2.6em;font-weight:800;line-height:1.1}.tf-ps-period{font-size:.38em;font-weight:500;opacity:.6;margin-left:4px}
 .tf-ps-note{margin:0;opacity:.7;font-size:.9em}
-.tf-ps-btn{display:inline-block;margin-top:18px;padding:12px 28px;border-radius:10px;background:var(--tf-ps-accent);color:#fff;font-weight:600;text-decoration:none}
-.tf-ps-btn:hover{filter:brightness(1.08)}.tf-ps-btn:focus-visible{outline:2px solid var(--tf-ps-accent);outline-offset:3px}
+.elementor .tf-ps-btn{display:inline-block;margin-top:18px;padding:12px 28px;border-radius:10px;background:var(--tf-ps-accent);color:#fff;font-weight:600;text-decoration:none}.elementor .tf-ps-btn:hover,.elementor .tf-ps-btn:focus{background:var(--tf-ps-accent);color:#fff}
+.elementor .tf-ps-btn:hover{filter:brightness(1.08)}.elementor .tf-ps-btn:focus-visible{outline:2px solid var(--tf-ps-accent);outline-offset:3px}
 @media (max-width:480px){.tf-ps-ticks span:not(:first-child):not(:last-child){visibility:hidden}}

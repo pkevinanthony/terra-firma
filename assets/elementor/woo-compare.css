@@ -7,8 +7,8 @@
 .tf-wcx tbody th{width:160px;text-align:left;font-weight:600;background:var(--tf-wcx-label)}
 .tf-wcx-corner{width:160px;border-bottom:0}
 .tf-wcx thead th{vertical-align:bottom;font-weight:400}
-.tf-wcx-img{display:block;max-width:180px;margin:0 auto 10px}.tf-wcx-img img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:10px}
-.tf-wcx-name{font-weight:700;color:inherit;text-decoration:none}.tf-wcx-name:hover{text-decoration:underline}
+.elementor .tf-wcx-img{display:block;max-width:180px;margin:0 auto 10px}.elementor .tf-wcx-img img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:10px}
+.elementor .tf-wcx-name{font-weight:700;color:inherit;text-decoration:none}.elementor .tf-wcx-name:hover,.elementor .tf-wcx-name:focus{color:inherit}.elementor .tf-wcx-name:hover{text-decoration:underline}
 .tf-wcx-in{color:#2e7d4f;font-weight:600}.tf-wcx-out{color:#8c2a17;font-weight:600}
 .tf-wcx-n{opacity:.6;font-size:.85em}
 .tf-wcx .tf-wc-btn{display:inline-flex;padding:9px 16px;border-radius:8px;background:#2f4b3c;color:#fff;font-weight:600;font-size:.9em;text-decoration:none}

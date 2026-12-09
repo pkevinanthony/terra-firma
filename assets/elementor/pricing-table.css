@@ -17,6 +17,6 @@
 .tf-pt-features .is-out{opacity:.5}.tf-pt-features .is-out .tf-pt-mark{color:inherit}.tf-pt-features .is-out .tf-pt-ftext{text-decoration:line-through}
 .tf-pt-ftext[title]{text-decoration:underline dotted;cursor:help}
 .tf-pt-foot{display:flex;flex-direction:column;align-items:center;gap:.5em;text-align:center}
-.tf-pt-btn{display:block;width:100%;padding:.85em 1.2em;border-radius:8px;background:var(--tf-pt-accent);color:#fff;font-weight:700;text-align:center;text-decoration:none;transition:filter .2s}
-.tf-pt-btn:hover,.tf-pt-btn:focus-visible{filter:brightness(.92);color:#fff}
+.elementor .tf-pt-btn{display:block;width:100%;padding:.85em 1.2em;border-radius:8px;background:var(--tf-pt-accent);color:#fff;font-weight:700;text-align:center;text-decoration:none;transition:filter .2s}.elementor .tf-pt-btn:hover,.elementor .tf-pt-btn:focus{background:var(--tf-pt-accent);color:#fff}
+.elementor .tf-pt-btn:hover,.elementor .tf-pt-btn:focus-visible{filter:brightness(.92);color:#fff}
 .tf-pt .screen-reader-text{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(1px,1px,1px,1px);white-space:nowrap}

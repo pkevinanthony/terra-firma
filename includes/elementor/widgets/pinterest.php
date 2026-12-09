@@ -42,7 +42,7 @@ class TF_El_Pinterest extends TF_El_Widget {
 
 	/** Pins as [title, link, image], cached for six hours. */
 	public static function pins( $path ) {
-		$key  = 'tf_pin_' . md5( $path );
+		$key  = 'tf_pin2_' . md5( $path );
 		$pins = get_transient( $key );
 		if ( is_array( $pins ) ) {
 			return $pins;
@@ -58,7 +58,7 @@ class TF_El_Pinterest extends TF_El_Widget {
 				foreach ( $xml->channel->item as $it ) {
 					if ( preg_match( '/<img[^>]+src="([^"]+)"/i', (string) $it->description, $m ) ) {
 						$img    = preg_replace( '#/(236x|474x|564x)/#', '/736x/', html_entity_decode( $m[1] ) );
-						$pins[] = array( wp_strip_all_tags( (string) $it->title ), esc_url_raw( (string) $it->link ), esc_url_raw( $img ) );
+						$pins[] = array( wp_html_excerpt( trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( (string) $it->title ) ) ), 110, '…' ), esc_url_raw( (string) $it->link ), esc_url_raw( $img ) );
 					}
 				}
 			}

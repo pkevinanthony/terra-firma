@@ -103,6 +103,11 @@ Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Modu
 
 == Changelog ==
 
+= 0.49.2 =
+* Fixed: a theme's global link and button colors (Elementor Site Settings) could override Terra Firma's button colors, leaving text unreadable on info boxes, calls to action and others.
+* Container slider measures itself again once the page has finished loading.
+* Pinterest Feed shortens very long pin descriptions.
+
 = 0.49.1 =
 * Container slider: slides in view now follow the setting, and its buttons keep their look under any theme.
 * Particles, hover effects, looping motion and tooltips show inside the Elementor editor too.

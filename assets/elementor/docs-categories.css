@@ -8,7 +8,7 @@
 .tf-dc-docs{list-style:none;margin:0 0 10px;padding:0}
 .tf-dc-docs li{margin:0;padding:6px 0;border-top:1px solid rgba(0,0,0,.06)}
 .tf-dc-docs a{color:inherit;text-decoration:none}.tf-dc-docs a:hover{color:var(--tf-dc-accent);text-decoration:underline}
-.tf-dc-more{color:var(--tf-dc-accent);font-weight:600;font-size:.9em;text-decoration:none}
+.elementor .tf-dc-more{color:var(--tf-dc-accent);font-weight:600;font-size:.9em;text-decoration:none}.elementor .tf-dc-more:hover,.elementor .tf-dc-more:focus{color:var(--tf-dc-accent)}
 .tf-dc-box .tf-dc-item{padding:0}
 .tf-dc-box .tf-dc-item a{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 18px;color:inherit;text-decoration:none;text-align:center;border-radius:inherit;transition:background .15s}
 .tf-dc-box .tf-dc-item a:hover{background:color-mix(in srgb,var(--tf-dc-accent) 6%,transparent)}

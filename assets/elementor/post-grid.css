@@ -7,6 +7,6 @@
 .tf-pc-overlay .tf-pc-body{position:relative;z-index:1;flex:0 0 auto;pointer-events:none}.tf-pc-overlay .tf-pc-body a{pointer-events:auto}
 .tf-pc-overlay .tf-pc-cat{color:#fff;opacity:.85}.tf-pc-overlay .tf-pc-more{color:#fff}
 .tf-pg-more-wrap{margin-top:28px;text-align:center}
-.tf-pg-more{padding:.75em 1.6em;border:0;border-radius:8px;background:#5b7f6a;color:#fff;font:inherit;font-weight:600;cursor:pointer}
-.tf-pg-more:focus-visible{outline:2px solid #5b7f6a;outline-offset:3px}
+.elementor .tf-pg-more{padding:.75em 1.6em;border:0;border-radius:8px;background:#5b7f6a;color:#fff;font:inherit;font-weight:600;cursor:pointer}.elementor .tf-pg-more:hover,.elementor .tf-pg-more:focus{background:#5b7f6a;color:#fff}
+.elementor .tf-pg-more:focus-visible{outline:2px solid #5b7f6a;outline-offset:3px}
 @media (max-width:600px){.tf-pc-side{flex-direction:column}.tf-pc-side .tf-pc-img{flex:none}}

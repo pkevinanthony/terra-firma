@@ -4,7 +4,7 @@
 .tf-cal-title{margin:0 8px;font-size:1.25em;min-width:9em;text-align:center}
 .is-list .tf-cal-title{display:none}
 .tf-cal-head button{min-width:36px;height:36px;padding:0 12px;border:1px solid rgba(0,0,0,.14);border-radius:8px;background:#fff;color:inherit;font:inherit;font-size:.92em;cursor:pointer}
-.tf-cal-prev,.tf-cal-next{font-size:1.3em!important;line-height:1}
+.elementor .tf-cal-prev,.elementor .tf-cal-next{font-size:1.3em!important;line-height:1}
 .tf-cal-head button[hidden]{display:none}
 .tf-cal-head button:focus-visible,.tf-cal button:focus-visible{outline:2px solid var(--tf-cal-accent);outline-offset:2px}
 .tf-cal-views{display:inline-flex}.tf-cal-views button{border-radius:0}.tf-cal-views button:first-child{border-radius:8px 0 0 8px}.tf-cal-views button:last-child{border-radius:0 8px 8px 0;margin-left:-1px}
@@ -15,13 +15,13 @@
 .tf-cal-grid td{height:104px;padding:4px;vertical-align:top;border:1px solid var(--tf-cal-line);overflow:hidden}
 .tf-cal-grid td.is-out{background:rgba(0,0,0,.02)}.tf-cal-grid td.is-out .tf-cal-day{opacity:.4}
 .tf-cal-grid td.is-today{background:var(--tf-cal-today)}
-.tf-cal-day{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;margin-bottom:2px;padding:0 4px;border:0;border-radius:99px;background:none;color:inherit;font:inherit;font-size:.85em;font-weight:600}
+.elementor .tf-cal-day{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;margin-bottom:2px;padding:0 4px;border:0;border-radius:99px;background:none;color:inherit;font:inherit;font-size:.85em;font-weight:600}.elementor .tf-cal-day:hover,.elementor .tf-cal-day:focus{background:none;color:inherit}
 button.tf-cal-day{cursor:pointer}button.tf-cal-day:hover{background:rgba(0,0,0,.06)}
 .is-today .tf-cal-day{background:var(--tf-cal-accent);color:#fff}
-.tf-cal-chip{display:block;width:100%;margin:0 0 2px;padding:2px 6px;border:0;border-left:3px solid var(--tf-cal-c,var(--tf-cal-event));border-radius:4px;background:color-mix(in srgb,var(--tf-cal-c,var(--tf-cal-event)) 14%,transparent);color:inherit;font:inherit;font-size:.75em;line-height:1.35;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-.tf-cal-chip.is-span{background:var(--tf-cal-c,var(--tf-cal-event));color:#fff}
-.tf-cal-more{border:0;background:none;padding:0 6px;color:var(--tf-cal-accent);font:inherit;font-size:.75em;font-weight:600;cursor:pointer}
-@container (max-width:600px){.tf-cal-grid td{height:56px;text-align:center}.tf-cal-chip,.tf-cal-more{display:none}.tf-cal-grid td.has-ev .tf-cal-day{box-shadow:inset 0 -3px 0 var(--tf-cal-event)}.is-today.has-ev .tf-cal-day{box-shadow:none}.tf-cal-title{min-width:0;font-size:1.05em}}
+.elementor .tf-cal-chip{display:block;width:100%;margin:0 0 2px;padding:2px 6px;border:0;border-left:3px solid var(--tf-cal-c,var(--tf-cal-event));border-radius:4px;background:color-mix(in srgb,var(--tf-cal-c,var(--tf-cal-event)) 14%,transparent);color:inherit;font:inherit;font-size:.75em;line-height:1.35;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.elementor .tf-cal-chip:hover,.elementor .tf-cal-chip:focus{background:color-mix(in srgb,var(--tf-cal-c,var(--tf-cal-event)) 14%,transparent);color:inherit}
+.elementor .tf-cal-chip.is-span{background:var(--tf-cal-c,var(--tf-cal-event));color:#fff}
+.elementor .tf-cal-more{border:0;background:none;padding:0 6px;color:var(--tf-cal-accent);font:inherit;font-size:.75em;font-weight:600;cursor:pointer}.elementor .tf-cal-more:hover,.elementor .tf-cal-more:focus{background:none;color:var(--tf-cal-accent)}
+@container (max-width:600px){.tf-cal-grid td{height:56px;text-align:center}.elementor .tf-cal-chip,.elementor .tf-cal-more{display:none}.tf-cal-grid td.has-ev .tf-cal-day{box-shadow:inset 0 -3px 0 var(--tf-cal-event)}.is-today.has-ev .tf-cal-day{box-shadow:none}.tf-cal-title{min-width:0;font-size:1.05em}}
 .tf-cal-pop{position:absolute;z-index:70;max-height:60vh;overflow:auto;padding:16px;border-radius:12px;background:#fff;border:1px solid rgba(0,0,0,.08);box-shadow:0 20px 44px -16px rgba(0,0,0,.35)}
 .tf-cal-pop:focus{outline:none}.tf-cal-pop:focus-visible{outline:2px solid var(--tf-cal-accent)}
 .tf-cal-pop-h{margin:0 28px 10px 0;font-weight:700}

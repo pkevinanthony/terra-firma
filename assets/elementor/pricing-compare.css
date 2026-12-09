@@ -10,8 +10,8 @@
 .tf-pcmp-name{font-weight:700;font-size:1.05em}
 .tf-pcmp-price{margin:6px 0 2px;font-size:1.9em;font-weight:800;line-height:1.1}.tf-pcmp-price small{font-size:.45em;font-weight:500;opacity:.65;margin-left:2px}
 .tf-pcmp-note{font-size:.85em;opacity:.7;min-height:1.3em}
-.tf-pcmp-btn{display:inline-block;margin-top:12px;padding:9px 18px;border-radius:8px;border:2px solid var(--tf-pcmp-accent);color:var(--tf-pcmp-accent);font-weight:600;text-decoration:none;transition:background .2s,color .2s}
-.tf-pcmp-btn:hover,.tf-pcmp-btn:focus-visible{background:var(--tf-pcmp-accent);color:#fff}
+.elementor .tf-pcmp-btn{display:inline-block;margin-top:12px;padding:9px 18px;border-radius:8px;border:2px solid var(--tf-pcmp-accent);color:var(--tf-pcmp-accent);font-weight:600;text-decoration:none;transition:background .2s,color .2s}.elementor .tf-pcmp-btn:hover,.elementor .tf-pcmp-btn:focus{color:var(--tf-pcmp-accent)}
+.elementor .tf-pcmp-btn:hover,.elementor .tf-pcmp-btn:focus-visible{background:var(--tf-pcmp-accent);color:#fff}
 .tf-pcmp .is-featured{background:color-mix(in srgb,var(--tf-pcmp-accent) 7%,transparent)}
 .tf-pcmp-plan.is-featured{border-top-left-radius:12px;border-top-right-radius:12px;border-bottom-color:var(--tf-pcmp-accent)}
 .tf-pcmp-plan.is-featured .tf-pcmp-btn{background:var(--tf-pcmp-accent);color:#fff}

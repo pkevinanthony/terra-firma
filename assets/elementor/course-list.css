@@ -4,7 +4,7 @@
 .tf-cl-progress{display:flex;align-items:center;gap:10px;margin-top:4px}
 .tf-cl-bar{flex:1;height:8px;border-radius:99px;background:rgba(0,0,0,.08);overflow:hidden}.tf-cl-bar span{display:block;height:100%;background:var(--tf-pc-accent,#5b7f6a)}
 .tf-cl-pct{font-size:.8em;opacity:.75;white-space:nowrap}
-.tf-cl-btn{align-self:flex-start;margin-top:auto;padding:9px 18px;border-radius:8px;background:var(--tf-pc-accent,#5b7f6a);color:#fff;font-weight:600;text-decoration:none}
-.tf-cl-btn:focus-visible{outline:2px solid var(--tf-pc-accent,#5b7f6a);outline-offset:3px}
+.elementor .tf-cl-btn{align-self:flex-start;margin-top:auto;padding:9px 18px;border-radius:8px;background:var(--tf-pc-accent,#5b7f6a);color:#fff;font-weight:600;text-decoration:none}.elementor .tf-cl-btn:hover,.elementor .tf-cl-btn:focus{background:var(--tf-pc-accent,#5b7f6a);color:#fff}
+.elementor .tf-cl-btn:focus-visible{outline:2px solid var(--tf-pc-accent,#5b7f6a);outline-offset:3px}
 .tf-cl-card .tf-pc-body{display:flex;flex-direction:column;gap:8px;flex:1}
 .tf-cl-empty{opacity:.7}

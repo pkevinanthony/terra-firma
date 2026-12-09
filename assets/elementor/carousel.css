@@ -3,16 +3,16 @@
 .tf-car-track::-webkit-scrollbar{display:none}
 .tf-car-track:focus-visible{outline:2px solid var(--tf-car-dot-on);outline-offset:2px}
 .tf-car-slide{flex:0 0 max(var(--tf-car-min,200px),calc((100% - (var(--tf-car-pv) - 1) * var(--tf-car-gap)) / var(--tf-car-pv)));min-width:0;scroll-snap-align:start}
-.tf-car-prev,.tf-car-next{position:absolute;top:50%;z-index:2;width:42px;height:42px;margin-top:-21px;padding:0;border:0;border-radius:50%;background:var(--tf-car-arrow-bg);color:var(--tf-car-arrow);box-shadow:0 4px 14px rgba(0,0,0,.15);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:opacity .2s}
-.tf-car-prev{left:-8px}.tf-car-next{right:-8px}
-.tf-car-prev svg,.tf-car-next svg{width:24px;height:24px;fill:currentColor}
-.tf-car-prev[disabled],.tf-car-next[disabled]{opacity:.3;cursor:default}
-.tf-car-prev:focus-visible,.tf-car-next:focus-visible,.tf-car-pause:focus-visible{outline:2px solid var(--tf-car-dot-on);outline-offset:2px}
+.elementor .tf-car-prev,.elementor .tf-car-next{position:absolute;top:50%;z-index:2;width:42px;height:42px;margin-top:-21px;padding:0;border:0;border-radius:50%;background:var(--tf-car-arrow-bg);color:var(--tf-car-arrow);box-shadow:0 4px 14px rgba(0,0,0,.15);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:opacity .2s}.elementor .tf-car-prev:hover,.elementor .tf-car-prev:focus,.elementor .tf-car-next:hover,.elementor .tf-car-next:focus{background:var(--tf-car-arrow-bg);color:var(--tf-car-arrow)}
+.elementor .tf-car-prev{left:-8px}.elementor .tf-car-next{right:-8px}
+.elementor .tf-car-prev svg,.elementor .tf-car-next svg{width:24px;height:24px;fill:currentColor}
+.elementor .tf-car-prev[disabled],.elementor .tf-car-next[disabled]{opacity:.3;cursor:default}
+.elementor .tf-car-prev:focus-visible,.elementor .tf-car-next:focus-visible,.elementor .tf-car-pause:focus-visible{outline:2px solid var(--tf-car-dot-on);outline-offset:2px}
 .tf-car-dots{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:14px}
 .tf-car-dots button{width:10px;height:10px;padding:0;border:0;border-radius:50%;background:var(--tf-car-dot);cursor:pointer;transition:background-color .2s,transform .2s}
 .tf-car-dots button[aria-current="true"]{background:var(--tf-car-dot-on);transform:scale(1.25)}
-.tf-car-pause{position:absolute;right:6px;bottom:-4px;z-index:2;width:28px;height:28px;padding:4px;border:0;border-radius:50%;background:rgba(0,0,0,.06);color:inherit;cursor:pointer}
-.tf-car-pause svg{width:100%;height:100%;fill:currentColor}.tf-car-pause .i-play,.tf-car.is-paused .tf-car-pause .i-pause{display:none}.tf-car.is-paused .tf-car-pause .i-play{display:inline}
+.elementor .tf-car-pause{position:absolute;right:6px;bottom:-4px;z-index:2;width:28px;height:28px;padding:4px;border:0;border-radius:50%;background:rgba(0,0,0,.06);color:inherit;cursor:pointer}.elementor .tf-car-pause:hover,.elementor .tf-car-pause:focus{background:rgba(0,0,0,.06);color:inherit}
+.elementor .tf-car-pause svg{width:100%;height:100%;fill:currentColor}.elementor .tf-car-pause .i-play,.tf-car.is-paused .tf-car-pause .i-pause{display:none}.tf-car.is-paused .tf-car-pause .i-play{display:inline}
 .tf-car-coverflow{--tf-car-gap:0px}
 .tf-car-coverflow .tf-car-track{perspective:1200px;padding-inline:calc(50% - min(var(--tf-cf-w,280px),80%)/2);scroll-snap-type:x mandatory;gap:0}
 .tf-car-coverflow .tf-car-slide{flex:0 0 min(var(--tf-cf-w,280px),80%);scroll-snap-align:center;transition:transform .3s,opacity .3s,filter .3s;transform-style:preserve-3d}

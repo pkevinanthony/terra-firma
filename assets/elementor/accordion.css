@@ -1,14 +1,14 @@
 .tf-acc{display:flex;flex-direction:column;gap:10px}
 .tf-acc-item{border:1px solid rgba(0,0,0,.1);border-radius:10px;overflow:hidden;background:#fff}
 .tf-acc-head{margin:0;font-size:inherit}
-.tf-acc-btn{display:flex;align-items:center;gap:14px;width:100%;margin:0;padding:16px 20px;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer;line-height:1.4}
-.tf-acc-btn:hover{background:rgba(0,0,0,.02)}
-.tf-acc-btn:focus-visible{outline:2px solid #5b7f6a;outline-offset:-2px}
+.elementor .tf-acc-btn{display:flex;align-items:center;gap:14px;width:100%;margin:0;padding:16px 20px;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer;line-height:1.4}.elementor .tf-acc-btn:hover,.elementor .tf-acc-btn:focus{background:transparent;color:inherit}
+.elementor .tf-acc-btn:hover{background:rgba(0,0,0,.02)}
+.elementor .tf-acc-btn:focus-visible{outline:2px solid #5b7f6a;outline-offset:-2px}
 .tf-acc-title{flex:1 1 auto}
 .tf-acc-icon-left .tf-acc-btn{flex-direction:row-reverse}
 .tf-acc-icon{flex:0 0 auto;display:inline-flex;color:#5b7f6a;line-height:1}.tf-acc-icon svg{width:1em;height:1em;fill:currentColor}
-.tf-acc-opened,.tf-acc-btn[aria-expanded="true"] .tf-acc-closed{display:none}
-.tf-acc-btn[aria-expanded="true"] .tf-acc-opened{display:inline-flex}
+.tf-acc-opened,.elementor .tf-acc-btn[aria-expanded="true"] .tf-acc-closed{display:none}
+.elementor .tf-acc-btn[aria-expanded="true"] .tf-acc-opened{display:inline-flex}
 .tf-acc-panel{overflow:hidden}
 .tf-acc-panel.is-animating{transition:height .3s cubic-bezier(.2,.7,.2,1)}
 .tf-acc-body{padding:0 20px 18px}

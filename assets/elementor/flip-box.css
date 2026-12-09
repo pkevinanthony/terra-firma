@@ -8,7 +8,7 @@
 .tf-fb-text p:last-child{margin-bottom:0}
 .tf-fb-icon{font-size:44px;line-height:1;color:#5b7f6a}
 .tf-fb-icon svg{width:1em;height:1em;fill:currentColor}
-.tf-fb-btn{display:inline-block;margin-top:.4em;padding:.6em 1.2em;border-radius:6px;background:#fff;color:#23302a;text-decoration:none}
+.elementor .tf-fb-btn{display:inline-block;margin-top:.4em;padding:.6em 1.2em;border-radius:6px;background:#fff;color:#23302a;text-decoration:none}.elementor .tf-fb-btn:hover,.elementor .tf-fb-btn:focus{background:#fff;color:#23302a}
 .tf-fb-left .tf-fb-back{transform:rotateY(180deg)}
 .tf-fb-right .tf-fb-back{transform:rotateY(-180deg)}
 .tf-fb-up .tf-fb-back{transform:rotateX(-180deg)}

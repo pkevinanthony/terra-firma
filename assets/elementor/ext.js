@@ -113,7 +113,8 @@
 			el.insertAdjacentElement('afterend', wrap);
 		}
 		track.addEventListener('scroll', function () { clearTimeout(track._t); track._t = setTimeout(sync, 80); }, { passive: true });
-		window.addEventListener('resize', sync);
+		window.addEventListener('resize', sync); window.addEventListener('load', sync);
+		if ('ResizeObserver' in window) { new ResizeObserver(function () { sync(); }).observe(track); }
 		if (c.auto > 0 && !reduce) {
 			var pb = document.createElement('button'); pb.type = 'button'; pb.className = 'tf-xs-pause'; pb.setAttribute('aria-label', tx.pause); pb.innerHTML = '<svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
 			pb.addEventListener('click', function () { paused = !paused; pb.classList.toggle('is-paused', paused); pb.setAttribute('aria-label', paused ? tx.play : tx.pause); });

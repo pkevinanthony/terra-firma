@@ -9,8 +9,8 @@
 .tf-prc-body{display:flex;flex-direction:column;gap:6px;flex:1;padding:18px 20px 20px}
 .tf-prc-cat{margin:0;font-size:.75em;text-transform:uppercase;letter-spacing:.08em;opacity:.6}
 .tf-prc-title{margin:0;font-size:1.1em}
-.tf-prc-link{color:inherit;text-decoration:none}.tf-prc-link::after{content:"";position:absolute;inset:0;z-index:1}
-.tf-prc-link:focus-visible{outline:none}.tf-prc:has(.tf-prc-link:focus-visible){outline:2px solid #5b7f6a;outline-offset:3px}
+.elementor .tf-prc-link{color:inherit;text-decoration:none}.elementor .tf-prc-link:hover,.elementor .tf-prc-link:focus{color:inherit}.elementor .tf-prc-link::after{content:"";position:absolute;inset:0;z-index:1}
+.elementor .tf-prc-link:focus-visible{outline:none}.tf-prc:has(.tf-prc-link:focus-visible){outline:2px solid #5b7f6a;outline-offset:3px}
 .tf-prc .tf-tq-stars{--tf-star:#e0a526;display:inline-flex;gap:2px;font-size:1em;line-height:1}.tf-prc .tf-star{color:rgba(0,0,0,.15)}.tf-prc .tf-star-full{color:var(--tf-star)}.tf-prc .tf-star-half{background:linear-gradient(90deg,var(--tf-star) 50%,rgba(0,0,0,.15) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .tf-prc-price{margin:2px 0 0;font-size:1.15em;font-weight:700}.tf-prc-price del{font-weight:400;opacity:.5;margin-right:4px}.tf-prc-price ins{text-decoration:none}
 .tf-prc-text{margin:0;opacity:.75;font-size:.92em}

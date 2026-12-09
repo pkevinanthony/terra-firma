@@ -14,7 +14,7 @@
 .tf-tk-item.is-on{opacity:1;visibility:visible;transform:none}
 .tf-tk-fade .tf-tk-item:first-child,.tf-tk-slide .tf-tk-item:first-child{opacity:1;visibility:visible;transform:none}
 .tf-tk.is-ready .tf-tk-item:first-child:not(.is-on){opacity:0;visibility:hidden}
-.tf-tk-pause{flex:0 0 auto;width:2.6em;padding:0 .6em;border:0;background:transparent;color:inherit;cursor:pointer}
-.tf-tk-pause svg{width:100%;height:auto;fill:currentColor;opacity:.6}.tf-tk-pause .i-play,.tf-tk.is-paused .tf-tk-pause .i-pause{display:none}.tf-tk.is-paused .tf-tk-pause .i-play{display:inline}
-.tf-tk-pause:focus-visible{outline:2px solid #5b7f6a;outline-offset:-3px}
-@media (prefers-reduced-motion:reduce){.tf-tk-scroll .tf-tk-list{animation:none;flex-wrap:wrap}.tf-tk-scroll .tf-tk-list[aria-hidden]{display:none}.tf-tk-pause{display:none}}
+.elementor .tf-tk-pause{flex:0 0 auto;width:2.6em;padding:0 .6em;border:0;background:transparent;color:inherit;cursor:pointer}.elementor .tf-tk-pause:hover,.elementor .tf-tk-pause:focus{background:transparent;color:inherit}
+.elementor .tf-tk-pause svg{width:100%;height:auto;fill:currentColor;opacity:.6}.elementor .tf-tk-pause .i-play,.tf-tk.is-paused .tf-tk-pause .i-pause{display:none}.tf-tk.is-paused .tf-tk-pause .i-play{display:inline}
+.elementor .tf-tk-pause:focus-visible{outline:2px solid #5b7f6a;outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){.tf-tk-scroll .tf-tk-list{animation:none;flex-wrap:wrap}.tf-tk-scroll .tf-tk-list[aria-hidden]{display:none}.elementor .tf-tk-pause{display:none}}

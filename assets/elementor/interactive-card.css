@@ -3,14 +3,14 @@
 .tf-ic-img{display:block;width:100%;height:220px;object-fit:cover}
 .tf-ic-body{display:flex;flex-direction:column;align-items:flex-start;gap:.6em;padding:22px}
 .tf-ic-title{margin:0}
-.tf-ic-open{margin-top:auto;padding:.6em 1.2em;border:0;border-radius:999px;background:#5b7f6a;color:#fff;font:inherit;font-weight:600;cursor:pointer}
-.tf-ic-open:focus-visible,.tf-ic-close:focus-visible{outline:2px solid #5b7f6a;outline-offset:3px}
+.elementor .tf-ic-open{margin-top:auto;padding:.6em 1.2em;border:0;border-radius:999px;background:#5b7f6a;color:#fff;font:inherit;font-weight:600;cursor:pointer}.elementor .tf-ic-open:hover,.elementor .tf-ic-open:focus{background:#5b7f6a;color:#fff}
+.elementor .tf-ic-open:focus-visible,.elementor .tf-ic-close:focus-visible{outline:2px solid #5b7f6a;outline-offset:3px}
 .tf-ic-back{position:absolute;inset:0;z-index:2;overflow:auto;padding:28px 24px 24px;background:#23302a;color:#fff}
 .tf-ic-back[hidden]{display:block;visibility:hidden;pointer-events:none}
 .tf-ic-back-inner>*:last-child{margin-bottom:0}
 .tf-ic-back a{color:inherit}
-.tf-ic-close{position:absolute;top:10px;right:10px;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.15);color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.tf-ic-close svg{width:20px;height:20px;fill:currentColor}
+.elementor .tf-ic-close{position:absolute;top:10px;right:10px;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.15);color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center}.elementor .tf-ic-close:hover,.elementor .tf-ic-close:focus{background:rgba(255,255,255,.15);color:inherit}
+.elementor .tf-ic-close svg{width:20px;height:20px;fill:currentColor}
 .tf-ic-video iframe,.tf-ic-video video{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px}
 .tf-ic-circle .tf-ic-back{clip-path:circle(0 at var(--x,50%) var(--y,90%));transition:clip-path .55s cubic-bezier(.2,.7,.2,1),visibility 0s .55s}
 .tf-ic-circle.is-open .tf-ic-back{clip-path:circle(150% at var(--x,50%) var(--y,90%));transition:clip-path .55s cubic-bezier(.2,.7,.2,1)}

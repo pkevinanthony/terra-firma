@@ -1,9 +1,9 @@
 .tf-pl-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;padding-bottom:10px;border-bottom:2px solid #5b7f6a}
 .tf-pl-heading{margin:0;font-size:1.3em}
 .tf-pl-tabs{display:flex;flex-wrap:wrap;gap:6px}
-.tf-pl-tab{padding:.35em .9em;border:0;border-radius:999px;background:rgba(0,0,0,.05);color:inherit;font:inherit;font-size:.9em;cursor:pointer}
-.tf-pl-tab[aria-pressed="true"]{background:#5b7f6a;color:#fff}
-.tf-pl-tab:focus-visible{outline:2px solid #5b7f6a;outline-offset:2px}
+.elementor .tf-pl-tab{padding:.35em .9em;border:0;border-radius:999px;background:rgba(0,0,0,.05);color:inherit;font:inherit;font-size:.9em;cursor:pointer}.elementor .tf-pl-tab:hover,.elementor .tf-pl-tab:focus{background:rgba(0,0,0,.05);color:inherit}
+.elementor .tf-pl-tab[aria-pressed="true"]{background:#5b7f6a;color:#fff}
+.elementor .tf-pl-tab:focus-visible{outline:2px solid #5b7f6a;outline-offset:2px}
 .tf-pl-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
 .tf-pl-item{margin:0}.tf-pl-item[hidden]{display:none}
 .tf-pl-num{counter-reset:tfpl}.tf-pl-num .tf-pl-item{counter-increment:tfpl;display:flex;gap:12px}.tf-pl-num .tf-pl-item::before{content:counter(tfpl);font-size:1.6em;font-weight:800;opacity:.25;min-width:1.2em}

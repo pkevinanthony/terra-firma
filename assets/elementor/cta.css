@@ -4,9 +4,9 @@
 .tf-cta-title{margin:0}
 .tf-cta-text p:last-child{margin-bottom:0}
 .tf-cta-buttons{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
-.tf-cta-btn{display:inline-block;padding:.75em 1.5em;border:1px solid transparent;border-radius:6px;font-weight:600;text-decoration:none;transition:background-color .2s,color .2s,border-color .2s}
-.tf-cta-b1{background:#5b7f6a;color:#fff}.tf-cta-b1:hover,.tf-cta-b1:focus-visible{background:#4a6a57;color:#fff}
-.tf-cta-b2{border-color:currentColor;color:#23302a;background:transparent}.tf-cta-b2:hover,.tf-cta-b2:focus-visible{background:rgba(0,0,0,.05)}
+.elementor .tf-cta-btn{display:inline-block;padding:.75em 1.5em;border:1px solid transparent;border-radius:6px;font-weight:600;text-decoration:none;transition:background-color .2s,color .2s,border-color .2s}
+.elementor .tf-cta-b1{background:#5b7f6a;color:#fff}.elementor .tf-cta-b1:hover,.elementor .tf-cta-b1:focus{background:#5b7f6a;color:#fff}.elementor .tf-cta-b1:hover,.elementor .tf-cta-b1:focus-visible{background:#4a6a57;color:#fff}
+.elementor .tf-cta-b2{border-color:currentColor;color:#23302a;background:transparent}.elementor .tf-cta-b2:hover,.elementor .tf-cta-b2:focus{border-color:currentColor;color:#23302a;background:transparent}.elementor .tf-cta-b2:hover,.elementor .tf-cta-b2:focus-visible{background:rgba(0,0,0,.05)}
 .tf-cta-inline .tf-cta{flex-direction:row;justify-content:space-between;text-align:left}
 .tf-cta-inline .tf-cta-buttons{flex:0 0 auto;justify-content:flex-end}
 @media (max-width:767px){.tf-cta-inline .tf-cta{flex-direction:column;align-items:flex-start}.tf-cta-inline .tf-cta-buttons{justify-content:flex-start}}
