@@ -3,7 +3,7 @@
 .tf-prc-side{flex-direction:row}.tf-prc-side .tf-prc-media{flex:0 0 42%}
 @media (max-width:540px){.tf-prc-side{flex-direction:column}}
 .tf-prc-media{position:relative;overflow:hidden;aspect-ratio:1/1;background:#f3f3f0}
-.tf-prc-img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.tf-prc-media .tf-prc-img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s}
 .tf-prc-zoom:hover .tf-prc-img{transform:scale(1.06)}
 .tf-prc-badge{position:absolute;top:12px;left:12px;padding:4px 10px;border-radius:99px;background:#b5482f;color:#fff;font-size:.75em;font-weight:700}
 .tf-prc-body{display:flex;flex-direction:column;gap:6px;flex:1;padding:18px 20px 20px}

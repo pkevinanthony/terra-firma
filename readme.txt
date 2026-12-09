@@ -103,6 +103,9 @@ Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Modu
 
 == Changelog ==
 
+= 0.49.7 =
+* Product Card: the picture fills its frame again on themes whose styles set image height to auto.
+
 = 0.49.6 =
 * Carousels (testimonials, team, logos, posts): the arrows sit in their own margin, so they no longer cover the text of the first and last card.
 
