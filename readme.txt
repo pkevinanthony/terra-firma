@@ -103,6 +103,9 @@ Drop a PHP file in `modules/<category>/` that defines a class extending `TF_Modu
 
 == Changelog ==
 
+= 0.50.0 =
+* New module: Page Passwords (Security). Lock the middle of a page with a simple shared password: the top sections and the closing section stay public, the rest is replaced by a blurred placeholder and a password box, and is never sent to the browser until the right password is entered. Passwords are stored hashed, set per page in a “Page password” box, with a limit on wrong tries, a “See what visitors see” preview, and a one-click import from the Delta Medical Menu plugin.
+
 = 0.49.7 =
 * Product Card: the picture fills its frame again on themes whose styles set image height to auto.
 
